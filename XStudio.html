@@ -47,15 +47,18 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 .placeholder-text { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 #paletteImg { display: none; position: absolute; top: 0; left: 0; transform-origin: 0 0; user-select: none; pointer-events: none; border-radius: 0; }
 .crosshair { position: absolute; top: 50%; left: 50%; width: 120px; height: 120px; z-index: 50; display: none; pointer-events: auto; touch-action: none; }
-.crosshair-visual { position: absolute; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; }
-.crosshair-circle { position: absolute; width: 12px; height: 12px; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.3); border-radius: 50%; background: transparent; }
-.crosshair-line { position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,0.5); } .ch-top { width: 1px; height: 14px; top: -20px; left: 0; transform: translateX(-50%); }
-.ch-bottom { width: 1px; height: 14px; top: 6px; left: 0; transform: translateX(-50%); } .ch-left { width: 14px; height: 1px; top: 0; left: -20px; transform: translateY(-50%); }
-.ch-right { width: 14px; height: 1px; top: 0; left: 6px; transform: translateY(-50%); }
-.crosshair.guide-active .crosshair-circle { animation: crosshair-pulse 1.8s infinite ease-in-out; border-color: var(--crosshair-guide); border-width: 3px; box-shadow: 0 0 12px rgba(var(--crosshair-guide-rgb), 0.35); }
-@keyframes crosshair-pulse { 0% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgba(var(--crosshair-guide-rgb), 0.42); }
-50% { transform: translate(-50%, -50%) scale(1.45); box-shadow: 0 0 0 11px rgba(var(--crosshair-guide-rgb), 0); }
-100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 0 rgba(var(--crosshair-guide-rgb), 0); } }
+/* 拖后准心：细白线 + 半透明炭灰描边，清晰但不脏、不粗 */
+.crosshair-visual { position: absolute; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; filter: none; }
+.crosshair-circle { position: absolute; width: 13px; height: 13px; transform: translate(-50%, -50%); border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px rgba(28,28,30,0.72), 0 1px 2px rgba(0,0,0,0.18); border-radius: 50%; background: transparent; }
+.crosshair-line { position: absolute; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(28,28,30,0.72); border-radius: 1px; }
+.ch-top { width: 1.5px; height: 13px; top: -20px; left: 0; transform: translateX(-50%); }
+.ch-bottom { width: 1.5px; height: 13px; top: 7px; left: 0; transform: translateX(-50%); }
+.ch-left { width: 13px; height: 1.5px; top: 0; left: -20px; transform: translateY(-50%); }
+.ch-right { width: 13px; height: 1.5px; top: 0; left: 7px; transform: translateY(-50%); }
+.crosshair.guide-active .crosshair-circle { animation: crosshair-pulse 1.8s infinite ease-in-out; border-color: var(--crosshair-guide); border-width: 2.5px; box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 10px rgba(var(--crosshair-guide-rgb), 0.32); }
+@keyframes crosshair-pulse { 0% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 0 0 rgba(var(--crosshair-guide-rgb), 0.42); }
+50% { transform: translate(-50%, -50%) scale(1.4); box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 0 10px rgba(var(--crosshair-guide-rgb), 0); }
+100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 0 0 rgba(var(--crosshair-guide-rgb), 0); } }
 .stage-hint { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 40; opacity: 0; transition: opacity 0.35s ease; } .stage-hint.visible { opacity: 1; }
 .stage-hint-pill { background: rgba(255,255,255,0.6); backdrop-filter: blur(6px); padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; color: var(--text-secondary); box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.2); }
 .palette-tray { flex: 1; background: var(--surface-panel); position: relative; display: flex; flex-direction: column; align-items: center;
@@ -101,8 +104,9 @@ margin-top: -24px; border-top-left-radius: 32px; border-top-right-radius: 32px; 
 .adjust-chip.is-water .adjust-chip-color { background: #fff; border: 1px solid #eee; display: flex; align-items: center; justify-content: center; font-size: 14px; }
 .adjust-chip-label { font-size: 10px; color: var(--text-secondary); margin-top: 3px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 56px; margin-left: 0; }
 .flying-drop { position: fixed; width: 24px; height: 24px; border-radius: 50%; pointer-events: none; z-index: 999; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: none; }
-.pigment-modal { position: fixed; bottom: 0; left: 0; right: 0; top: 100px; background: var(--bg-body); border-top-left-radius: 24px; border-top-right-radius: 24px; z-index: 100; box-shadow: 0 -10px 40px rgba(0,0,0,0.2); transform: translateY(100%); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); display: flex; flex-direction: column; pointer-events: none; will-change: transform; }
-.pigment-modal.active { transform: translateY(0); pointer-events: auto; }
+/* 关闭态勿带向上阴影：弹层顶边贴在视口底时，box-shadow 会渗进画面成「底部灰雾」，滚动长截图接缝也会发灰 */
+.pigment-modal { position: fixed; bottom: 0; left: 0; right: 0; top: 100px; background: var(--bg-body); border-top-left-radius: 24px; border-top-right-radius: 24px; z-index: 100; box-shadow: none; transform: translateY(100%); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease; display: flex; flex-direction: column; pointer-events: none; will-change: transform; }
+.pigment-modal.active { transform: translateY(0); pointer-events: auto; box-shadow: 0 -10px 40px rgba(0,0,0,0.2); }
 /* 首次/冷启动加载锁：挡住 Tab 与正文误点；× / 底栏取消保持可点 */
 .pigment-modal-busy { display: none; position: absolute; inset: 0; z-index: 50; border-radius: inherit; background: rgba(247, 248, 250, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); align-items: center; justify-content: center; pointer-events: auto; }
 .pigment-modal-busy.active { display: flex; }
