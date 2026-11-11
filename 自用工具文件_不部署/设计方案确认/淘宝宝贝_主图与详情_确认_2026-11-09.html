@@ -171,6 +171,8 @@
     body.preview-detail .ov-copy-chrome,
     body.preview-detail .ov-field-drag,
     body.preview-detail .ov-field-size,
+    body.preview-detail .mod-bar,
+    body.preview-detail .ov-field-del,
     body.preview-detail .ov-add-fields,
     /* 预览：空文案不露「说明（可空）」等占位 */
     body.preview-detail .ov-slot [contenteditable].is-blank,
@@ -618,23 +620,26 @@
     .main-slot .t-wrap {
       position: relative;
       display: block;
-      width: 100%;
+      /* 随标题文字收紧，避免编辑态焦点/选区铺满整行看起来「框比字大很多」 */
+      width: max-content;
       max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
       overflow: visible;
     }
     .main-slot .t {
-      /* 字号由 fitMainTitles 按「文本框内宽」实测撑满；此处为未跑 JS 时的回退 */
+      /* 字号由 fitMainTitles 按「可用内宽」实测撑满；盒宽跟文字走 */
       font-size: clamp(26px, 11cqi, 56px);
       letter-spacing: 0.2em;
       color: rgba(255,255,255,0.92);
       font-weight: 100;
-      line-height: 1.15;
+      line-height: 1;
       white-space: nowrap;
       display: block;
-      width: 100%;
+      width: max-content;
       max-width: 100%;
       margin: 0;
-      padding: 0; /* 框内左右不留白，字才撑满文本框 */
+      padding: 0;
       box-sizing: border-box;
       overflow: hidden;
       text-overflow: clip;
@@ -714,18 +719,31 @@
       border-radius: 0;
       margin: 0;
       padding: 0;
-      box-shadow: inset 0 0 0 1px transparent;
-      transition: box-shadow 0.15s ease;
+      box-shadow: none;
+      transition: outline-color 0.15s ease, background-color 0.15s ease;
     }
     .main-slot .t-badge[contenteditable="true"] {
       border-radius: 3px;
     }
     .main-slot [contenteditable="true"]:hover {
-      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.28);
+      outline: 1px solid rgba(203,184,146,0.28);
+      outline-offset: 2px;
     }
-    .main-slot [contenteditable="true"]:focus {
-      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.55);
+    .main-slot [contenteditable="true"]:focus,
+    .main-slot [contenteditable="true"].is-editing {
+      outline: 1px solid rgba(203,184,146,0.7);
+      outline-offset: 1px;
       background: rgba(0,0,0,0.18);
+    }
+    /* 主标题编辑框必须贴字；禁止再被 width:100% 拉成通栏 */
+    .main-slot .t[contenteditable="true"] {
+      display: inline-block;
+      width: max-content;
+      max-width: 100%;
+      vertical-align: bottom;
+    }
+    .main-slot .t[contenteditable="true"]::selection {
+      background: rgba(203, 184, 146, 0.35);
     }
     .main-slot [contenteditable="true"].is-blank::before,
     .ov-slot [contenteditable="true"].is-blank::before,
@@ -965,6 +983,80 @@
       outline: 1px dashed rgba(203,184,146,0.45);
       outline-offset: 2px;
     }
+    .ov-field-del {
+      position: absolute;
+      right: 52px;
+      top: -16px;
+      z-index: 7;
+      display: none;
+      appearance: none;
+      pointer-events: auto;
+      cursor: pointer;
+      font-size: 10px;
+      color: rgba(245,210,190,0.95);
+      background: rgba(60,20,16,0.88);
+      border: 1px solid rgba(203,140,120,0.5);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-family: inherit;
+      line-height: 1.35;
+      user-select: none;
+    }
+    .ov-field-wrap.is-ov-field-selected .ov-field-del { display: inline-block; }
+    .ov-field-del:hover { border-color: rgba(255,180,150,0.75); color: #fff; }
+    .mod-bar {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border: 1px dashed rgba(203,184,146,0.35);
+      border-radius: 10px;
+      background: rgba(20,18,16,0.55);
+      color: rgba(232,224,210,0.88);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .mod-bar .mod-bar-h {
+      margin: 0 0 8px;
+      color: rgba(203,184,146,0.9);
+      letter-spacing: 0.04em;
+      font-size: 11px;
+    }
+    .mod-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .mod-row:first-of-type { border-top: 0; }
+    .mod-row.is-off { opacity: 0.45; }
+    .mod-row .mod-name { flex: 1 1 120px; min-width: 100px; }
+    .mod-row button, .mod-bar-add button, .mod-bar-add select {
+      appearance: none;
+      font: inherit;
+      font-size: 11px;
+      color: rgba(245,234,210,0.95);
+      background: rgba(14,12,10,0.75);
+      border: 1px solid rgba(203,184,146,0.4);
+      border-radius: 999px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+    .mod-row button:hover, .mod-bar-add button:hover {
+      border-color: rgba(203,184,146,0.7);
+    }
+    .mod-bar-add {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .mod-bar-add select {
+      border-radius: 8px;
+      padding: 3px 8px;
+      max-width: 220px;
+    }
     .ov-copy-chrome {
       position: absolute;
       inset: 0;
@@ -1096,8 +1188,16 @@
       letter-spacing: 0.2em;
       color: rgba(203,184,146,0.75);
     }
-    .ov-slot .k:empty,
-    .ov-slot .tag:empty { display: none; }
+    /* 勿对 contenteditable 空框用 :empty 隐藏——点「+角标」后正是空框，藏掉等于加不上 */
+    .ov-slot .k:empty:not([contenteditable="true"]),
+    .ov-slot .tag:empty:not([contenteditable="true"]) { display: none; }
+    .ov-slot [contenteditable="true"].k:empty,
+    .ov-slot [contenteditable="true"].tag:empty,
+    .ov-slot [contenteditable="true"].k.is-blank,
+    .ov-slot [contenteditable="true"].tag.is-blank {
+      min-width: 4em;
+      min-height: 1.25em;
+    }
     .ov-slot .k {
       font-size: 10px;
       letter-spacing: 0.28em;
@@ -1796,7 +1896,8 @@
   <div class="wrap">
     <h1>淘宝宝贝 · 主图与详情 · 设计确认</h1>
     <p class="lead">
-      当前：<b style="color:#cbb892;font-weight:400">静物写生台 = 细稿样板</b>。
+      当前编辑：<b style="color:#cbb892;font-weight:400" id="leadCurrent">—</b>
+      （各标签草稿<strong style="font-weight:400;color:#f3f1ec">互不串改</strong>；详情模块可上移/隐藏/删除）。
       上方主图 = 淘宝轮播<strong style="font-weight:400;color:#f3f1ec">极短版</strong>（只留大标题；字体对齐官网「手绘工坊」；点字可改）。
       详情 = <strong style="font-weight:400;color:#f3f1ec">配图 + 图外真文字</strong>（总览卡等<strong>叠在图上</strong>的字仍跟图走，可烤 Inter；品牌/说明/列表/图上说明等<strong>图外文案用文字</strong>，按淘宝可达的苹方/雅黑常规字重预览；均可点改，草稿自动存）。
       主图 / 详情<strong style="font-weight:400;color:#f3f1ec">不印官网域名</strong>（域名在拍后发货消息里）。
@@ -1831,9 +1932,7 @@
       <button type="button" id="btnToggleCopy">隐藏示意文案</button>
       <button type="button" id="btnImportDraft">导入草稿（整份替换）</button>
       <button type="button" id="btnRestoreBackup">从备份只补空图</button>
-      <button type="button" id="btnFillScaleCatalog">填入课表规模长图</button>
-      <button type="button" id="btnClearProduct">清空本品已贴图</button>
-      <button type="button" id="btnClearAll">清空全部草稿</button>
+      <button type="button" id="btnFillScaleCatalog" title="把本品场景列表长图填进详情「规模」区（只改当前标签）">填入场景列表长图</button>
       <span class="hint" id="saveHint">草稿自动保存</span>
     </div>
     <input type="file" id="filePick" accept="image/*" />
@@ -1885,7 +1984,7 @@
         <div class="controls">
           <h4>换图</h4>
           <div class="file-row">
-            <button type="button" class="btn primary" id="btnPick">换成本机图片</button>
+            <button type="button" class="btn primary" id="btnPick" title="尽量回到上次选图所在文件夹（本机浏览器会记住）">换成本机图片</button>
           </div>
           <h4>虚拟剪裁</h4>
           <div class="row"><span>缩放</span><input type="range" id="rngZoom" min="100" max="280" step="1" /><span class="val" id="valZoom">1.00</span></div>
@@ -1922,8 +2021,8 @@
       viewH: 180
     };
     const VIEW_H_MIN = 80;
-    /* 课表整夜长图等需要很高可见区；原 520 会把整表裁成一截 */
-    const VIEW_H_MAX = 4800;
+    /* 场景列表整夜长图需要很高可见区；原 520/4800 会把整表裁成一截 */
+    const VIEW_H_MAX = 8000;
     const CAPTION_H_DEFAULT = 44;
     const CAPTION_H_MIN = 44;
     const CAPTION_H_MAX = 480;
@@ -1933,10 +2032,139 @@
       {
         id: 'scale',
         bh: '长图 · 规模一眼可见',
-        title: '课表缩略拼图（场景数量）',
-        foot: '更多场景扩容中…'
+        title: '足够多的写生场景供您选择',
+        foot: '更多场景持续增加…'
       }
     ];
+    const PORT_REGIONS = [
+      { id: 'scene', bh: '长图 · 场景实拍', title: '打开就是可转头调光的人像空间' },
+      { id: 'ctrl', bh: '长图 · 控制条功能', title: '下方面板：灯光 · 视角 · 氛围' },
+      {
+        id: 'scale',
+        bh: '长图 · 规模一眼可见',
+        title: '足够多的写生场景供您选择',
+        foot: '更多场景持续增加…'
+      }
+    ];
+    function regionsFor(pid) {
+      return pid === 'port' ? PORT_REGIONS : GEO_REGIONS;
+    }
+    /** 写生台类详情 · 薄通用模块顺序（每品草稿可改；互不串袋） */
+    const MODULE_PRESET_DESK = [
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
+      { id: 'region-scene', type: 'region', regionId: 'scene', label: '长图·场景', on: true },
+      { id: 'region-ctrl', type: 'region', regionId: 'ctrl', label: '长图·控制条', on: true },
+      { id: 'region-scale', type: 'region', regionId: 'scale', label: '长图·规模', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
+    const MODULE_CATALOG = MODULE_PRESET_DESK.map((m) => ({
+      id: m.id,
+      type: m.type,
+      regionId: m.regionId,
+      blockId: m.blockId,
+      bh: m.bh,
+      label: m.label
+    }));
+    function cloneModules(list) {
+      return (list || []).map((m) => Object.assign({}, m));
+    }
+    function defaultModulesFor(pid) {
+      void pid;
+      return cloneModules(MODULE_PRESET_DESK);
+    }
+    function normalizeModule(raw) {
+      const o = raw && typeof raw === 'object' ? raw : {};
+      const id = String(o.id || '');
+      const cat = MODULE_CATALOG.find((c) => c.id === id) || null;
+      const type = String(o.type || (cat && cat.type) || '');
+      if (!id || !type) return null;
+      return {
+        id,
+        type,
+        label: String(o.label || (cat && cat.label) || id),
+        on: o.on !== false,
+        regionId: o.regionId || (cat && cat.regionId) || undefined,
+        blockId: o.blockId || (cat && cat.blockId) || undefined,
+        bh: o.bh || (cat && cat.bh) || undefined
+      };
+    }
+    function productModules(pid) {
+      const bag = productBag(pid);
+      if (!Array.isArray(bag.modules) || !bag.modules.length) {
+        bag.modules = defaultModulesFor(pid);
+      } else {
+        bag.modules = bag.modules.map(normalizeModule).filter(Boolean);
+        if (!bag.modules.length) bag.modules = defaultModulesFor(pid);
+      }
+      return bag.modules;
+    }
+    function saveModules(pid, list) {
+      const bag = productBag(pid);
+      bag.modules = cloneModules(list).map(normalizeModule).filter(Boolean);
+      saveStore();
+      return bag.modules;
+    }
+    /** 肖像写生台 · 详情默认文案（与静物分袋；勿盖用户已改稿） */
+    const DETAIL_DEFAULTS_PORT = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接出售的是人物肖像「写生台」权益开通码；不是账号密码，也不是网盘打包课。',
+        items: [
+          '一次开通，长期可用（以兑换成功后会员页展示为准）',
+          '电脑 · 手机 · 平板都能练：浏览器即可；安卓可装 App（见发货说明）',
+          '默认预览模式就够练；「追光」更细腻但看设备——开不出也不影响学习'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在拍后发货说明里，详情不印网址。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '本链接：肖像写生台权益；不含静物写生台、三工具、Pro、录播课（可另购或见系列）',
+          '苹果暂用手机浏览器即可，不必单独找 App',
+          '追光建议：电脑约 2G 及以上独显更从容；偏老设备可能较慢或不开放'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只练人像 → 买本链接即可',
+          '还要练形体静物 → 加「静物写生台」',
+          '起形 / 调色 / 叠图核对 → 看晓阶、晓色、晓摹',
+          '一段时间内打包用 → 看 Pro（按时长；非视频课）',
+          '想要约一幅手绘 → 看「约画」（要画 ≠ 要课）'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码',
+          '设备台数与同时在线次数，以会员说明为准'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      overviewBoard: {
+        h3: '',
+        hint: '【编辑提示】与上方淘宝主图无共用贴图、无共用文案：此处为详情通览初版（字稍长、字号按详情阅读），请单独贴图。',
+        foot: '场景与功能'
+      }
+    };
+    function detailDefaultsFor(pid) {
+      if (pid === 'port') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_PORT);
+      }
+      return DETAIL_DEFAULTS;
+    }
     /** 详情文案初始稿（框架固定；具体字可改，存 detailText） */
     const DETAIL_DEFAULTS = {
       brand: {
@@ -2115,13 +2343,64 @@
           /* 原「总览 5/5 · 系列」已去掉；系列互指改走详情底部共通「系列导航」 */
         ],
         detailFull: true,
+        detailModules: true,
         custom: false
       },
       {
-        id: 'port', name: '肖像写生台', title: '人物肖像「写生台」', one: '可转可调光的 3D 人像写生',
+        id: 'port',
+        name: '肖像写生台',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: '人物肖像「写生台」',
+        one: '可转可调光的 3D 人像写生',
         pain: '五官对不齐、人画像面具',
-        get: ['可转头、可调光的人像写生场景', '把五官关系与明暗看清楚', '一次开通，长期可用'],
-        mains: ['身份卡', '烦恼共鸣', '你得到什么', '兑换三步', '系列导航'], custom: false
+        get: [
+          '网页打开 3D 人像写生场景，专门练五官关系与明暗',
+          '可转头、可调灯光与氛围，不用约模特、不用布灯',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）'
+        ],
+        mains: ['身份卡', '烦恼共鸣', '你得到什么', '兑换三步', '系列导航'],
+        mainCards: [
+          { kicker: '', title: '3D 肖像写生台', body: '', tag: '', badge: 'Pro+' },
+          { kicker: '', title: '缺模特、缺布光', body: '', tag: '' },
+          { kicker: '', title: '可转头 · 可调灯光', body: '', tag: '' },
+          { kicker: '', title: '拍下收短码', body: '', tag: '' },
+          { kicker: '', title: '还可以搭配', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '手绘工坊 · 在线写生台',
+            title: '人物肖像「写生台」',
+            body: '想认真练人像，却老被模特和布光卡住？网页打开就能进 3D 人像场景，转头、调灯光，把五官关系与明暗摊开看。',
+            tag: '兑换码 · 一次开通，长期可用'
+          },
+          {
+            role: '卡在哪',
+            kicker: '你是不是也这样',
+            title: '五官对不齐？\n人画像面具？',
+            body: '约模特贵又难约，照片临摹又缺立体转折。不是你不用功——是缺一块能随时打开、能看清楚的人像练场。',
+            tag: ''
+          },
+          {
+            role: '你得到什么',
+            kicker: '开通后你得到',
+            title: '你的私人艺术修炼空间',
+            body: '转头 · 调灯光 · 加氛围 · 五官明暗看得清',
+            bullets: [],
+            tag: ''
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
       },
       {
         id: 'jie', name: '晓阶', title: '「晓阶」', one: '色阶分析 · 网格起形',
@@ -2262,6 +2541,9 @@
         if (aa.layoutPc || ba.layoutPc) {
           out.overviewCopy[k].layoutPc = mergeOvLayoutBag(ba.layoutPc, aa.layoutPc);
         }
+        if (aa.nl || ba.nl) {
+          out.overviewCopy[k].nl = mergeOvNlBag(ba.nl, aa.nl);
+        }
       });
       const dtKeys = new Set([
         ...Object.keys(a.detailText || {}),
@@ -2308,19 +2590,47 @@
       }
       return merged && typeof merged === 'object' ? merged : {};
     }
-    function saveStore() {
+    /* 草稿含贴图 dataURL，整份常数 MB；打字时勿每键 JSON.stringify + localStorage */
+    let saveStoreTimer = null;
+    const SAVE_DEBOUNCE_MS = 450;
+    function saveStoreNow(opts) {
+      const quiet = !!(opts && opts.quiet);
       try {
         store._meta = Object.assign({}, store._meta || {}, {
           schema: DRAFT_SCHEMA,
           updatedAt: new Date().toISOString()
         });
         localStorage.setItem(STORE_KEY, JSON.stringify(store));
-        const el = document.getElementById('saveHint');
-        if (el) el.textContent = '已保存 ' + new Date().toLocaleTimeString();
+        if (!quiet) {
+          const el = document.getElementById('saveHint');
+          if (el) el.textContent = '已保存 ' + new Date().toLocaleTimeString();
+        }
       } catch (e) {
         const el = document.getElementById('saveHint');
         if (el) el.textContent = '保存失败（图太大可换小图）';
       }
+    }
+    function saveStore() {
+      if (saveStoreTimer) {
+        clearTimeout(saveStoreTimer);
+        saveStoreTimer = null;
+      }
+      saveStoreNow();
+    }
+    function scheduleSaveStore() {
+      const el = document.getElementById('saveHint');
+      if (el && el.textContent.indexOf('保存失败') < 0) el.textContent = '草稿自动保存中…';
+      if (saveStoreTimer) clearTimeout(saveStoreTimer);
+      saveStoreTimer = setTimeout(() => {
+        saveStoreTimer = null;
+        saveStoreNow();
+      }, SAVE_DEBOUNCE_MS);
+    }
+    function flushScheduledSaveStore() {
+      if (!saveStoreTimer) return;
+      clearTimeout(saveStoreTimer);
+      saveStoreTimer = null;
+      saveStoreNow({ quiet: true });
     }
     function exportDraftFile(opts) {
       const reason = (opts && opts.reason) ? String(opts.reason) : '';
@@ -2406,7 +2716,7 @@
     }
     function productBag(pid) {
       if (!store[pid]) {
-        store[pid] = { mains: {}, detail: {}, overview: {}, regions: {}, mainCopy: {}, overviewCopy: {}, detailText: {} };
+        store[pid] = { mains: {}, detail: {}, overview: {}, regions: {}, mainCopy: {}, overviewCopy: {}, detailText: {}, modules: null };
       }
       if (!store[pid].mains) store[pid].mains = {};
       if (!store[pid].detail) store[pid].detail = {};
@@ -2426,6 +2736,90 @@
         badge: String(pick('badge') || '')
       };
     }
+    /** 总览叠字：标题/说明可分端换行；字句共用，换行手机/电脑各记一份（nl.phone / nl.pc） */
+    const OV_NL_FIELDS = { title: 1, body: 1 };
+    function ovModeKey(mode) {
+      return (mode || detailView) === 'pc' ? 'pc' : 'phone';
+    }
+    function ovPlainText(s) {
+      return String(s == null ? '' : s).replace(/\r\n/g, '\n').replace(/\n/g, '');
+    }
+    function mergeOvNlBag(fallback, preferred) {
+      const a = preferred && typeof preferred === 'object' ? preferred : {};
+      const b = fallback && typeof fallback === 'object' ? fallback : {};
+      const out = {};
+      Object.keys(OV_NL_FIELDS).forEach((fk) => {
+        const aa = a[fk] && typeof a[fk] === 'object' ? a[fk] : {};
+        const bb = b[fk] && typeof b[fk] === 'object' ? b[fk] : {};
+        if (aa.phone == null && aa.pc == null && bb.phone == null && bb.pc == null) return;
+        out[fk] = {
+          phone: aa.phone != null ? aa.phone : bb.phone,
+          pc: aa.pc != null ? aa.pc : bb.pc
+        };
+      });
+      return out;
+    }
+    function remapOvBreaks(oldWithNl, oldPlain, newPlain) {
+      const oldStr = String(oldWithNl == null ? '' : oldWithNl).replace(/\r\n/g, '\n');
+      const op = ovPlainText(oldPlain);
+      const np = ovPlainText(newPlain);
+      if (!np) return '';
+      if (op === np && ovPlainText(oldStr) === np) return oldStr;
+      if (ovPlainText(oldStr) !== op) return np;
+      const breakAt = [];
+      let pi = 0;
+      for (let i = 0; i < oldStr.length; i++) {
+        if (oldStr.charAt(i) === '\n') breakAt.push(pi);
+        else pi += 1;
+      }
+      const marks = Array.from(new Set(breakAt.filter((b) => b > 0 && b < np.length))).sort((x, y) => x - y);
+      if (!marks.length) return np;
+      let out = '';
+      let prev = 0;
+      marks.forEach((b) => {
+        out += np.slice(prev, b) + '\n';
+        prev = b;
+      });
+      out += np.slice(prev);
+      return out;
+    }
+    function getOvDisplayText(shared, over, field, mode) {
+      const sharedStr = String(shared == null ? '' : shared);
+      if (!OV_NL_FIELDS[field]) return sharedStr;
+      const mk = ovModeKey(mode);
+      const bag = over && over.nl && over.nl[field] && typeof over.nl[field] === 'object' ? over.nl[field] : null;
+      const plain = ovPlainText(sharedStr);
+      if (bag && bag[mk] != null) {
+        const cand = String(bag[mk]).replace(/\r\n/g, '\n');
+        if (ovPlainText(cand) === plain) return cand;
+      }
+      /* 无分端稿或另一端改过字：退回共用稿（可含旧换行，两端暂时同显示） */
+      return sharedStr.replace(/\r\n/g, '\n');
+    }
+    function writeOvFieldText(over, field, mode, editorVal) {
+      const raw = String(editorVal == null ? '' : editorVal).replace(/\r\n/g, '\n');
+      if (!OV_NL_FIELDS[field]) {
+        over[field] = raw;
+        return;
+      }
+      const mk = ovModeKey(mode);
+      const other = mk === 'pc' ? 'phone' : 'pc';
+      if (!over.nl || typeof over.nl !== 'object') over.nl = {};
+      if (!over.nl[field] || typeof over.nl[field] !== 'object') over.nl[field] = {};
+      const bag = over.nl[field];
+      const oldPlain = ovPlainText(over[field] || '');
+      if (bag.phone == null && bag.pc == null) {
+        const legacy = String(over[field] || '');
+        bag.phone = legacy;
+        bag.pc = legacy;
+      }
+      const oldOther = String(bag[other] != null ? bag[other] : (over[field] || ''));
+      bag[mk] = raw;
+      const newPlain = ovPlainText(raw);
+      over[field] = newPlain;
+      if (newPlain === oldPlain) return;
+      bag[other] = remapOvBreaks(oldOther, oldPlain, newPlain);
+    }
     function resolveOverviewCard(p, i) {
       const base = (p.overviewCards && p.overviewCards[i]) || {};
       const over = (productBag(p.id).overviewCopy || {})[String(i)] || {};
@@ -2433,11 +2827,13 @@
       const bullets = Array.isArray(over.bullets) ? over.bullets.slice()
         : (Array.isArray(base.bullets) ? base.bullets.slice() : []);
       const show = (over.show && typeof over.show === 'object') ? over.show : {};
+      const titleShared = String(pick('title') || '');
+      const bodyShared = String(pick('body') || '');
       return {
         role: base.role || '',
         kicker: String(pick('kicker') || ''),
-        title: String(pick('title') || ''),
-        body: String(pick('body') || ''),
+        title: getOvDisplayText(titleShared, over, 'title', detailView),
+        body: getOvDisplayText(bodyShared, over, 'body', detailView),
         tag: String(pick('tag') || ''),
         bullets: bullets,
         show: show,
@@ -2569,7 +2965,8 @@
       });
     }
     function resolveDetailBlock(pid, blockId) {
-      const def = DETAIL_DEFAULTS[blockId] || {};
+      const defs = detailDefaultsFor(pid);
+      const def = defs[blockId] || {};
       const over = (productBag(pid).detailText || {})[blockId] || {};
       const out = Object.assign({}, def, over);
       ['paras', 'items', 'flows'].forEach((arrKey) => {
@@ -2739,8 +3136,12 @@
           arr[idx] = val;
           bag.overviewCopy[key].bullets = arr;
           n += 1;
-        } else if (bag.overviewCopy[key][field] !== val) {
-          bag.overviewCopy[key][field] = val;
+        } else {
+          const prevDisp = OV_NL_FIELDS[field]
+            ? getOvDisplayText(bag.overviewCopy[key][field], bag.overviewCopy[key], field, detailView)
+            : String(bag.overviewCopy[key][field] || '');
+          if (prevDisp === val) return;
+          writeOvFieldText(bag.overviewCopy[key], field, detailView, val);
           n += 1;
         }
       });
@@ -2921,18 +3322,28 @@
     function regionBlockHtml(pid, region) {
       const items = regionItems(pid, region.id);
       const blockId = 'region_' + region.id;
-      if (!DETAIL_DEFAULTS[blockId]) {
-        DETAIL_DEFAULTS[blockId] = {
+      /* 写入对应品的默认根，避免临时 merge 对象丢默认、也避免串改静物全局默认标题 */
+      const root = pid === 'port' ? DETAIL_DEFAULTS_PORT : DETAIL_DEFAULTS;
+      if (!root[blockId]) {
+        root[blockId] = {
           bh: region.bh,
           h3: region.title,
           hint: '【编辑提示】区域内可添加多图：上方写「图片说明」；两图之间可「在此插入」；按住「拖动排序」可插队；底边拖条调可见高度。',
           foot: region.foot || ''
         };
-      } else if (region.foot && DETAIL_DEFAULTS[blockId].foot == null) {
-        DETAIL_DEFAULTS[blockId].foot = region.foot;
+      } else if (region.foot && root[blockId].foot == null) {
+        root[blockId].foot = region.foot;
       }
       const txt = resolveDetailBlock(pid, blockId);
-      const footText = (txt.foot != null && txt.foot !== '') ? txt.foot : (region.foot || '');
+      /* 写生台宝贝：规模区勿写「课/课表」（旧草稿若带词则回落到预设） */
+      let bhShow = txt.bh || region.bh;
+      let h3Show = txt.h3 || region.title;
+      let footText = (txt.foot != null && txt.foot !== '') ? txt.foot : (region.foot || '');
+      if (region.id === 'scale') {
+        if (/课表|课程/.test(String(bhShow || ''))) bhShow = region.bh;
+        if (/课表|课程/.test(String(h3Show || ''))) h3Show = region.title;
+        if (/课表|课程/.test(String(footText || ''))) footText = region.foot || '更多场景持续增加…';
+      }
       let listHtml = '';
       if (!items.length) {
         listHtml = '<p class="dyn-hint" style="margin:0">暂无图片，点下方添加。</p>';
@@ -2944,8 +3355,8 @@
       }
       return `
         <div class="block visual" data-region-block="${esc(region.id)}">
-          ${edDetail(blockId, 'bh', txt.bh || region.bh, { tag: 'div', extraClass: 'bh' })}
-          ${edDetail(blockId, 'h3', txt.h3 || region.title, { tag: 'h3' })}
+          ${edDetail(blockId, 'bh', bhShow, { tag: 'div', extraClass: 'bh' })}
+          ${edDetail(blockId, 'h3', h3Show, { tag: 'h3' })}
           ${edDetail(blockId, 'hint', txt.hint || '', { tag: 'p', extraClass: 'dyn-hint editor-only' })}
           <div class="dyn-list" data-dyn-list="${esc(region.id)}">
             ${listHtml}
@@ -3039,46 +3450,83 @@
       ).join('')}</div>`;
     }
 
-    function geoDetailBlocks(p) {
-      const pid = p.id;
-      /* 品牌 / 适合谁：本品详情不再展示（2026-11-10） */
-      /* 学习心态：留给 Pro 订阅宝贝再做；DETAIL_DEFAULTS.psy 仍保留草稿骨架 */
-      /* 设备/权益/兑换主文案 → 前方「重要说明」；下方只留补充，避免重复 */
-      const supplement = resolveDetailBlock(pid, 'supplement');
-      const combo = resolveDetailBlock(pid, 'combo');
-      const after = resolveDetailBlock(pid, 'after');
-      const series = resolveDetailBlock(pid, 'series');
+    function textListBlockHtml(pid, mod) {
+      const blockId = mod.blockId || mod.id;
+      const txt = resolveDetailBlock(pid, blockId);
+      const bh = mod.bh || mod.label || blockId;
       return `
-        ${importantBlockHtml(pid)}
-        ${overviewBoardHtml(p)}
-        ${GEO_REGIONS.map((r) => regionBlockHtml(pid, r)).join('')}
-        <div class="block">
-          <div class="bh">补充</div>
-          ${edDetail('supplement', 'h3', supplement.h3, { tag: 'h3' })}
-          ${listItemsHtml('supplement', supplement.items)}
-        </div>
-        <div class="block">
-          <div class="bh">单买 / 搭配</div>
-          ${edDetail('combo', 'h3', combo.h3, { tag: 'h3' })}
-          ${listItemsHtml('combo', combo.items)}
-        </div>
-        <div class="block">
-          <div class="bh">售后与注意</div>
-          ${edDetail('after', 'h3', after.h3, { tag: 'h3' })}
-          ${listItemsHtml('after', after.items)}
-        </div>
-        <div class="block">
+        <div class="block" data-mod-id="${esc(mod.id)}">
+          <div class="bh">${esc(bh)}</div>
+          ${edDetail(blockId, 'h3', txt.h3, { tag: 'h3' })}
+          ${listItemsHtml(blockId, txt.items)}
+        </div>`;
+    }
+    function seriesBlockHtml(p, mod) {
+      const series = resolveDetailBlock(p.id, 'series');
+      return `
+        <div class="block" data-mod-id="${esc(mod.id)}">
           <div class="bh">系列</div>
           ${edDetail('series', 'h3', series.h3, { tag: 'h3' })}
           <div class="nav-grid">
             ${PRODUCTS.map((x) => `<i class="${x.id === p.id ? 'on' : ''}">${x.name}</i>`).join('')}
           </div>
-        </div>
-      `;
+        </div>`;
+    }
+    function renderOneModule(p, mod) {
+      if (!mod || mod.on === false) return '';
+      const pid = p.id;
+      if (mod.type === 'important') return importantBlockHtml(pid);
+      if (mod.type === 'overview') return overviewBoardHtml(p);
+      if (mod.type === 'region') {
+        const rid = mod.regionId || 'scene';
+        const preset = regionsFor(pid).find((r) => r.id === rid) || {
+          id: rid,
+          bh: mod.label || ('长图 · ' + rid),
+          title: mod.label || rid
+        };
+        return regionBlockHtml(pid, preset);
+      }
+      if (mod.type === 'textList') return textListBlockHtml(pid, mod);
+      if (mod.type === 'series') return seriesBlockHtml(p, mod);
+      return '';
+    }
+    function moduleToolbarHtml(pid) {
+      const mods = productModules(pid);
+      const used = new Set(mods.map((m) => m.id));
+      const addOpts = MODULE_CATALOG.filter((c) => !used.has(c.id))
+        .map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`)
+        .join('');
+      const rows = mods.map((m, i) => `
+        <div class="mod-row${m.on ? '' : ' is-off'}" data-mod-row="${esc(m.id)}">
+          <span class="mod-name">${esc(m.label || m.id)}${m.on ? '' : '（已隐藏）'}</span>
+          <button type="button" data-mod-act="up" data-mod-id="${esc(m.id)}" ${i === 0 ? 'disabled' : ''}>上移</button>
+          <button type="button" data-mod-act="down" data-mod-id="${esc(m.id)}" ${i >= mods.length - 1 ? 'disabled' : ''}>下移</button>
+          <button type="button" data-mod-act="toggle" data-mod-id="${esc(m.id)}">${m.on ? '隐藏' : '显示'}</button>
+          <button type="button" data-mod-act="remove" data-mod-id="${esc(m.id)}">删除</button>
+        </div>`).join('');
+      return `
+        <div class="mod-bar editor-only" data-mod-bar="1">
+          <div class="mod-bar-h">详情模块（只改「${esc(pid)}」本品 · 与其它标签互不影响）</div>
+          ${rows}
+          <div class="mod-bar-add">
+            <select data-mod-add-select="1"${addOpts ? '' : ' disabled'}>
+              ${addOpts || '<option value="">已无更多模块可加</option>'}
+            </select>
+            <button type="button" data-mod-act="add"${addOpts ? '' : ' disabled'}>＋ 添加模块</button>
+          </div>
+        </div>`;
+    }
+    function modularDetailBlocks(p) {
+      const mods = productModules(p.id);
+      return moduleToolbarHtml(p.id) + mods.map((m) => renderOneModule(p, m)).join('');
+    }
+    /** @deprecated 名称保留：内部已走模块列表 */
+    function geoDetailBlocks(p) {
+      return modularDetailBlocks(p);
     }
 
     function commonBlocks(p) {
-      if (p.detailFull) return geoDetailBlocks(p);
+      if (p.detailFull || p.detailModules) return modularDetailBlocks(p);
       const steps = p.custom
         ? `<div class="block"><div class="bh">定制流程</div><h3>约画怎么走</h3>
             <div class="flow"><span>① 沟通需求与参考图</span><span>② 确认尺寸 / 周期 / 修改次数</span><span>③ 绘制与确认</span><span>④ 交付成品</span></div>
@@ -3148,6 +3596,7 @@
       const wrap = (fk, label, inner) => `
           <div class="ov-field-wrap" data-ov-fwrap="${esc(fk)}">
             <span class="ov-field-drag" data-ov-fdrag="${esc(fk)}" title="拖「${esc(label)}」（只在大框内；只记当前端）">${esc(label)}</span>
+            <button type="button" class="ov-field-del" data-ov-del="${esc(fk)}" title="删除此叠字字段">删除</button>
             <span class="ov-field-size" title="本字段字号（只记当前端）">
               <button type="button" data-ov-fsize="${esc(fk)}" data-ov-fdir="-1" aria-label="缩小">A−</button>
               <button type="button" data-ov-fsize="${esc(fk)}" data-ov-fdir="1" aria-label="放大">A+</button>
@@ -3195,7 +3644,7 @@
         </div>`;
     }
 
-    const MAIN_TIPS = [
+    const MAIN_TIPS_GEO = [
       {
         role: '身份卡 · 搜索/推荐第一眼',
         body: '画面：主体大而清（约六成以上）。文字闸门：烤进主图的字按<strong style="font-weight:400;color:#f3f1ec">推荐≈120</strong>验收——只用大标题级字；副句/角标进详情总览，勿在主图 A 堆小字。禁价签/促销/二维码/极限词/「永久」。右列＝同图缩小。'
@@ -3217,9 +3666,35 @@
         body: '作用：互指其它品（肖像台 / 三工具 / Pro / 约画）。画面：多品缩略或场景拼贴 + 少量字，<span class="warn">不要纯文字目录</span>。本店虚拟兑换码<strong style="color:#f3f1ec;font-weight:400">不强求</strong>第 5 张纯白底实物；约画要画≠要课说清即可。'
       }
     ];
+    const MAIN_TIPS_PORT = [
+      {
+        role: '身份卡 · 搜索/推荐第一眼',
+        body: '画面：人像主体大而清（约六成以上）。文字闸门：烤进主图的字按<strong style="font-weight:400;color:#f3f1ec">推荐≈120</strong>验收——只用大标题级字；副句/角标进详情总览。禁价签/促销/二维码/极限词/「永久」。右列＝同图缩小。'
+      },
+      {
+        role: '烦恼共鸣 · 点痛点',
+        body: '作用：让人对上「缺模特 / 缺布光 / 五官对不齐 / 人画像面具」等烦恼。画面：必须有人像写生场景底图，<span class="warn">不能整张纯文字</span>。主图 A 仍宜少字；痛点写具体，勿虚飘套话。'
+      },
+      {
+        role: '你得到什么 · 权益短清单',
+        body: '作用：说清开通后得到什么（可转头、可调光、看清五官明暗等）。画面：优先用人像场景或控制条实拍做底。文字：短条目即可；勿虚报未含权益；仍忌促销价与极限词。'
+      },
+      {
+        role: '怎么用 · 兑换三步',
+        body: '作用：拍下 → 收短码 → 按发货说明兑换。画面：最好有会员页/兑换界面截图做底。内容：人物肖像「写生台」权益开通码；不是账号密码、不是网盘整站课；禁「永久」。（开通地址写在发货说明，勿写进主图正文。）'
+      },
+      {
+        role: '系列导航 · 还可搭配',
+        body: '作用：互指其它品（静物台 / 三工具 / Pro / 约画）。画面：多品缩略或场景拼贴 + 少量字，<span class="warn">不要纯文字目录</span>。本店虚拟兑换码<strong style="color:#f3f1ec;font-weight:400">不强求</strong>第 5 张纯白底实物；约画要画≠要课说清即可。'
+      }
+    ];
+    function mainTipsFor(pid) {
+      return pid === 'port' ? MAIN_TIPS_PORT : MAIN_TIPS_GEO;
+    }
 
-    function mainTipHtml(i) {
-      const tip = MAIN_TIPS[i] || MAIN_TIPS[0];
+    function mainTipHtml(i, pid) {
+      const tips = mainTipsFor(pid);
+      const tip = tips[i] || tips[0];
       return `<div class="main-tip">
         <div class="mt-h">主图 ${i + 1}/5 · <span class="mt-role">${tip.role}</span></div>
         <p>${tip.body}</p>
@@ -3234,7 +3709,7 @@
             const c = resolveMainCard(p, i);
             return `
           <div class="main-block">
-            ${mainTipHtml(i)}
+            ${mainTipHtml(i, p.id)}
             <div class="main-row">
               ${mainSlotInner(c, i, { editable: true })}
               <div class="main-sync" aria-hidden="true">
@@ -3349,7 +3824,7 @@
       return w;
     }
 
-    /** 主图大标题：单行；只调字号撑满文本框内宽（不改字距、不做水平拉伸） */
+    /** 主图大标题：单行；只调字号尽量撑满可用内宽；盒宽跟文字（max-content），编辑框不铺满通栏 */
     function fitMainTitleEl(el) {
       if (!el) return;
       const host = el.closest('.main-slot');
@@ -3360,9 +3835,9 @@
       const cs = getComputedStyle(copy);
       const padL = parseFloat(cs.paddingLeft) || 0;
       const padR = parseFloat(cs.paddingRight) || 0;
-      /* 文本框内可写宽度 = copy 内容区（外沿相对主图仍有 7% 留白） */
+      /* 可用内宽 = copy 内容区（外沿相对主图仍有 7% 留白） */
       const maxW = Math.max(20, copy.clientWidth - padL - padR);
-      /* 上限给足，靠二分字号贴齐框宽；字距固定走 CSS，禁止用字距/scaleX 撑满 */
+      /* 上限给足，靠二分字号贴齐可用宽；字距固定走 CSS，禁止用字距/scaleX 撑满 */
       const maxPx = compact
         ? Math.min(14, Math.max(8, maxW * 0.14))
         : Math.min(120, Math.max(28, maxW * 0.28));
@@ -3371,11 +3846,18 @@
         : Math.max(12, maxW * 0.03);
       el.style.whiteSpace = 'nowrap';
       el.style.letterSpacing = '';
-      el.style.width = '100%';
+      el.style.width = 'max-content';
       el.style.maxWidth = '100%';
       el.style.padding = '0';
       el.style.margin = '0';
       el.style.transform = '';
+      const wrap = el.closest('.t-wrap');
+      if (wrap) {
+        wrap.style.width = 'max-content';
+        wrap.style.maxWidth = '100%';
+        wrap.style.marginLeft = 'auto';
+        wrap.style.marginRight = 'auto';
+      }
       if (!text) {
         el.style.fontSize = Math.min(maxPx, 40) + 'px';
         return;
@@ -3441,9 +3923,17 @@
             peer.style.transform = '';
             peer.style.padding = '0';
             peer.style.margin = '0';
+            peer.style.width = 'max-content';
+            peer.style.maxWidth = '100%';
           }
           const peerWrap = peerSlot.querySelector('.t-wrap');
-          if (peerWrap) peerWrap.style.paddingTop = '';
+          if (peerWrap) {
+            peerWrap.style.paddingTop = '';
+            peerWrap.style.width = 'max-content';
+            peerWrap.style.maxWidth = '100%';
+            peerWrap.style.marginLeft = 'auto';
+            peerWrap.style.marginRight = 'auto';
+          }
           const peerBadge = peerSlot.querySelector('.t-badge');
           if (peerBadge && badgeFs) {
             peerBadge.style.fontSize = badgeFs;
@@ -3602,12 +4092,18 @@
     function wireEditableField(el, onSave) {
       syncBlankClass(el);
       el.addEventListener('focus', () => {
+        el.classList.add('is-editing');
         if (el.classList.contains('is-blank')) {
           el.textContent = '';
           el.classList.remove('is-blank');
         }
       });
-      el.addEventListener('blur', () => syncBlankClass(el));
+      el.addEventListener('blur', () => {
+        el.classList.remove('is-editing');
+        syncBlankClass(el);
+        /* 内存已随 input 更新；blur 时立刻落盘，避免切页丢最后几字 */
+        saveStore();
+      });
       el.addEventListener('keydown', (e) => {
         const field = el.getAttribute('data-copy-field')
           || el.getAttribute('data-ov-field')
@@ -3620,7 +4116,7 @@
       el.addEventListener('input', () => {
         onSave(readCopyFieldText(el));
         syncBlankClass(el);
-        saveStore();
+        scheduleSaveStore();
       });
     }
 
@@ -3648,7 +4144,12 @@
             peer.textContent = val;
             syncBlankClass(peer);
           });
-          fitAllMainTitles();
+          /* 主图字号适配也较重，跟保存一起防抖，避免每键卡顿 */
+          if (el._fitTitleTimer) clearTimeout(el._fitTitleTimer);
+          el._fitTitleTimer = setTimeout(() => {
+            el._fitTitleTimer = null;
+            fitAllMainTitles();
+          }, 120);
         });
       });
     }
@@ -3677,8 +4178,12 @@
         return false;
       }
       if (!ovFieldHasText(over[field])) {
-        /* 保留空字符串覆盖默认文案，同时不渲染空框 */
+        /* 空字符串盖住默认文案；若用户刚点「+」加出空位（show 仍为 true），blur 时不要拆掉，否则永远加不上角标 */
         over[field] = '';
+        if (over.show && over.show[field]) {
+          saveStore();
+          return false;
+        }
         delete over.show[field];
         saveStore();
         render(currentId);
@@ -3707,7 +4212,7 @@
             bag.overviewCopy[key].bullets = bullets;
             bag.overviewCopy[key].show.bullets = true;
           } else {
-            bag.overviewCopy[key][field] = val;
+            writeOvFieldText(bag.overviewCopy[key], field, detailView, val);
             bag.overviewCopy[key].show[field] = true;
           }
         });
@@ -3748,7 +4253,7 @@
         /* 点击叠字区才露出锚点；点字段则露出该字段拖柄 */
         copy.addEventListener('pointerdown', (e) => {
           if (previewDetail) return;
-          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-size, .ov-add-fields')) return;
+          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-size, .ov-field-del, .ov-add-fields')) return;
           const wrap = e.target.closest('.ov-field-wrap');
           selectOvCopy(copy, wrap || null);
         });
@@ -3901,15 +4406,43 @@
             }
             saveStore();
             render(currentId);
-            setSaveHint('已加字段「' + fk + '」，写完字会保留');
+            setSaveHint('已加字段「' + fk + '」，可直接输入；空着也会保留，点「删除」才去掉');
             requestAnimationFrame(() => {
               const slot = document.querySelector('.ov-slot[data-key="' + key + '"]');
               const nextCopy = slot && slot.querySelector('.copy[data-ov-copy="1"]');
               const wrap = nextCopy && nextCopy.querySelector('.ov-field-wrap[data-ov-fwrap="' + fk + '"]');
               if (nextCopy) selectOvCopy(nextCopy, wrap || null);
               const ed = wrap && wrap.querySelector('[contenteditable="true"]');
-              if (ed) ed.focus();
+              if (ed) {
+                /* 空框须可见后再 focus；避免 :empty 隐藏导致焦点失败 */
+                ed.focus();
+              }
             });
+          });
+        });
+        copy.querySelectorAll('[data-ov-del]').forEach((btn) => {
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (previewDetail) return;
+            const fk = btn.getAttribute('data-ov-del');
+            if (!fk || OV_FIELD_KEYS.indexOf(fk) < 0) return;
+            if (!confirm('删除叠字字段「' + fk + '」？空字段可再点 + 加回。')) return;
+            const bag = productBag(currentId);
+            if (!bag.overviewCopy[key]) bag.overviewCopy[key] = {};
+            const over = bag.overviewCopy[key];
+            if (!over.show) over.show = {};
+            if (fk === 'bullets') {
+              over.bullets = [];
+              delete over.show.bullets;
+            } else {
+              over[fk] = '';
+              delete over.show[fk];
+              if (over.nl && Object.prototype.hasOwnProperty.call(over.nl, fk)) delete over.nl[fk];
+            }
+            saveStore();
+            render(currentId);
+            setSaveHint('已删除叠字字段「' + fk + '」');
           });
         });
       });
@@ -3935,6 +4468,47 @@
       });
     }
 
+    function bindModuleToolbar(stage) {
+      const bar = stage.querySelector('[data-mod-bar="1"]');
+      if (!bar) return;
+      bar.querySelectorAll('[data-mod-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-mod-act');
+          const mid = btn.getAttribute('data-mod-id') || '';
+          let mods = productModules(currentId).slice();
+          if (act === 'add') {
+            const sel = bar.querySelector('[data-mod-add-select="1"]');
+            const pick = sel && sel.value;
+            if (!pick) return;
+            const cat = MODULE_CATALOG.find((c) => c.id === pick);
+            if (!cat || mods.some((m) => m.id === cat.id)) return;
+            mods.push(normalizeModule(Object.assign({}, cat, { on: true })));
+            saveModules(currentId, mods);
+            render(currentId);
+            setSaveHint('已添加模块「' + cat.label + '」');
+            return;
+          }
+          const idx = mods.findIndex((m) => m.id === mid);
+          if (idx < 0) return;
+          if (act === 'up' && idx > 0) {
+            const t = mods[idx - 1];
+            mods[idx - 1] = mods[idx];
+            mods[idx] = t;
+          } else if (act === 'down' && idx < mods.length - 1) {
+            const t = mods[idx + 1];
+            mods[idx + 1] = mods[idx];
+            mods[idx] = t;
+          } else if (act === 'toggle') {
+            mods[idx] = Object.assign({}, mods[idx], { on: !mods[idx].on });
+          } else if (act === 'remove') {
+            if (!confirm('从本品详情去掉模块「' + (mods[idx].label || mid) + '」？\n（可再从下方添加回来；其它品不受影响）')) return;
+            mods.splice(idx, 1);
+          } else return;
+          saveModules(currentId, mods);
+          render(currentId);
+        });
+      });
+    }
     function bindStageEditors() {
       const stage = document.getElementById('stage');
       stage.querySelectorAll('[data-edit]').forEach((btn) => {
@@ -3957,6 +4531,7 @@
           });
         });
       });
+      bindModuleToolbar(stage);
       bindCaptionAutosave(stage);
       bindMainCopyEditors(stage);
       bindOverviewCopyEditors(stage);
@@ -3996,6 +4571,23 @@
       applyDetailView();
     }
 
+    /** 切换手机/电脑预览时，把总览叠字换成当前端的换行稿（字句仍共用） */
+    function applyOvNlTexts() {
+      const p = PRODUCTS.find((x) => x.id === currentId) || PRODUCTS[0];
+      document.querySelectorAll('#stage .ov-slot[data-ov-edit="1"]').forEach((slot) => {
+        const key = slot.getAttribute('data-key');
+        if (key == null) return;
+        const card = resolveOverviewCard(p, Number(key));
+        Object.keys(OV_NL_FIELDS).forEach((field) => {
+          const el = slot.querySelector('[data-ov-field="' + field + '"]');
+          if (!el) return;
+          const next = field === 'title' ? card.title : card.body;
+          if (readCopyFieldText(el) === next) return;
+          el.textContent = next;
+          syncBlankClass(el);
+        });
+      });
+    }
     function applyDetailView() {
       const phone = document.getElementById('detailFrame');
       if (phone) phone.classList.toggle('is-pc', detailView === 'pc');
@@ -4005,11 +4597,12 @@
       const hint = document.getElementById('detailViewHint');
       if (hint) {
         hint.textContent = detailView === 'pc'
-          ? '电脑端 · 图高/叠字框位只记电脑；文案两端共用'
-          : '手机端 · 图高/叠字框位只记手机；文案两端共用';
+          ? '电脑端 · 图高/叠字框位/换行只记电脑；字句两端共用'
+          : '手机端 · 图高/叠字框位/换行只记手机；字句两端共用';
       }
       applyRegionViewHeights();
       applyOvCopyLayouts();
+      applyOvNlTexts();
     }
 
     function openEditor(target) {
@@ -4160,15 +4753,46 @@
       frame.addEventListener('pointercancel', end);
     })();
 
+    const TAB_SESSION_KEY = 'tb-confirm-active-tab';
+    function rememberActiveTab(id) {
+      try { sessionStorage.setItem(TAB_SESSION_KEY, id); } catch (_e) {}
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.get('p') !== id) {
+          u.searchParams.set('p', id);
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        }
+      } catch (_e2) {}
+    }
+    function readInitialTab() {
+      try {
+        const q = new URLSearchParams(location.search || '');
+        const fromQ = q.get('p') || q.get('tab');
+        if (fromQ && PRODUCTS.some((x) => x.id === fromQ)) return fromQ;
+      } catch (_e) {}
+      try {
+        const s = sessionStorage.getItem(TAB_SESSION_KEY);
+        if (s && PRODUCTS.some((x) => x.id === s)) return s;
+      } catch (_e2) {}
+      return 'geo';
+    }
     function render(id, opts) {
       flushCaptionFields();
       /* 程序刚写完 store 再重绘时传 { skipLiveFlush: true }，避免旧 DOM 把新稿盖回去 */
       if (!(opts && opts.skipLiveFlush)) flushLiveCopyFields();
       currentId = id;
       const p = PRODUCTS.find((x) => x.id === id) || PRODUCTS[0];
+      rememberActiveTab(p.id);
       document.querySelectorAll('.tabs button').forEach((b) => {
         b.classList.toggle('on', b.dataset.id === p.id);
       });
+      const leadCur = document.getElementById('leadCurrent');
+      if (leadCur) {
+        const mark = (p.detailFull || p.detailModules)
+          ? (p.id === 'geo' ? '细稿样板' : '细稿中')
+          : '骨架';
+        leadCur.textContent = p.name + ' · ' + mark;
+      }
       document.body.classList.toggle('hide-draft-copy', hideDraftCopy);
       const copyBtn = document.getElementById('btnToggleCopy');
       if (copyBtn) copyBtn.textContent = hideDraftCopy ? '显示示意文案' : '隐藏示意文案';
@@ -4185,12 +4809,13 @@
         </div>
       `;
       bindStageEditors();
-      document.getElementById('side').innerHTML = p.sample ? `
-        <h2>${esc(p.name)} <span class="status-pill">细稿样板</span></h2>
-        <p><b style="color:#cbb892;font-weight:400">淘宝主图</b>：极短版只留<strong style="font-weight:400;color:#f3f1ec">大标题</strong>（无副句/角标）；旁侧同图缩小；字体对齐官网「手绘工坊」；点字可改。</p>
-        <p><b style="color:#cbb892;font-weight:400">详情</b>：框架固定；五屏总览与各段落<strong style="font-weight:400;color:#f3f1ec">均可点字改</strong>（草稿自动存，清空贴图不丢文案）。</p>
-        <p><b style="color:#cbb892;font-weight:400">展开区</b>：场景实拍 / 控制条 / 课表规模（你加图）；分区标题也可改。</p>
-        <p><b style="color:#cbb892;font-weight:400">不印域名</b>：兑换靠发货说明；可提官网。</p>
+      const modular = !!(p.detailFull || p.detailModules);
+      document.getElementById('side').innerHTML = modular ? `
+        <h2>${esc(p.name)} <span class="status-pill">${p.id === 'geo' ? '细稿样板' : '细稿中'}</span></h2>
+        <p><b style="color:#cbb892;font-weight:400">本品草稿独立</b>：改图/改字/模块开关<strong style="font-weight:400;color:#f3f1ec">只影响当前标签</strong>，不会串到其它品。</p>
+        <p><b style="color:#cbb892;font-weight:400">淘宝主图</b>：极短版只留<strong style="font-weight:400;color:#f3f1ec">大标题</strong>（无副句/角标）；旁侧同图缩小；点字可改。</p>
+        <p><b style="color:#cbb892;font-weight:400">详情模块</b>：上方「详情模块」条可<strong style="font-weight:400;color:#f3f1ec">上移/下移/隐藏/删除/添加</strong>；总览叠字可加字段、删字段、调字号。</p>
+        <p><b style="color:#cbb892;font-weight:400">不印域名</b>：兑换正文只写官网；开通地址在发货说明。</p>
         <p>手机/电脑同一套叙事，可切换预览宽度。</p>
         <h3>淘宝高质量主图 · 本店对齐</h3>
         <ul class="check">
@@ -4202,22 +4827,124 @@
         </ul>
       ` : `
         <h2>${esc(p.name)}</h2>
-        <p>骨架；样板通过后按同结构加可编辑图位。</p>
+        <p>骨架；写生台类细稿通过后，可按同模块结构展开。</p>
         <div>${p.mains.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</div>
       `;
     }
 
-    document.getElementById('btnPick').addEventListener('click', () => document.getElementById('filePick').click());
+    /* 换成本机图片：
+       - Cursor/Electron 内嵌：showOpenFilePicker 常能弹窗但权限永不 granted → 预览一直黑；一律走 <input type=file>
+       - 外开 Chrome/Edge：可用 showOpenFilePicker(id) 记上次目录；选完后直接 getFile，勿因权限 API 卡住 */
+    const PICK_FS_ID = 'tb-confirm-local-image-v1';
+    function isElectronLikeBrowser() {
+      try {
+        return /Electron/i.test(navigator.userAgent || '');
+      } catch (_e) {
+        return false;
+      }
+    }
+    function applyLocalImageFile(file) {
+      if (!draft) {
+        setSaveHint('选图未生效：请先打开「编辑贴图」再换图');
+        return;
+      }
+      if (!file) {
+        setSaveHint('选图未生效：没有读到文件');
+        return;
+      }
+      let blobUrl = '';
+      try {
+        blobUrl = URL.createObjectURL(file);
+        draft.src = blobUrl;
+        paintPreview();
+        setSaveHint('已选中图片，正在读入…');
+      } catch (_e) {}
+      const finishWithDataUrl = (dataUrl) => {
+        if (!dataUrl) {
+          setSaveHint('选图未生效：文件读出为空');
+          return;
+        }
+        const probe = new Image();
+        probe.onload = () => {
+          if (blobUrl) {
+            try { URL.revokeObjectURL(blobUrl); } catch (_e2) {}
+            blobUrl = '';
+          }
+          draft.src = dataUrl;
+          paintPreview();
+          setSaveHint('已换成本机图片（未点「应用」前可再调取景）');
+        };
+        probe.onerror = () => {
+          setSaveHint('图片解码失败，请换 jpg/png 重试');
+        };
+        probe.src = dataUrl;
+      };
+      const reader = new FileReader();
+      reader.onload = () => finishWithDataUrl(String(reader.result || ''));
+      reader.onerror = () => {
+        setSaveHint('读图失败，请换一张图重试或用较小文件');
+      };
+      try {
+        reader.readAsDataURL(file);
+      } catch (_e3) {
+        setSaveHint('读图失败：浏览器无法读取该文件');
+      }
+    }
+    function pickViaLegacyInput() {
+      const el = document.getElementById('filePick');
+      if (!el) {
+        setSaveHint('选图控件缺失，请刷新页面');
+        return;
+      }
+      el.value = '';
+      el.click();
+    }
+    async function pickLocalImageRememberFolder() {
+      if (!draft) {
+        setSaveHint('请先打开「编辑贴图」再换图');
+        return;
+      }
+      /* Cursor 内嵌浏览器：必须走 input，否则选完仍无图 */
+      if (isElectronLikeBrowser() || typeof window.showOpenFilePicker !== 'function') {
+        pickViaLegacyInput();
+        return;
+      }
+      try {
+        const handles = await window.showOpenFilePicker({
+          id: PICK_FS_ID,
+          multiple: false,
+          excludeAcceptAllOption: false,
+          types: [
+            {
+              description: '图片',
+              accept: {
+                'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp']
+              }
+            }
+          ]
+        });
+        const fileHandle = handles && handles[0];
+        if (!fileHandle) return;
+        /* 选文件手势本身即可读；权限 API 在部分壳里会误报，勿据此放弃 */
+        const file = await fileHandle.getFile();
+        applyLocalImageFile(file);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (err && err.name === 'NotAllowedError') {
+          pickViaLegacyInput();
+          return;
+        }
+        setSaveHint('选图接口异常，已改用系统选图框');
+        pickViaLegacyInput();
+      }
+    }
+    document.getElementById('btnPick').addEventListener('click', () => {
+      pickLocalImageRememberFolder();
+    });
     document.getElementById('filePick').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
-      if (!file || !draft) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        draft.src = String(reader.result || '');
-        paintPreview();
-      };
-      reader.readAsDataURL(file);
+      applyLocalImageFile(file);
     });
     document.getElementById('btnClose').addEventListener('click', () => closeEditor(false));
     document.getElementById('btnApply').addEventListener('click', () => closeEditor(true));
@@ -4244,11 +4971,13 @@
       if (document.visibilityState === 'hidden') {
         flushCaptionFields();
         flushLiveCopyFields();
+        flushScheduledSaveStore();
       }
     });
     window.addEventListener('pagehide', () => {
       flushCaptionFields();
       flushLiveCopyFields();
+      flushScheduledSaveStore();
     });
     function fitPreviewCaptions(on) {
       document.querySelectorAll('textarea[data-region-caption]').forEach((ta) => {
@@ -4297,10 +5026,15 @@
     }, true);
     document.querySelectorAll('#floatDockView [data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        /* 先把当前端正在编辑的叠字（含换行）写入对应端，再切另一端 */
+        flushLiveCopyFields();
+        flushScheduledSaveStore();
         detailView = btn.getAttribute('data-view') === 'pc' ? 'pc' : 'phone';
         applyDetailView();
         clearOvLayoutSelection();
-        setSaveHint(detailView === 'pc' ? '电脑详情宽度' : '手机详情宽度');
+        setSaveHint(detailView === 'pc'
+          ? '电脑详情：叠字换行只影响电脑'
+          : '手机详情：叠字换行只影响手机');
       });
     });
     document.getElementById('btnToggleCopy').addEventListener('click', () => {
@@ -4332,8 +5066,12 @@
     document.getElementById('btnRestoreBackup').addEventListener('click', () => {
       restoreDraftFromBackup({ silent: false });
     });
-    /** 静物写生台列表整夜长图（缩略）→ 详情「课表规模」区 */
+    /** 写生台场景列表长图 → 详情「规模」区（对外勿写「课/课表」） */
     const GEO_SCALE_CATALOG_URL = new URL('./assets/geo-catalog-scale-long.jpg', location.href).href;
+    const PORT_SCALE_CATALOG_URL = new URL('./assets/port-catalog-scale-long.jpg', location.href).href;
+    function scaleCatalogUrlFor(pid) {
+      return pid === 'port' ? PORT_SCALE_CATALOG_URL : GEO_SCALE_CATALOG_URL;
+    }
     function blobToDataUrl(blob) {
       return new Promise((resolve, reject) => {
         const fr = new FileReader();
@@ -4361,25 +5099,35 @@
       const silent = !!(opts && opts.silent);
       const onlyIfEmpty = !!(opts && opts.onlyIfEmpty);
       const forceFullHeight = !!(opts && opts.forceFullHeight);
+      /* 自动灌图仅静物；手动按钮写当前品，避免串袋 */
+      const targetPid = (opts && opts.pid) || ((silent || onlyIfEmpty) ? 'geo' : currentId);
+      const pMeta = PRODUCTS.find((x) => x.id === targetPid) || PRODUCTS[0];
       try {
-        const items = regionItems('geo', 'scale');
+        const items = regionItems(targetPid, 'scale');
         const hasImg = items.some((it) => it && it.src);
         if (onlyIfEmpty && hasImg && !forceFullHeight) return { ok: true, skipped: true };
-        if (!silent && hasImg && !forceFullHeight && !confirm('覆盖「课表规模」区已有贴图，换成场景列表整夜长图？')) {
+        if (!silent && hasImg && !forceFullHeight && !confirm('覆盖「' + pMeta.name + '」规模区已有贴图，换成场景列表长图？\n（只改本品，其它标签不动）')) {
           return { ok: false, cancelled: true };
         }
-        const res = await fetch(GEO_SCALE_CATALOG_URL, { cache: 'no-store' });
-        if (!res.ok) throw new Error('找不到长图资源（HTTP ' + res.status + '）');
+        const assetUrl = scaleCatalogUrlFor(targetPid);
+        const res = await fetch(assetUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error('找不到长图资源（HTTP ' + res.status + '）· ' + targetPid);
         const dataUrl = await blobToDataUrl(await res.blob());
         const nat = await loadImageNaturalSize(dataUrl);
-        /* 手机框约 360、电脑约 790；按比例撑满整表，避免只露上截 */
         const viewHPhone = naturalViewHForWidth(nat.w, nat.h, 360);
         const viewHPc = naturalViewHForWidth(nat.w, nat.h, 790);
-        const bag = productBag('geo');
+        const bag = productBag(targetPid);
+        /* 顺手钉死规模区标题口径（勿写课/课表） */
+        if (!bag.detailText) bag.detailText = {};
+        bag.detailText.region_scale = Object.assign({}, bag.detailText.region_scale || {}, {
+          bh: '长图 · 规模一眼可见',
+          h3: '足够多的写生场景供您选择',
+          foot: '更多场景持续增加…'
+        });
         const item = normalizeSlot({
           id: 'scale-catalog-long',
           src: dataUrl,
-          caption: '静物写生台各场景一览',
+          caption: '足够多的写生场景供您选择',
           captionH: 56,
           zoom: 1,
           x: 50,
@@ -4395,17 +5143,16 @@
         });
         bag.regions.scale = { items: [item] };
         saveStore();
-        if (currentId === 'geo') render('geo');
-        /* 按当前预览框实宽再校正一次，保证整表完整露出 */
+        if (currentId === targetPid) render(targetPid);
         requestAnimationFrame(() => {
+          if (currentId !== targetPid) return;
           const slot = document.querySelector('[data-region-block="scale"] .pic-slot');
-          const cur = findRegionItem('geo', 'scale', 'scale-catalog-long');
+          const cur = findRegionItem(targetPid, 'scale', 'scale-catalog-long');
           if (!slot || !cur) return;
           const realW = slot.clientWidth || 360;
           const hNow = naturalViewHForWidth(nat.w, nat.h, realW);
           if (detailView === 'pc') writeViewH(cur, hNow, 'pc');
           else writeViewH(cur, hNow, 'phone');
-          /* 另一端也按典型宽度写好，切换预览不用再点一次 */
           if (detailView !== 'pc') writeViewH(cur, viewHPc, 'pc');
           else writeViewH(cur, viewHPhone, 'phone');
           slot.style.height = hNow + 'px';
@@ -4415,8 +5162,8 @@
           applyImg(slot.querySelector('img.fg'), cur);
           saveStore();
         });
-        setSaveHint('已填入课表规模长图（整表高度约 ' + viewHPhone + ' / ' + viewHPc + '）');
-        return { ok: true, nat, viewHPhone, viewHPc };
+        setSaveHint('已填入「' + pMeta.name + '」场景列表长图（约 ' + viewHPhone + ' / ' + viewHPc + '）');
+        return { ok: true, nat, viewHPhone, viewHPc, pid: targetPid };
       } catch (err) {
         if (!silent) {
           alert('填入失败：' + (err && err.message ? err.message : '未知错误'));
@@ -4425,7 +5172,7 @@
       }
     }
     document.getElementById('btnFillScaleCatalog').addEventListener('click', () => {
-      fillGeoScaleCatalogLong({ silent: false });
+      fillGeoScaleCatalogLong({ silent: false, pid: currentId });
     });
     document.getElementById('draftPick').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
@@ -4444,33 +5191,6 @@
       };
       reader.readAsText(file);
     });
-    document.getElementById('btnClearProduct').addEventListener('click', () => {
-      if (!confirm('清空「' + currentId + '」已贴图片与参数？（各类文案改动会保留）\n会先自动下载安全快照。')) return;
-      safetySnapshotBefore('清本品图前');
-      const cur = store[currentId] || {};
-      store[currentId] = {
-        mains: {},
-        detail: {},
-        overview: {},
-        regions: {},
-        mainCopy: cur.mainCopy || {},
-        overviewCopy: cur.overviewCopy || {},
-        detailText: cur.detailText || {}
-      };
-      saveStore();
-      render(currentId);
-      setSaveHint('已清空本品贴图（安全快照已下载）');
-    });
-    document.getElementById('btnClearAll').addEventListener('click', () => {
-      if (!confirm('清空全部槽位草稿？\n会先自动下载安全快照。')) return;
-      safetySnapshotBefore('清空全部前');
-      store = {};
-      localStorage.removeItem(STORE_KEY);
-      LEGACY_STORE_KEYS.forEach((k) => localStorage.removeItem(k));
-      document.getElementById('saveHint').textContent = '草稿已清空（安全快照已下载）';
-      render(currentId);
-    });
-
     bindControls();
     let syncScaleTimer = 0;
     window.addEventListener('resize', () => {
@@ -4487,27 +5207,39 @@
       b.onclick = () => render(p.id);
       tabs.appendChild(b);
     });
-    render('geo');
-    /* 静物样板：课表规模空则填整夜长图；已有但可见高过矮（旧 520 上限）则抬到整表 */
+    render(readInitialTab());
+    /* 写生台：规模区空则从本页 assets URL 自动补（写进「本浏览器」草稿；与 Playwright 无头库无关） */
     (async () => {
-      const items = regionItems('geo', 'scale');
-      const it = items.find((x) => x && x.src);
-      if (!it) {
-        await fillGeoScaleCatalogLong({ silent: true, onlyIfEmpty: true });
-        return;
+      async function ensureScaleLong(pid) {
+        const items = regionItems(pid, 'scale');
+        const it = items.find((x) => x && x.src);
+        if (!it) {
+          const r = await fillGeoScaleCatalogLong({ silent: true, onlyIfEmpty: true, pid });
+          if (r && r.ok && !r.skipped) {
+            setSaveHint('已从资源自动填入「' + pid + '」场景列表长图（本浏览器草稿）');
+          } else if (r && r.ok === false) {
+            setSaveHint('自动填入「' + pid + '」失败：请确认 assets 长图可访问，或点「填入场景列表长图」');
+          }
+          return;
+        }
+        if (clampViewH(it.viewH) >= 1200 && (it.viewHPc == null || clampViewH(it.viewHPc) >= 1200)) return;
+        try {
+          const nat = await loadImageNaturalSize(it.src);
+          const phoneH = naturalViewHForWidth(nat.w, nat.h, 360);
+          const pcH = naturalViewHForWidth(nat.w, nat.h, 790);
+          writeViewH(it, phoneH, 'phone');
+          writeViewH(it, pcH, 'pc');
+          saveStore();
+          if (currentId === pid) render(pid, { skipLiveFlush: true });
+          setSaveHint('场景列表长图已改为整表高度');
+        } catch (_e) {
+          await fillGeoScaleCatalogLong({ silent: true, forceFullHeight: true, pid });
+        }
       }
-      if (clampViewH(it.viewH) >= 1200 && (it.viewHPc == null || clampViewH(it.viewHPc) >= 1200)) return;
-      try {
-        const nat = await loadImageNaturalSize(it.src);
-        const phoneH = naturalViewHForWidth(nat.w, nat.h, 360);
-        const pcH = naturalViewHForWidth(nat.w, nat.h, 790);
-        writeViewH(it, phoneH, 'phone');
-        writeViewH(it, pcH, 'pc');
-        saveStore();
-        if (currentId === 'geo') render('geo');
-        setSaveHint('课表规模已改为整表高度');
-      } catch (_e) {
-        await fillGeoScaleCatalogLong({ silent: true, forceFullHeight: true });
+      await ensureScaleLong('geo');
+      await ensureScaleLong('port');
+      if (currentId === 'port' || currentId === 'geo') {
+        render(currentId, { skipLiveFlush: true });
       }
     })();
     /* ?restore=1：本页自动从本地备份恢复贴图（防丢急救） */

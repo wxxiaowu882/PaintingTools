@@ -15,11 +15,7 @@ const BASE = process.env.QA_BASE || 'http://localhost:18080';
 const OUT = path.join(__dirname, '..', 'runs', 'taobao-geo-catalog-scale');
 fs.mkdirSync(OUT, { recursive: true });
 
-const CONFIRM_URL =
-  BASE +
-  '/%E8%87%AA%E7%94%A8%E5%B7%A5%E5%85%B7%E6%96%87%E4%BB%B6_%E4%B8%8D%E9%83%A8%E7%BD%B2/%E8%AE%BE%E8%AE%A1%E6%96%B9%E6%A1%88%E7%A1%AE%E8%AE%A4/%E6%B7%98%E5%AE%9D%E5%AE%9D%E8%B4%9D_%E4%B8%BB%E5%9B%BE%E4%B8%8E%E8%AF%A6%E6%83%85_%E7%A1%AE%E8%AE%A4_2026-11-09.html';
-
-const STORE_KEY = 'tb-product-detail-slots';
+/* 草稿勿写入 Playwright localStorage（与用户内嵌页不是同一份） */
 
 async function waitLoaderGone(page, ms) {
   const t0 = Date.now();
@@ -236,97 +232,34 @@ async function waitLoaderGone(page, ms) {
     const assetPath = path.join(assetsDir, 'geo-catalog-scale-long.jpg');
     fs.copyFileSync(croppedPath, assetPath);
 
-    const dataUrl = 'data:image/jpeg;base64,' + longBuf.toString('base64');
     report.steps.push({
       name: 'compress',
       outBytes: longBuf.length,
       assetPath
     });
-
-    await page.goto(CONFIRM_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForTimeout(600);
-    const inject = await page.evaluate(
-      ({ storeKey, dataUrl, caption }) => {
-        let store = {};
-        try {
-          store = JSON.parse(localStorage.getItem(storeKey) || '{}') || {};
-        } catch (_e) {
-          store = {};
-        }
-        if (!store.geo) {
-          store.geo = {
-            mains: {},
-            detail: {},
-            overview: {},
-            regions: {},
-            mainCopy: {},
-            overviewCopy: {},
-            detailText: {}
-          };
-        }
-        if (!store.geo.regions) store.geo.regions = {};
-        store.geo.regions.scale = {
-          items: [
-            {
-              id: 'scale-catalog-long',
-              src: dataUrl,
-              caption,
-              captionH: 56,
-              zoom: 1,
-              x: 50,
-              y: 0,
-              bright: 1,
-              contrast: 1,
-              saturate: 1,
-              g0: 8,
-              gOp: 0.12,
-              warm: 0,
-              viewH: 420,
-              viewHPc: 480
-            }
-          ]
-        };
-        localStorage.setItem(storeKey, JSON.stringify(store));
-        return { ok: true, srcLen: dataUrl.length };
-      },
-      { storeKey: STORE_KEY, dataUrl, caption: '静物写生台各场景一览' }
+    /* 禁止 Playwright localStorage 注入（与 Cursor 内嵌草稿不是同一份）。
+       只落 assets；用户打开确认页会自动补空，或 Agent 在内嵌浏览器调 fill。 */
+    report.steps.push({
+      name: 'next',
+      doNotInjectLocalStorage: true,
+      assetPath,
+      userVisibleFill:
+        '在 Cursor 内嵌浏览器打开确认页（静物标签）；页内从 assets/geo-catalog-scale-long.jpg 补空。勿无头 setItem 冒充已填入。'
+    });
+    const probe = await page.goto(
+      BASE +
+        '/%E8%87%AA%E7%94%A8%E5%B7%A5%E5%85%B7%E6%96%87%E4%BB%B6_%E4%B8%8D%E9%83%A8%E7%BD%B2/%E8%AE%BE%E8%AE%A1%E6%96%B9%E6%A1%88%E7%A1%AE%E8%AE%A4/assets/geo-catalog-scale-long.jpg',
+      { waitUntil: 'commit', timeout: 60000 }
     );
-    report.steps.push({ name: 'inject', inject });
-
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(900);
-    await page.evaluate(() => {
-      const el = document.querySelector('[data-region-block="scale"]');
-      if (el) el.scrollIntoView({ block: 'center' });
-      if (typeof window.fillGeoScaleCatalogLong === 'function') {
-        /* 资源已写入 assets；再点一次按框宽撑满高度 */
-      }
+    report.steps.push({
+      name: 'assetHttp',
+      status: probe && probe.status(),
+      ok: !!(probe && probe.ok())
     });
-    /* 用确认页按钮逻辑撑满高度 */
-    await page.evaluate(async () => {
-      const btn = document.getElementById('btnFillScaleCatalog');
-      if (btn) {
-        /* 直接调用内部 fill，避免 confirm 弹窗：silent + force */
-        if (typeof window.__fillGeoScaleCatalogLong === 'function') {
-          await window.__fillGeoScaleCatalogLong({ silent: true, forceFullHeight: true });
-        }
-      }
-    });
-    /* 若未暴露 API，按 natural 高度手算 */
-    await page.evaluate(() => {
-      const slot = document.querySelector('[data-region-block="scale"] .pic-slot');
-      const img = slot && slot.querySelector('img.fg');
-      if (!slot || !img || !img.naturalWidth) return;
-      const h = Math.round(slot.clientWidth * (img.naturalHeight / img.naturalWidth));
-      slot.style.height = Math.min(4800, Math.max(80, h)) + 'px';
-    });
-
-    const qaPath = path.join(OUT, 'confirm-scale-region.png');
-    const scaleBlock = page.locator('[data-region-block="scale"]');
-    if (await scaleBlock.count()) {
-      await scaleBlock.screenshot({ path: qaPath, timeout: 60000 });
+    if (!probe || !probe.ok()) {
+      report.ok = false;
+      report.error = 'asset HTTP not reachable';
     }
-    report.steps.push({ name: 'qaShot', path: qaPath });
 
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
