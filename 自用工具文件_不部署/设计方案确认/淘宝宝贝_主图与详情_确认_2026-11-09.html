@@ -228,7 +228,8 @@
       margin: 0 0 8px;
       border-radius: 0;
     }
-    body.preview-detail .annot textarea {
+    body.preview-detail .annot textarea,
+    body.preview-detail .annot .cap-edit {
       border: 0;
       background: transparent;
       color: var(--copy-on-black);
@@ -646,8 +647,8 @@
       padding: 5% 7% 5.5%;
       box-sizing: border-box;
       overflow: visible; /* 角标可略探出标题行，仍受 .main-slot 裁切 */
-      /* 硬边阴影：缩略时避免大模糊晕导致「糊字」 */
-      text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+      /* 软模糊投影易糊字；描边随字色由 JS 写（深色无影 / 浅色硬描边） */
+      text-shadow: none;
       /* 主图标题条本身不铺渐变；整图压暗只走 .shade（shadeCss） */
       background: transparent;
     }
@@ -965,7 +966,7 @@
       letter-spacing: 0.12em;
       line-height: 1.35;
       color: rgba(255,255,255,0.94);
-      text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+      text-shadow: none;
       white-space: pre;
       word-break: normal;
     }
@@ -1126,7 +1127,8 @@
       width: 100%;
       box-sizing: border-box;
       padding: 14% 8% 7%;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+      /* 软投影会糊字；描边按字段字色由 JS 写（深色无影，浅色硬描边） */
+      text-shadow: none;
       /* 叠字层不自带黑幕；整图压暗只走 .shade（下面三个滑块） */
       background: transparent;
       --ov-scale: 1;
@@ -1243,6 +1245,28 @@
     }
     .ov-field-wrap.is-ov-field-selected .ov-field-del { display: inline-block; }
     .ov-field-del:hover { border-color: rgba(255,180,150,0.75); color: #fff; }
+    /* 字段字色：点选字段后出现（与删除/A± 同一条工具带） */
+    .ov-field-color {
+      position: absolute;
+      right: 100px;
+      top: -16px;
+      z-index: 7;
+      display: none;
+      width: 22px;
+      height: 18px;
+      padding: 0;
+      border: 1px solid rgba(203,184,146,0.45);
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      vertical-align: middle;
+    }
+    .ov-field-wrap.is-ov-field-selected .ov-field-color { display: block; }
+    .ov-field-color::-webkit-color-swatch-wrapper { padding: 1px; }
+    .ov-field-color::-webkit-color-swatch { border: none; border-radius: 2px; }
+    body.preview-detail .ov-field-color,
+    .preview-overlay .ov-field-color { display: none !important; }
     .mod-bar {
       margin: 0 0 12px;
       padding: 10px 12px;
@@ -1571,7 +1595,8 @@
       color: var(--dim);
       margin-bottom: 4px;
     }
-    .annot textarea {
+    .annot textarea,
+    .annot .cap-edit {
       width: 100%;
       min-height: 44px;
       max-height: 480px;
@@ -1586,6 +1611,26 @@
       letter-spacing: normal;
       line-height: 1.7;
       color: var(--copy-on-black);
+    }
+    .annot .cap-edit {
+      display: block;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .annot .cap-edit:empty:before,
+    .annot .cap-edit.is-blank:before {
+      content: attr(data-placeholder);
+      color: rgba(180,170,150,0.45);
+      pointer-events: none;
+    }
+    /* 四屏以下图外文案：选中 Ctrl/⌘+B 粗体；字色由 JS 按背景微调，此处为深底兜底 */
+    .block [data-rich="1"] b,
+    .block [data-rich="1"] strong,
+    .annot .cap-edit b,
+    .annot .cap-edit strong {
+      font-weight: 700;
+      color: #e4d2a0;
     }
     .dyn-list { display: grid; gap: 10px; margin-top: 4px; }
     /*
@@ -2150,6 +2195,7 @@
     .preview-overlay .ov-field-drag,
     .preview-overlay .ov-field-del,
     .preview-overlay .ov-field-size,
+    .preview-overlay .ov-field-color,
     .preview-overlay .mb-chrome,
     .preview-overlay .mb-add {
       display: none !important;
@@ -2422,15 +2468,10 @@
         foot: '更多场景持续增加…'
       }
     ];
+    /* 晓阶：只要色阶+网格两段长图；「用法一眼可见」空壳已去掉（可从模块条再加「长图·规模」） */
     const JIE_REGIONS = [
       { id: 'scene', bh: '长图 · 色阶实操', title: '把明暗拆成几档来看' },
-      { id: 'ctrl', bh: '长图 · 网格起型', title: '用网格把大形和比例摆准' },
-      {
-        id: 'scale',
-        bh: '长图 · 用法一眼可见',
-        title: '起稿、找关系、改稿时都能用',
-        foot: '一张参考图，两种看法：色阶看层次，网格稳大形。'
-      }
+      { id: 'ctrl', bh: '长图 · 网格起型', title: '用网格把大形和比例摆准' }
     ];
     function regionsFor(pid) {
       if (pid === 'port') return PORT_REGIONS;
@@ -2461,8 +2502,9 @@
       return (list || []).map((m) => Object.assign({}, m));
     }
     function defaultModulesFor(pid) {
-      void pid;
-      return cloneModules(MODULE_PRESET_DESK);
+      const list = cloneModules(MODULE_PRESET_DESK);
+      if (pid === 'jie') return list.filter((m) => m.id !== 'region-scale');
+      return list;
     }
     function normalizeModule(raw) {
       const o = raw && typeof raw === 'object' ? raw : {};
@@ -2487,6 +2529,14 @@
       } else {
         bag.modules = bag.modules.map(normalizeModule).filter(Boolean);
         if (!bag.modules.length) bag.modules = defaultModulesFor(pid);
+      }
+      /* 晓阶存量草稿：拿掉「长图·用法/规模」整块（与默认一致） */
+      if (pid === 'jie') {
+        const n0 = bag.modules.length;
+        bag.modules = bag.modules.filter((m) => m && m.id !== 'region-scale');
+        if (bag.modules.length !== n0) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
       }
       return bag.modules;
     }
@@ -2606,12 +2656,6 @@
         bh: '长图 · 网格起型',
         h3: '用网格把大形和比例摆准',
         hint: '大形一歪，后面越画越累。网格帮你先把架子搭正。'
-      },
-      region_scale: {
-        bh: '长图 · 用法一眼可见',
-        h3: '起稿、找关系、改稿时都能用',
-        hint: '【编辑提示】可贴使用场景拼图或步骤长图；区内图片可后补。',
-        foot: '一张参考图，两种看法：色阶看层次，网格稳大形。'
       }
     };
     function detailDefaultsFor(pid) {
@@ -3058,6 +3102,9 @@
         if (aa.nl || ba.nl) {
           out.overviewCopy[k].nl = mergeOvNlBag(ba.nl, aa.nl);
         }
+        if (aa.colors || ba.colors) {
+          out.overviewCopy[k].colors = mergeOvColorsBag(ba.colors, aa.colors);
+        }
       });
       const dtKeys = new Set([
         ...Object.keys(a.detailText || {}),
@@ -3280,11 +3327,12 @@
       const list = Array.isArray(over.boxes) ? over.boxes : [];
       return list.map(normalizeMainBox);
     }
-    function writeMainBoxes(pid, key, boxes) {
+    function writeMainBoxes(pid, key, boxes, opts) {
       const bag = productBag(pid);
       if (!bag.mainCopy[String(key)]) bag.mainCopy[String(key)] = {};
       bag.mainCopy[String(key)].boxes = (boxes || []).map(normalizeMainBox);
-      saveStore();
+      /* 取色拖动时 skipSave，失焦/change 再写库，避免每帧 stringify 大草稿卡顿 */
+      if (!(opts && opts.skipSave)) saveStore();
     }
     function applyMainBoxStyle(el, box) {
       if (!el || !box) return;
@@ -3294,7 +3342,7 @@
       el.style.setProperty('--mb-scale', String(box.scale));
       el.setAttribute('data-mb-orient', box.orient === 'v' ? 'v' : 'h');
       const textEl = el.querySelector('.mb-text');
-      if (textEl) textEl.style.color = box.color || '#ffffff';
+      if (textEl) applyOvTextFace(textEl, box.color || '#ffffff');
       const colorInp = el.querySelector('.mb-color');
       if (colorInp && colorInp.type === 'color') colorInp.value = normalizeHexColor(box.color, '#ffffff');
     }
@@ -3396,6 +3444,67 @@
       if (newPlain === oldPlain) return;
       bag[other] = remapOvBreaks(oldOther, oldPlain, newPlain);
     }
+    /** 总览叠字框默认版式（相对图槽 %）；手机/电脑各一份 */
+    const OV_FIELD_KEYS = ['kicker', 'title', 'body', 'bullets', 'tag'];
+    /* 字段默认字色（对齐原 CSS；取色器存实色 hex） */
+    const OV_FIELD_COLOR_DEFAULTS = {
+      kicker: '#f3f1ec',
+      title: '#f3f1ec',
+      body: '#f3f1ec',
+      bullets: '#f3f1ec',
+      tag: '#cbb892'
+    };
+    function normalizeOvColors(raw) {
+      const o = raw && typeof raw === 'object' ? raw : {};
+      const out = {};
+      OV_FIELD_KEYS.forEach((fk) => {
+        out[fk] = normalizeHexColor(o[fk], OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff');
+      });
+      return out;
+    }
+    function mergeOvColorsBag(fallback, preferred) {
+      const a = preferred && typeof preferred === 'object' ? preferred : {};
+      const b = fallback && typeof fallback === 'object' ? fallback : {};
+      const out = {};
+      let any = false;
+      OV_FIELD_KEYS.forEach((fk) => {
+        if (a[fk] != null || b[fk] != null) {
+          any = true;
+          out[fk] = normalizeHexColor(a[fk] != null ? a[fk] : b[fk], OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff');
+        }
+      });
+      return any ? out : {};
+    }
+    function writeOvFieldColor(key, fieldKey, hex, opts) {
+      const bag = productBag(currentId);
+      const k = String(key);
+      if (!bag.overviewCopy[k]) bag.overviewCopy[k] = {};
+      const colors = normalizeOvColors(bag.overviewCopy[k].colors);
+      colors[fieldKey] = normalizeHexColor(hex, OV_FIELD_COLOR_DEFAULTS[fieldKey] || '#ffffff');
+      bag.overviewCopy[k].colors = colors;
+      /* 取色拖动时 skipSave，失焦/change 再写库 */
+      if (!(opts && opts.skipSave)) saveStore();
+      return colors[fieldKey];
+    }
+    /** 浅色字：无模糊硬描边；深色字：无投影（避免浅底黑字发糊） */
+    function isLightTextColor(hex) {
+      const h = normalizeHexColor(hex, '#ffffff');
+      const r = parseInt(h.slice(1, 3), 16);
+      const g = parseInt(h.slice(3, 5), 16);
+      const b = parseInt(h.slice(5, 7), 16);
+      const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      return L > 0.55;
+    }
+    function ovTextShadowCss(hex) {
+      if (!isLightTextColor(hex)) return 'none';
+      return '-1px 0 0 rgba(0,0,0,0.92),1px 0 0 rgba(0,0,0,0.92),0 -1px 0 rgba(0,0,0,0.92),0 1px 0 rgba(0,0,0,0.92)';
+    }
+    function applyOvTextFace(el, hex) {
+      if (!el) return;
+      const c = normalizeHexColor(hex, '#ffffff');
+      el.style.color = c;
+      el.style.textShadow = ovTextShadowCss(c);
+    }
     function resolveOverviewCard(p, i) {
       const base = (p.overviewCards && p.overviewCards[i]) || {};
       const over = (productBag(p.id).overviewCopy || {})[String(i)] || {};
@@ -3405,6 +3514,8 @@
       const show = (over.show && typeof over.show === 'object') ? over.show : {};
       const titleShared = String(pick('title') || '');
       const bodyShared = String(pick('body') || '');
+      const baseColors = (base.colors && typeof base.colors === 'object') ? base.colors : {};
+      const overColors = (over.colors && typeof over.colors === 'object') ? over.colors : {};
       return {
         role: base.role || '',
         kicker: String(pick('kicker') || ''),
@@ -3413,12 +3524,11 @@
         tag: String(pick('tag') || ''),
         bullets: bullets,
         show: show,
+        colors: normalizeOvColors(Object.assign({}, baseColors, overColors)),
         layoutPhone: over.layoutPhone || null,
         layoutPc: over.layoutPc || null
       };
     }
-    /** 总览叠字框默认版式（相对图槽 %）；手机/电脑各一份 */
-    const OV_FIELD_KEYS = ['kicker', 'title', 'body', 'bullets', 'tag'];
     function defaultOvFields() {
       return {
         kicker: { left: 4, top: 8, width: 92, scale: 1 },
@@ -3557,11 +3667,11 @@
     function edDetail(blockId, field, text, opts) {
       const o = opts || {};
       const tag = o.tag || 'div';
-      const classes = ((o.extraClass || '') + blankClass(text)).trim();
+      const classes = ((o.extraClass || '') + blankClass(plainFromMaybeHtml(text))).trim();
       const cls = classes ? ` class="${esc(classes)}"` : '';
       const ph = o.ph ? ` data-placeholder="${esc(o.ph)}"` : '';
       const idx = (o.index != null) ? ` data-detail-index="${o.index}"` : '';
-      return `<${tag}${cls} contenteditable="true" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${escField(field, text || '')}</${tag}>`;
+      return `<${tag}${cls} contenteditable="true" data-rich="1" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${renderDetailRichHtml(field, text || '')}</${tag}>`;
     }
     function slotData(pid, kind, key) {
       const bag = productBag(pid);
@@ -3725,15 +3835,16 @@
     function flushCaptionFields(root) {
       const scope = root || document.getElementById('stage') || document;
       let n = 0;
-      scope.querySelectorAll('textarea[data-region-caption]').forEach((ta) => {
+      scope.querySelectorAll('[data-region-caption]').forEach((ta) => {
         const rid = ta.getAttribute('data-region-caption');
         const iid = ta.getAttribute('data-item-id');
         const item = findRegionItem(currentId, rid, iid);
         if (!item) return;
         const nextH = readCaptionBoxH(ta);
+        const nextCap = ta.tagName === 'TEXTAREA' ? String(ta.value || '') : readRichFieldHtml(ta);
         let changed = false;
-        if (item.caption !== ta.value) {
-          item.caption = ta.value;
+        if (item.caption !== nextCap) {
+          item.caption = nextCap;
           changed = true;
         }
         if (clampCaptionH(item.captionH) !== nextH) {
@@ -3755,7 +3866,7 @@
         const blockId = el.getAttribute('data-detail-block');
         const field = el.getAttribute('data-detail-field');
         if (!blockId || !field) return;
-        const val = readCopyFieldText(el);
+        const val = el.getAttribute('data-rich') === '1' ? readRichFieldHtml(el) : readCopyFieldText(el);
         if (!bag.detailText[blockId]) bag.detailText[blockId] = {};
         if (field === 'paras' || field === 'items' || field === 'flows') {
           const idx = Number(el.getAttribute('data-detail-index') || 0);
@@ -3812,34 +3923,60 @@
       return n;
     }
     function bindCaptionAutosave(stage) {
-      stage.querySelectorAll('textarea[data-region-caption]').forEach((ta) => {
-        let t = null;
+      stage.querySelectorAll('[data-region-caption]').forEach((ta) => {
         let hTimer = null;
-        const persist = (why) => {
+        const isRich = () => ta.getAttribute('data-rich') === '1';
+        const syncCapBlank = () => {
+          const blank = isRich()
+            ? richFieldLooksBlank(ta)
+            : !String(ta.value || '').trim();
+          const wrap = ta.closest('.annot');
+          if (wrap) wrap.classList.toggle('is-empty', blank);
+          ta.classList.toggle('is-blank', blank);
+        };
+        const writeCapMemory = (commit) => {
           const rid = ta.getAttribute('data-region-caption');
           const iid = ta.getAttribute('data-item-id');
           const item = findRegionItem(currentId, rid, iid);
           if (!item) return;
-          item.caption = ta.value;
+          if (ta.tagName === 'TEXTAREA') {
+            item.caption = String(ta.value || '');
+          } else if (commit) {
+            item.caption = commitRichFieldHtml(ta);
+          } else {
+            item.caption = readRichFieldHtmlLite(ta);
+          }
           item.captionH = readCaptionBoxH(ta);
-          const wrap = ta.closest('.annot');
-          if (wrap) wrap.classList.toggle('is-empty', !String(ta.value || '').trim());
-          saveStore();
-          if (why === 'resize') setSaveHint('说明框高度已保存');
-          else if (why === 'blur') setSaveHint('图片说明已保存');
-          else setSaveHint('草稿自动保存中…');
+          syncCapBlank();
+        };
+        const persist = (why) => {
+          writeCapMemory(true);
+          if (why === 'resize') {
+            saveStore();
+            setSaveHint('说明框高度已保存');
+            return;
+          }
+          if (why === 'blur' || why === 'change') {
+            saveStore();
+            if (why === 'blur') setSaveHint('图片说明已保存');
+            return;
+          }
+          scheduleSaveStore();
         };
         ta.addEventListener('input', () => {
-          const wrap = ta.closest('.annot');
-          if (wrap) wrap.classList.toggle('is-empty', !String(ta.value || '').trim());
-          if (t) clearTimeout(t);
-          t = setTimeout(() => persist('input'), 280);
+          /* 打字：只改内存 + 轻量空白态；不消毒、不每键 stringify */
+          writeCapMemory(false);
+          scheduleSaveStore();
+        });
+        ta.addEventListener('keydown', (e) => {
+          if (!isBelowOverviewRichTarget(ta)) return;
+          if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
+            e.preventDefault();
+            toggleRichBold(ta);
+          }
         });
         ta.addEventListener('change', () => persist('change'));
-        ta.addEventListener('blur', () => {
-          if (t) { clearTimeout(t); t = null; }
-          persist('blur');
-        });
+        ta.addEventListener('blur', () => persist('blur'));
         /* 右下角拖高后记住高度（每张各自） */
         if (typeof ResizeObserver !== 'undefined') {
           const ro = new ResizeObserver(() => {
@@ -3858,6 +3995,7 @@
           });
           ro.observe(ta);
         }
+        if (isRich()) applyRichBoldAccents(ta);
       });
     }
     function addRegionItem(pid, rid, atIndex) {
@@ -3914,6 +4052,167 @@
     }
     function escField(field, text) {
       return isMultilineCopyField(field) ? nl2br(text) : esc(text);
+    }
+    /** 四屏以下图外文案：允许 <b>/<strong>/<br>；Ctrl/⌘+B 切换粗体 + 按背景自动醒目字色 */
+    function looksLikeRichHtml(s) {
+      return /<\/?(?:b|strong|br)\b/i.test(String(s || ''));
+    }
+    function plainFromMaybeHtml(s) {
+      const raw = String(s == null ? '' : s);
+      if (!looksLikeRichHtml(raw)) return raw.replace(/\u00a0/g, ' ');
+      const box = document.createElement('div');
+      box.innerHTML = sanitizeRichHtml(raw);
+      return String(box.innerText || '').replace(/\u00a0/g, ' ').replace(/\r/g, '');
+    }
+    function parseCssRgb(css) {
+      const s = String(css || '').trim().toLowerCase();
+      if (!s || s === 'transparent' || s === 'rgba(0, 0, 0, 0)') return null;
+      const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+      if (m) {
+        const a = m[4] == null ? 1 : Number(m[4]);
+        if (!(a > 0.08)) return null;
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
+      }
+      const hx = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+      if (hx) {
+        let h = hx[1];
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        return {
+          r: parseInt(h.slice(0, 2), 16),
+          g: parseInt(h.slice(2, 4), 16),
+          b: parseInt(h.slice(4, 6), 16)
+        };
+      }
+      return null;
+    }
+    function relativeLuminance(rgb) {
+      const lin = (c) => {
+        const x = Math.max(0, Math.min(255, Number(c) || 0)) / 255;
+        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
+    }
+    function resolveBgRgb(el) {
+      let node = el;
+      while (node && node.nodeType === 1) {
+        try {
+          const rgb = parseCssRgb(getComputedStyle(node).backgroundColor);
+          if (rgb) return rgb;
+        } catch (_e) { /* ignore */ }
+        if (node === document.body || node === document.documentElement) break;
+        node = node.parentElement;
+      }
+      return { r: 18, g: 16, b: 14 };
+    }
+    /** A：深底暖米金、浅底暖褐（略突出、不抢正文） */
+    function richBoldAccentColor(el) {
+      const lum = relativeLuminance(resolveBgRgb(el));
+      return lum < 0.45 ? '#e4d2a0' : '#6e4e28';
+    }
+    function normalizeRichBoldColor(css) {
+      const rgb = parseCssRgb(css);
+      if (!rgb) return '';
+      const hex = (n) => {
+        const v = Math.max(0, Math.min(255, Math.round(n)));
+        return (v < 16 ? '0' : '') + v.toString(16);
+      };
+      return '#' + hex(rgb.r) + hex(rgb.g) + hex(rgb.b);
+    }
+    function applyRichBoldAccents(root) {
+      if (!root || !root.querySelectorAll) return;
+      root.querySelectorAll('b, strong').forEach((b) => {
+        b.style.color = richBoldAccentColor(b);
+      });
+    }
+    function sanitizeRichHtml(raw) {
+      const box = document.createElement('div');
+      box.innerHTML = String(raw == null ? '' : raw);
+      /* 浏览器粗体常写成 span[style=font-weight] */
+      box.querySelectorAll('span').forEach((span) => {
+        const fw = String((span.style && span.style.fontWeight) || '');
+        const n = parseInt(fw, 10);
+        if (fw === 'bold' || fw === 'bolder' || (Number.isFinite(n) && n >= 600)) {
+          const b = document.createElement('b');
+          const col = normalizeRichBoldColor(span.style && span.style.color);
+          while (span.firstChild) b.appendChild(span.firstChild);
+          if (col) b.style.color = col;
+          span.replaceWith(b);
+        }
+      });
+      const walk = (node) => {
+        [...node.childNodes].forEach((child) => {
+          if (child.nodeType === 3) return;
+          if (child.nodeType !== 1) {
+            child.remove();
+            return;
+          }
+          const tag = child.tagName.toLowerCase();
+          if (tag === 'b' || tag === 'strong') {
+            const col = normalizeRichBoldColor(child.style && child.style.color);
+            [...child.attributes].forEach((a) => child.removeAttribute(a.name));
+            if (col) child.style.color = col;
+            walk(child);
+            return;
+          }
+          if (tag === 'br') {
+            [...child.attributes].forEach((a) => child.removeAttribute(a.name));
+            return;
+          }
+          if (tag === 'div' || tag === 'p') {
+            const br = document.createElement('br');
+            while (child.firstChild) node.insertBefore(child.firstChild, child);
+            if (child.nextSibling) node.insertBefore(br, child.nextSibling);
+            child.remove();
+            return;
+          }
+          while (child.firstChild) node.insertBefore(child.firstChild, child);
+          child.remove();
+        });
+      };
+      walk(box);
+      return box.innerHTML;
+    }
+    function renderDetailRichHtml(field, text) {
+      const s = String(text == null ? '' : text);
+      if (looksLikeRichHtml(s)) return sanitizeRichHtml(s);
+      return escField(field, s);
+    }
+    /** 打字热路径：只读 DOM，不做消毒/着色（消毒放 blur / flush / 落盘前） */
+    function readRichFieldHtmlLite(el) {
+      if (!el) return '';
+      return String(el.innerHTML || '');
+    }
+    function readRichFieldHtml(el) {
+      if (!el) return '';
+      applyRichBoldAccents(el);
+      return sanitizeRichHtml(el.innerHTML || '');
+    }
+    function richFieldLooksBlank(el) {
+      if (!el) return true;
+      return !String(el.innerText || '').replace(/\u00a0/g, ' ').trim();
+    }
+    function commitRichFieldHtml(el) {
+      if (!el) return '';
+      const html = readRichFieldHtml(el);
+      if (String(el.innerHTML || '') !== html) el.innerHTML = html;
+      return html;
+    }
+    function toggleRichBold(el) {
+      if (!el) return;
+      try {
+        el.focus();
+        document.execCommand('bold', false, null);
+      } catch (_e) { /* ignore */ }
+      applyRichBoldAccents(el);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function isBelowOverviewRichTarget(el) {
+      if (!el || el.getAttribute('contenteditable') !== 'true') return false;
+      if (el.closest('.ov-slot, .main-slot')) return false;
+      if (el.getAttribute('data-rich') === '1') return true;
+      if (el.hasAttribute('data-detail-field')) return true;
+      if (el.hasAttribute('data-region-caption')) return true;
+      return false;
     }
 
     function applyImg(img, s) {
@@ -4020,9 +4319,9 @@
             <button type="button" class="drag-handle" data-drag-handle="1" title="按住拖动改变顺序">⋮⋮ 拖动排序</button>
             <span class="ord">第 ${idx + 1} 张</span>
           </div>
-          <div class="annot${String(item.caption || '').trim() ? '' : ' is-empty'}">
-            <label>图片说明（写在图上方 · 离开框即保存 · 拖高也会记住）</label>
-            <textarea data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" rows="2" placeholder="例如：可转视角 · 看清转折" style="height:${clampCaptionH(item.captionH)}px">${esc(item.caption || '')}</textarea>
+          <div class="annot${String(plainFromMaybeHtml(item.caption || '')).trim() ? '' : ' is-empty'}">
+            <label>图片说明（写在图上方 · 离开框即保存 · 拖高也会记住 · 选中文字 Ctrl/⌘+B 加粗）</label>
+            <div class="cap-edit${String(plainFromMaybeHtml(item.caption || '')).trim() ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：可转视角 · 看清转折" style="height:${clampCaptionH(item.captionH)}px">${renderDetailRichHtml('paras', item.caption || '')}</div>
           </div>
           <div class="pic-slot${has ? ' has-img' : ''}" data-kind="region" data-region="${esc(rid)}" data-key="${esc(item.id)}" data-label="详情图 ${idx + 1}" style="height:${h}px;--dyn-view-h:${h}px">
             <img class="fg" alt="" draggable="false" />
@@ -4281,7 +4580,7 @@
         const orient = box.orient === 'v' ? 'v' : 'h';
         const color = normalizeHexColor(box.color, '#ffffff');
         const style = `left:${box.left}%;top:${box.top}%;--mb-scale:${box.scale}`;
-        const textStyle = `color:${color}`;
+        const textStyle = `color:${color};text-shadow:${ovTextShadowCss(color)}`;
         const orientLabel = orient === 'v' ? '竖排' : '横排';
         if (!editable) {
           if (!String(box.text || '').trim()) return '';
@@ -4312,7 +4611,7 @@
       const allowBoxes = !!(opts && opts.allowBoxes);
       const badge = String((c && c.badge) || '');
       const titleColor = normalizeHexColor(c && c.titleColor, '#ffffff');
-      const titleStyle = 'color:' + titleColor;
+      const titleStyle = 'color:' + titleColor + ';text-shadow:' + ovTextShadowCss(titleColor);
       const colorPick = editable
         ? `<input type="color" class="t-color" data-title-color="1" value="${esc(titleColor)}" title="标题字色" aria-label="标题字色" />`
         : '';
@@ -4348,6 +4647,7 @@
       const attr = (field, ph) =>
         ` contenteditable="true" data-ov-field="${field}" data-placeholder="${esc(ph)}" spellcheck="false"`;
       const show = c.show || {};
+      const colors = normalizeOvColors(c && c.colors);
       const bulletsKeep = ovBulletsNonEmpty(c.bullets);
       const want = {
         kicker: ovFieldHasText(c.kicker) || !!show.kicker,
@@ -4356,9 +4656,12 @@
         bullets: bulletsKeep.length > 0 || !!show.bullets,
         tag: ovFieldHasText(c.tag) || !!show.tag
       };
-      const wrap = (fk, label, inner) => `
+      const wrap = (fk, label, inner) => {
+        const hex = colors[fk] || OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff';
+        return `
           <div class="ov-field-wrap" data-ov-fwrap="${esc(fk)}">
             <span class="ov-field-drag" data-ov-fdrag="${esc(fk)}" title="拖「${esc(label)}」（只在大框内；只记当前端）">${esc(label)}</span>
+            <input type="color" class="ov-field-color" data-ov-color="${esc(fk)}" value="${esc(hex)}" title="${esc(label)}字色" aria-label="${esc(label)}字色" />
             <button type="button" class="ov-field-del" data-ov-del="${esc(fk)}" title="删除此叠字字段">删除</button>
             <span class="ov-field-size" title="本字段字号（只记当前端）">
               <button type="button" data-ov-fsize="${esc(fk)}" data-ov-fdir="-1" aria-label="缩小">A−</button>
@@ -4366,6 +4669,11 @@
             </span>
             ${inner}
           </div>`;
+      };
+      const tint = (fk) => {
+        const hex = colors[fk] || OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff';
+        return ' style="color:' + hex + ';text-shadow:' + ovTextShadowCss(hex) + '"';
+      };
       const addBtns = [
         !want.kicker ? '<button type="button" data-ov-add="kicker">+眉题</button>' : '',
         !want.title ? '<button type="button" data-ov-add="title">+标题</button>' : '',
@@ -4374,7 +4682,7 @@
         !want.tag ? '<button type="button" data-ov-add="tag">+角标</button>' : ''
       ].join('');
       const bulletsHtml = want.bullets
-        ? wrap('bullets', '列表', `<ul class="bul">${(bulletsKeep.length ? bulletsKeep : ['']).map((b, bi) =>
+        ? wrap('bullets', '列表', `<ul class="bul"${tint('bullets')}>${(bulletsKeep.length ? bulletsKeep : ['']).map((b, bi) =>
           `<li contenteditable="true" data-ov-field="bullet" data-ov-index="${bi}" spellcheck="false">${esc(b || '')}</li>`
         ).join('')}</ul>`)
         : '';
@@ -4385,11 +4693,11 @@
             <span class="ov-copy-resize" title="上沿中：上下拖调节高度（底边钉死；宽度满宽）"></span>
             <div class="ov-add-fields">${addBtns || '<span class="ov-add-none">字段已齐</span>'}</div>
           </div>
-          ${want.kicker ? wrap('kicker', '眉题', `<div class="k${blankClass(c.kicker)}"${attr('kicker', '眉题')}>${esc(c.kicker || '')}</div>`) : ''}
-          ${want.title ? wrap('title', '标题', `<div class="t${blankClass(c.title)}"${attr('title', '标题')}>${escField('title', c.title || '')}</div>`) : ''}
-          ${want.body ? wrap('body', '说明', `<div class="s${blankClass(c.body)}"${attr('body', '说明')}>${escField('body', c.body || '')}</div>`) : ''}
+          ${want.kicker ? wrap('kicker', '眉题', `<div class="k${blankClass(c.kicker)}"${attr('kicker', '眉题')}${tint('kicker')}>${esc(c.kicker || '')}</div>`) : ''}
+          ${want.title ? wrap('title', '标题', `<div class="t${blankClass(c.title)}"${attr('title', '标题')}${tint('title')}>${escField('title', c.title || '')}</div>`) : ''}
+          ${want.body ? wrap('body', '说明', `<div class="s${blankClass(c.body)}"${attr('body', '说明')}${tint('body')}>${escField('body', c.body || '')}</div>`) : ''}
           ${bulletsHtml}
-          ${want.tag ? wrap('tag', '角标', `<div class="tag${blankClass(c.tag)}"${attr('tag', '角标')}>${esc(c.tag || '')}</div>`) : ''}
+          ${want.tag ? wrap('tag', '角标', `<div class="tag${blankClass(c.tag)}"${attr('tag', '角标')}${tint('tag')}>${esc(c.tag || '')}</div>`) : ''}
         </div>`;
     }
 
@@ -4804,7 +5112,7 @@
             return;
           }
           const t = e.target;
-          if (t && (t.closest('textarea') || t.closest('[data-h-drag]') || t.closest('.annot'))) {
+          if (t && (t.closest('textarea') || t.closest('[data-region-caption]') || t.closest('[data-h-drag]') || t.closest('.annot'))) {
             e.preventDefault();
             card.removeAttribute('draggable');
             regionDragArmed = null;
@@ -4935,7 +5243,7 @@
         });
       });
       stage.querySelectorAll('.main-slot[data-copy-edit="1"] [data-title-color="1"]').forEach((inp) => {
-        inp.addEventListener('input', () => {
+        const applyTitleColor = (persist) => {
           const host = inp.closest('.main-slot');
           if (!host) return;
           const key = host.getAttribute('data-key');
@@ -4945,11 +5253,15 @@
           if (!bag.mainCopy[key]) bag.mainCopy[key] = {};
           bag.mainCopy[key].titleColor = hex;
           const titleEl = host.querySelector('.t[data-copy-field="title"]');
-          if (titleEl) titleEl.style.color = hex;
+          applyOvTextFace(titleEl, hex);
           const peerSel = '.main-slot[data-sync="1"][data-key="' + String(key).replace(/"/g, '') + '"] .t[data-copy-field="title"]';
-          stage.querySelectorAll(peerSel).forEach((peer) => { peer.style.color = hex; });
-          saveStore();
-        });
+          stage.querySelectorAll(peerSel).forEach((peer) => applyOvTextFace(peer, hex));
+          if (persist) saveStore();
+        };
+        /* 拖色只改画面；关取色板/失焦再写 localStorage */
+        inp.addEventListener('input', () => applyTitleColor(false));
+        inp.addEventListener('change', () => applyTitleColor(true));
+        inp.addEventListener('blur', () => applyTitleColor(true));
         inp.addEventListener('pointerdown', (e) => e.stopPropagation());
       });
     }
@@ -4973,7 +5285,7 @@
         const peer = peerBox.querySelector('.mb-text');
         if (peer) {
           peer.innerHTML = escField('mainBox', box.text || '');
-          peer.style.color = box.color || '#ffffff';
+          applyOvTextFace(peer, box.color || '#ffffff');
           syncBlankClass(peer);
         }
       });
@@ -5055,25 +5367,29 @@
 
           const colorInp = boxEl.querySelector('[data-mb-color="1"]');
           if (colorInp) {
-            const applyColor = () => {
+            const applyColor = (persist) => {
               if (previewDetail) return;
               selectMainBox(boxEl);
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].color = normalizeHexColor(colorInp.value, '#ffffff');
-              writeMainBoxes(currentId, key, boxes);
+              writeMainBoxes(currentId, key, boxes, persist ? null : { skipSave: true });
               applyMainBoxStyle(boxEl, boxes[idx]);
               syncMainBoxPeers(stage, key, boxes[idx]);
-              setSaveHint('文本框字色 ' + boxes[idx].color);
+              if (persist) setSaveHint('文本框字色 ' + boxes[idx].color);
             };
             colorInp.addEventListener('input', (e) => {
               e.stopPropagation();
-              applyColor();
+              applyColor(false);
             });
             colorInp.addEventListener('change', (e) => {
               e.stopPropagation();
-              applyColor();
+              applyColor(true);
+            });
+            colorInp.addEventListener('blur', (e) => {
+              e.stopPropagation();
+              applyColor(true);
             });
             colorInp.addEventListener('pointerdown', (e) => e.stopPropagation());
           }
@@ -5213,6 +5529,15 @@
       saveStore();
       return false;
     }
+    function applyOvFieldColorToWrap(wrap, hex) {
+      if (!wrap) return;
+      const fk = wrap.getAttribute('data-ov-fwrap');
+      const color = normalizeHexColor(hex, (fk && OV_FIELD_COLOR_DEFAULTS[fk]) || '#ffffff');
+      const targets = wrap.querySelectorAll('.k, .t, .s, .bul, .tag');
+      targets.forEach((node) => applyOvTextFace(node, color));
+      const inp = wrap.querySelector('.ov-field-color[data-ov-color]');
+      if (inp) inp.value = color;
+    }
     function bindOverviewCopyEditors(stage) {
       stage.querySelectorAll('.ov-slot[data-ov-edit="1"] [data-ov-field]').forEach((el) => {
         wireEditableField(el, (val) => {
@@ -5245,6 +5570,27 @@
           setTimeout(() => pruneEmptyOverviewField(key, pruneField), 0);
         });
       });
+      stage.querySelectorAll('.ov-slot[data-ov-edit="1"] .ov-field-color[data-ov-color]').forEach((inp) => {
+        const applyOvColor = (persist) => {
+          const wrap = inp.closest('.ov-field-wrap');
+          const host = inp.closest('.ov-slot');
+          if (!wrap || !host) return;
+          const key = host.getAttribute('data-key');
+          const fk = inp.getAttribute('data-ov-color');
+          if (!fk) return;
+          const hex = writeOvFieldColor(key, fk, inp.value, persist ? null : { skipSave: true });
+          applyOvFieldColorToWrap(wrap, hex);
+        };
+        inp.addEventListener('input', () => applyOvColor(false));
+        inp.addEventListener('change', () => applyOvColor(true));
+        inp.addEventListener('blur', () => applyOvColor(true));
+        inp.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const wrap = inp.closest('.ov-field-wrap');
+          const copy = inp.closest('.copy');
+          if (copy && wrap) selectOvCopy(copy, wrap);
+        });
+      });
     }
     function clearOvLayoutSelection(exceptCopy) {
       document.querySelectorAll('#stage .copy.is-ov-selected').forEach((el) => {
@@ -5273,7 +5619,7 @@
         /* 点击叠字区才露出锚点；点字段则露出该字段拖柄 */
         copy.addEventListener('pointerdown', (e) => {
           if (previewDetail) return;
-          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-size, .ov-field-del, .ov-add-fields')) return;
+          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-size, .ov-field-del, .ov-field-color, .ov-add-fields')) return;
           const wrap = e.target.closest('.ov-field-wrap');
           selectOvCopy(copy, wrap || null);
         });
@@ -5470,7 +5816,7 @@
 
     function bindDetailTextEditors(stage) {
       stage.querySelectorAll('[data-detail-block][data-detail-field]').forEach((el) => {
-        wireEditableField(el, (val) => {
+        const saveDetail = (val) => {
           const blockId = el.getAttribute('data-detail-block');
           const field = el.getAttribute('data-detail-field');
           const bag = productBag(currentId);
@@ -5484,7 +5830,46 @@
           } else {
             bag.detailText[blockId][field] = val;
           }
-        });
+        };
+        /* 富文本：不能走 wireEditableField 的 textContent 路径，否则粗体会被抹掉 */
+        if (el.getAttribute('data-rich') === '1') {
+          const syncBlank = () => {
+            el.classList.toggle('is-blank', richFieldLooksBlank(el));
+          };
+          applyRichBoldAccents(el);
+          syncBlank();
+          el.addEventListener('focus', () => {
+            el.classList.add('is-editing');
+            if (el.classList.contains('is-blank')) {
+              el.innerHTML = '';
+              el.classList.remove('is-blank');
+            }
+          });
+          el.addEventListener('blur', () => {
+            el.classList.remove('is-editing');
+            /* 失焦再消毒+粗体着色，避免每键扫 DOM / stringify */
+            saveDetail(commitRichFieldHtml(el));
+            syncBlank();
+            saveStore();
+          });
+          el.addEventListener('keydown', (e) => {
+            const field = el.getAttribute('data-detail-field');
+            if (e.key === 'Enter' && field && !isMultilineCopyField(field)) {
+              e.preventDefault();
+            }
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
+              e.preventDefault();
+              toggleRichBold(el);
+            }
+          });
+          el.addEventListener('input', () => {
+            saveDetail(readRichFieldHtmlLite(el));
+            syncBlank();
+            scheduleSaveStore();
+          });
+          return;
+        }
+        wireEditableField(el, saveDetail);
       });
     }
 
@@ -6843,7 +7228,7 @@
       flushScheduledSaveStore();
     });
     function fitPreviewCaptions(on) {
-      document.querySelectorAll('textarea[data-region-caption]').forEach((ta) => {
+      document.querySelectorAll('[data-region-caption]').forEach((ta) => {
         if (on) {
           if (ta.dataset.editH === undefined) ta.dataset.editH = ta.style.height || '';
           ta.style.height = 'auto';
