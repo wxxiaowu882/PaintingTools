@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<title>晓图 · 画前调图｜手绘工坊 · 童画师吴晓</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="docs/js/GlobalMenu.js?v=brandicon11"></script>
+<style>
+  :root {
+    --bg-body: #F2F2F7;
+    --bg-shell: #FFFFFF;
+    --bg-control: #FAFAFC;
+    --text-main: #1C1C1E;
+    --text-sub: #8E8E93;
+    --border: rgba(0,0,0,0.08);
+    --border-soft: rgba(0,0,0,0.05);
+    --accent: #1C1C1E;
+    --stage-bg: #E5E5EA;
+    --stage-dot: #C7C7CC;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 14px rgba(0,0,0,0.06);
+    --shadow-btn: 0 8px 20px rgba(0,0,0,0.1);
+    --ease: cubic-bezier(0.25, 1, 0.5, 1);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --panel-h: 42vh;
+    --panel-w: 360px;
+    --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "微软雅黑", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none;
+  }
+  input, textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+  }
+  html, body {
+    height: 100%; height: 100dvh; margin: 0;
+    background: var(--bg-body); color: var(--text-main); font-family: var(--font);
+    overflow: hidden; -webkit-text-size-adjust: 100%;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+  }
+
+  /* 手机上下；PC 左右（见 min-width:821） */
+  .app-shell {
+    width: 100%;
+    max-width: 880px;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+  }
+
+  .top {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px 10px; background: var(--bg-body); z-index: 30;
+  }
+  /* 对齐晓阶 .brand-name */
+  .brand-block { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .brand-name {
+    font-family: 'Inter', system-ui, "PingFang SC", "微软雅黑", sans-serif;
+    font-size: 17px; font-weight: 300; letter-spacing: 0.15em;
+    color: #111111; line-height: 1.2;
+  }
+  .brand-desc {
+    font-size: 10px; color: var(--text-sub); line-height: 1.2; margin-top: 4px;
+    font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .top .spacer { flex: 1; min-width: 4px; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .top-trailing {
+    display: flex; align-items: center; gap: 8px;
+    flex: 0 0 auto; margin-left: auto;
+  }
+
+  /* 主菜单汉堡（对齐晓色气质，浅色顶栏） */
+  #menu-trigger {
+    position: relative; width: 36px; height: 36px;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+    cursor: pointer; z-index: 40;
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 11px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    padding-right: 8px;
+    flex: 0 0 auto;
+  }
+  #menu-trigger .menu-line {
+    height: 1.5px; background-color: #1C1C1E;
+    transition: all 0.3s var(--ease);
+    margin: 3px 0; display: block; border-radius: 1px;
+  }
+  #menu-trigger .line-1 { width: 18px; transform-origin: right center; }
+  #menu-trigger .line-2 { width: 12px; }
+  #menu-trigger .line-3 { width: 18px; transform-origin: right center; }
+  #menu-trigger:hover .line-1 { transform: rotate(45deg) translateY(-2px); }
+  #menu-trigger:hover .line-2 { opacity: 0; }
+  #menu-trigger:hover .line-3 { transform: rotate(-45deg) translateY(2px); }
+  .menu-open #menu-trigger .line-1,
+  #menu-trigger.menu-open .line-1 { transform: rotate(45deg) translateY(-2px); background-color: #1C1C1E; }
+  .menu-open #menu-trigger .line-2,
+  #menu-trigger.menu-open .line-2 { opacity: 0; }
+  .menu-open #menu-trigger .line-3,
+  #menu-trigger.menu-open .line-3 { transform: rotate(-45deg) translateY(2px); background-color: #1C1C1E; }
+
+  button, label.file-btn {
+    appearance: none; border: 1px solid var(--border);
+    background: #fff; color: var(--text-main);
+    border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit; touch-action: manipulation;
+    box-shadow: var(--shadow-sm);
+    transition: background 0.15s var(--ease), color 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+  }
+  button:hover:not(:disabled), label.file-btn:hover {
+    background: #f7f7f9; border-color: rgba(0,0,0,0.14);
+  }
+  button:active:not(:disabled), label.file-btn:active {
+    background: #1C1C1E; color: #fff; border-color: #1C1C1E;
+    transform: scale(0.97); box-shadow: none;
+  }
+  button.primary {
+    background: #111111; color: #fff; border-color: #111111;
+    box-shadow: var(--shadow-btn);
+  }
+  button.primary:hover:not(:disabled) { background: #2c2c2e; border-color: #2c2c2e; color: #fff; }
+  button.primary:active:not(:disabled) { background: #000; color: #fff; }
+  button.ghost { background: transparent; box-shadow: none; }
+  button:disabled { opacity: 0.38; cursor: not-allowed; transform: none !important; }
+  input[type=file] { display: none; }
+
+  /* 顶栏：图标 + 文案（手机仅图标，右侧收束留白） */
+  .top-icon-btn,
+  .top-export-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    line-height: 1;
+  }
+  .top-icon-btn svg,
+  .top-export-btn svg {
+    width: 15px; height: 15px; display: block; flex: 0 0 auto;
+    pointer-events: none;
+  }
+  .top-icon-btn .btn-label,
+  .top-export-btn .btn-label {
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* 曲线重置图标同理，避免点到 SVG 时部分环境不冒泡 click */
+  .curve-reset-btn svg { pointer-events: none; }
+
+  .main {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    padding: 0 12px 10px; gap: 0;
+  }
+
+  .stage-wrap {
+    flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column;
+    border-radius: 16px 16px 0 0; overflow: hidden;
+    background: var(--bg-shell);
+    border: 1px solid var(--border-soft); border-bottom: none;
+    box-shadow: var(--shadow-md);
+  }
+  .stage {
+    flex: 1; min-height: 0; position: relative;
+    background-color: var(--stage-bg);
+    background-image: radial-gradient(var(--stage-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    overflow: hidden; touch-action: none; cursor: grab;
+  }
+  .stage.is-panning { cursor: grabbing; }
+  .stage.is-empty { cursor: pointer; }
+  .stage-inner {
+    position: absolute; left: 50%; top: 50%;
+    transform-origin: center center; will-change: transform;
+  }
+  .stage-inner canvas {
+    display: block; max-width: none;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+    border-radius: 2px;
+  }
+  .stage-inner.hide { visibility: hidden; pointer-events: none; }
+
+  /* 空态：点阵上的加号（对齐晓阶「请选择图片」气质） */
+  .empty-hit {
+    position: absolute; inset: 0; z-index: 3;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; pointer-events: none;
+  }
+  .empty-hit.show { display: flex; }
+  .empty-plus {
+    width: 56px; height: 56px; position: relative;
+    opacity: 0.35;
+  }
+  .empty-plus::before, .empty-plus::after {
+    content: ''; position: absolute; background: #AEAEB2; border-radius: 2px;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+  }
+  .empty-plus::before { width: 36px; height: 3px; }
+  .empty-plus::after { width: 3px; height: 36px; }
+  .empty-label {
+    font-size: 13px; font-weight: 400; color: #AEAEB2; letter-spacing: 0.04em;
+  }
+
+  .panel-shell {
+    flex: 0 0 auto;
+    height: var(--panel-h);
+    min-height: 160px;
+    max-height: 72vh;
+    display: flex; flex-direction: column;
+    background: var(--bg-shell);
+    border-radius: 0 0 16px 16px;
+    border: 1px solid var(--border-soft); border-top: none;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .panel-handle {
+    flex: 0 0 22px; display: flex; align-items: center; justify-content: center;
+    cursor: ns-resize; touch-action: none;
+    background: linear-gradient(180deg, #fafafa 0%, #fff 100%);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .panel-handle::before {
+    content: ''; width: 36px; height: 4px; border-radius: 2px;
+    background: #D1D1D6;
+  }
+  .panel-handle:active::before, .panel-handle.is-dragging::before { background: #8E8E93; }
+  .panel-body { flex: 1; min-width: 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+
+  .tabs {
+    display: flex; position: sticky; top: 0; z-index: 2;
+    background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-soft); padding: 2px 6px 0;
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 12px 4px 10px; font-size: 13px; font-weight: 400;
+    color: var(--text-sub); cursor: pointer; border-bottom: 2px solid transparent;
+    border-radius: 8px 8px 0 0; transition: color 0.15s, background 0.15s;
+  }
+  .tab:hover { color: var(--text-main); background: rgba(0,0,0,0.02); }
+  .tab:active { background: rgba(0,0,0,0.05); }
+  .tab.active { color: var(--text-main); border-bottom-color: #111; font-weight: 500; }
+  .panel { display: none; padding: 6px 16px 20px; }
+  .panel.active { display: block; }
+  .row { margin: 12px 0 14px; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .row-head .name { font-size: 12px; font-weight: 500; color: #3a3a3c; }
+  .row-head .val {
+    font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums;
+    min-width: 42px; text-align: right; padding: 2px 8px; border-radius: 6px;
+    background: var(--bg-control); border: 1px solid var(--border-soft);
+  }
+  input[type=range] {
+    width: 100%; height: 30px; margin: 0; accent-color: #1C1C1E;
+    background: transparent; touch-action: none;
+  }
+
+  .curve-block {
+    margin: 8px 0 18px; padding: 10px 10px 12px;
+    background: var(--bg-control); border: 1px solid var(--border-soft);
+    border-radius: 12px;
+  }
+  .curve-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .curve-head .name { font-size: 12px; font-weight: 500; color: #3a3a3c; }
+  .curve-head .curve-reset-btn {
+    width: 28px; height: 28px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; box-shadow: none;
+    color: #8E8E93;
+  }
+  .curve-head .curve-reset-btn:hover:not(:disabled) { color: #3a3a3c; }
+  .curve-head .curve-reset-btn:active:not(:disabled) { color: #fff; }
+  .curve-head .curve-reset-btn svg {
+    width: 15px; height: 15px; display: block;
+  }
+  .curve-canvas-wrap {
+    position: relative; width: min(100%, 280px); margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    background: #fff; border-radius: 8px; border: 1px solid var(--border-soft);
+    overflow: hidden; touch-action: none;
+  }
+  #curveCanvas {
+    display: block; width: 100%; height: 100%;
+    cursor: crosshair;
+  }
+  .curve-tip {
+    margin-top: 6px; font-size: 10px; color: var(--text-sub); letter-spacing: 0.02em;
+  }
+
+  /* PC：左画布 / 右侧栏（调色工具常规布局） */
+  @media (min-width: 821px) {
+    .app-shell { max-width: min(1280px, 100%); }
+    .main {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 0;
+      padding: 0 14px 12px;
+    }
+    .stage-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 16px 0 0 16px;
+      border: 1px solid var(--border-soft);
+      border-right: none;
+    }
+    .panel-shell {
+      flex: 0 0 var(--panel-w);
+      width: var(--panel-w);
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      align-self: stretch;
+      flex-direction: row;
+      border-radius: 0 16px 16px 0;
+      border: 1px solid var(--border-soft);
+      border-left: none;
+    }
+    .panel-handle {
+      flex: 0 0 12px;
+      width: 12px;
+      height: auto;
+      align-self: stretch;
+      cursor: ew-resize;
+      border-bottom: none;
+      border-right: 1px solid var(--border-soft);
+      background: linear-gradient(90deg, #fafafa 0%, #fff 100%);
+    }
+    .panel-handle::before {
+      width: 4px;
+      height: 36px;
+    }
+    .curve-canvas-wrap {
+      width: min(100%, 260px);
+    }
+  }
+
+  body.is-embed .btn-standalone { display: none !important; }
+  body:not(.is-embed) .btn-embed { display: none !important; }
+  body.is-embed #menu-trigger { display: none !important; }
+
+  @media (max-width: 900px) {
+    .app-shell { max-width: 100%; }
+  }
+  @media (max-width: 820px) {
+    .top {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-block { flex: 0 1 auto; min-width: 0; }
+    .top .spacer { display: block; flex: 1 1 auto; min-width: 12px; }
+    .top-trailing { gap: 6px; }
+    .top-actions {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: none;
+      margin-left: 0;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .top-icon-btn {
+      width: 36px; height: 36px; padding: 0;
+      border-radius: 11px;
+      color: #3a3a3c;
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .top-icon-btn .btn-label { display: none; }
+    .top-icon-btn svg { width: 16px; height: 16px; }
+    .top-export-btn {
+      height: 36px; padding: 0 12px;
+      border-radius: 11px;
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 0.04em;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    }
+    .top-export-btn svg { display: none; }
+    #menu-trigger { width: 36px; height: 36px; border-radius: 11px; }
+  }
+  @media (max-width: 480px) {
+    .top { padding: 10px 12px 8px; gap: 8px; }
+    .top-actions { gap: 5px; }
+    .top-trailing { gap: 5px; }
+    .top-icon-btn { width: 34px; height: 34px; border-radius: 10px; }
+    .top-export-btn { height: 34px; padding: 0 11px; font-size: 10.5px; }
+    #menu-trigger { width: 34px; height: 34px; border-radius: 10px; padding-right: 7px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+  <div class="top">
+    <div class="brand-block">
+      <div class="brand-name">晓图</div>
+      <div class="brand-desc">画前调图 · By 童画师吴晓</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="top-trailing">
+      <div class="top-actions">
+        <label class="file-btn btn-standalone top-icon-btn" id="btnOpenLabel" title="打开图片" aria-label="打开图片">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2zm10 14H4V8h16v10z"/></svg>
+          <span class="btn-label">打开图片</span>
+          <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/bmp" />
+        </label>
+        <button type="button" class="btn-standalone top-icon-btn" id="btnReset" title="重置调色" aria-label="重置调色" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6a6 6 0 0 1-6 6 6 6 0 0 1-5.65-4H4.26A8 8 0 0 0 12 21a8 8 0 0 0 8-8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="btn-label">重置调色</span>
+        </button>
+        <button type="button" class="btn-standalone top-icon-btn" id="btnCompare" title="按住对比" aria-label="按住对比" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 5h7v14H4V5zm9 0h7v14h-7V5zM5.5 6.5v11h4v-11h-4zm9 0v11h4v-11h-4z"/></svg>
+          <span class="btn-label">按住对比</span>
+        </button>
+        <button type="button" class="primary btn-standalone top-export-btn" id="btnExport" title="导出 JPG" aria-label="导出 JPG" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.2l3.2-3.2 1.4 1.4L12 17l-4.6-5.6 1.4-1.4L11 13.2V3h1zM5 19h14v2H5v-2z"/></svg>
+          <span class="btn-label">导出 JPG</span>
+        </button>
+        <button type="button" class="ghost btn-embed" id="btnCancel">取消</button>
+        <button type="button" class="btn-embed" id="btnResetEmbed" disabled>重置</button>
+        <button type="button" class="primary btn-embed" id="btnDone" disabled>完成</button>
+      </div>
+      <div id="menu-trigger" onclick="toggleMenu()" title="主菜单" aria-label="打开主菜单" role="button" tabindex="0">
+        <span class="menu-line line-1"></span>
+        <span class="menu-line line-2"></span>
+        <span class="menu-line line-3"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stage-wrap">
+      <div class="stage is-empty" id="stage">
+        <div class="empty-hit show" id="emptyHit">
+          <div class="empty-plus" aria-hidden="true"></div>
+          <div class="empty-label">选择图片</div>
+        </div>
+        <div class="stage-inner hide" id="stageInner">
+          <canvas id="view"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel-shell" id="panelShell">
+      <div class="panel-handle" id="panelHandle" title="拖动调整面板大小" aria-label="拖动调整控制面板大小"></div>
+      <div class="panel-body">
+        <div class="tabs" role="tablist">
+          <div class="tab active" data-tab="detail">细节</div>
+          <div class="tab" data-tab="light">灯光</div>
+          <div class="tab" data-tab="color">色彩</div>
+        </div>
+        <div class="panel active" id="panel-detail"></div>
+        <div class="panel" id="panel-light"></div>
+        <div class="panel" id="panel-color"></div>
+      </div>
+    </aside>
+  </div>
+  </div>
+
+<script src="docs/js/xiaotu/camera-raw-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var IS_EMBED = /(?:\?|&)embed=1(?:&|$)/.test(location.search);
+  if (IS_EMBED) document.body.classList.add('is-embed');
+
+  var SLIDERS = {
+    detail: [
+      { key: 'texture', name: '纹理', min: -100, max: 100, step: 1 },
+      { key: 'clarity', name: '清晰度', min: -100, max: 100, step: 1 },
+      { key: 'dehaze', name: '祛雾', min: -100, max: 100, step: 1 },
+      { key: 'noiseReduction', name: '降噪', min: 0, max: 100, step: 1 },
+      { key: 'colorNoiseReduction', name: '色彩降噪', min: 0, max: 100, step: 1 }
+    ],
+    light: [
+      { key: 'exposure', name: '曝光', min: -5, max: 5, step: 0.01, fmt: function (v) { return v.toFixed(2); } },
+      { key: 'contrast', name: '对比度', min: -100, max: 100, step: 1 },
+      { key: 'highlights', name: '高光', min: -100, max: 100, step: 1 },
+      { key: 'shadows', name: '阴影', min: -100, max: 100, step: 1 },
+      { key: 'whites', name: '白色', min: -100, max: 100, step: 1 },
+      { key: 'blacks', name: '黑色', min: -100, max: 100, step: 1 }
+    ],
+    color: [
+      { key: 'temperature', name: '色温', min: -100, max: 100, step: 1 },
+      { key: 'tint', name: '色调', min: -100, max: 100, step: 1 },
+      { key: 'vibrance', name: '自然饱和度', min: -100, max: 100, step: 1 },
+      { key: 'saturation', name: '饱和度', min: -100, max: 100, step: 1 }
+    ]
+  };
+  var GROUPS = ['detail', 'light', 'color'];
+
+  var canvas = document.getElementById('view');
+  var stage = document.getElementById('stage');
+  var stageInner = document.getElementById('stageInner');
+  var emptyHit = document.getElementById('emptyHit');
+  var fileInput = document.getElementById('file');
+  var panelShell = document.getElementById('panelShell');
+  var panelHandle = document.getElementById('panelHandle');
+  var engine = null;
+  var savedParams = null;
+  var hasImage = false;
+  var pendingHostRequestId = null;
+
+  var view = { scale: 1, panX: 0, panY: 0, fitScale: 1, imgW: 0, imgH: 0 };
+  var MAX_SCALE = 12;
+  var pointers = new Map();
+  var pinchStart = null;
+  var panStart = null;
+  var lastTap = 0;
+
+  try {
+    engine = new window.CameraRawEngine(canvas);
+  } catch (e) {
+    emptyHit.querySelector('.empty-label').textContent = 'WebGL 不可用';
+    return;
+  }
+
+  function postToHost(payload) {
+    if (!window.parent || window.parent === window) return;
+    try {
+      window.parent.postMessage(Object.assign({ source: 'wuxiao-xiaotu' }, payload), '*');
+    } catch (_e) {}
+  }
+
+  function fmtDefault(v, step) {
+    if (step < 1) return Number(v).toFixed(2);
+    return String(Math.round(Number(v)));
+  }
+  function findMeta(key) {
+    var meta = null;
+    GROUPS.some(function (g) {
+      return SLIDERS[g].some(function (s) {
+        if (s.key === key) { meta = s; return true; }
+        return false;
+      });
+    });
+    return meta;
+  }
+  function buildPanel(panelId, list) {
+    var root = document.getElementById(panelId);
+    root.innerHTML = '';
+    list.forEach(function (s) {
+      var row = document.createElement('div');
+      row.className = 'row';
+      var head = document.createElement('div');
+      head.className = 'row-head';
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = s.name;
+      var val = document.createElement('span');
+      val.className = 'val';
+      val.id = 'val-' + s.key;
+      val.textContent = s.fmt ? s.fmt(0) : '0';
+      head.appendChild(name);
+      head.appendChild(val);
+      var input = document.createElement('input');
+      input.type = 'range';
+      input.min = String(s.min);
+      input.max = String(s.max);
+      input.step = String(s.step);
+      input.value = '0';
+      input.dataset.key = s.key;
+      input.addEventListener('input', onSlider);
+      row.appendChild(head);
+      row.appendChild(input);
+      root.appendChild(row);
+    });
+  }
+  buildPanel('panel-detail', SLIDERS.detail);
+  buildPanel('panel-light', SLIDERS.light);
+  buildPanel('panel-color', SLIDERS.color);
+
+  // —— RGB 综合曲线（灯光 Tab 顶部）——
+  (function setupCurveEditor() {
+    var lightPanel = document.getElementById('panel-light');
+    var block = document.createElement('div');
+    block.className = 'curve-block';
+    block.innerHTML =
+      '<div class="curve-head">' +
+      '<span class="name">曲线 · RGB</span>' +
+      '<button type="button" class="curve-reset-btn" id="btnCurveReset" title="重置曲线" aria-label="重置曲线">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path fill="currentColor" d="M12 5V2L8 6l4 4V7c3.31 0 6 2.69 6 6a6 6 0 0 1-6 6 6 6 0 0 1-5.65-4H4.26A8 8 0 0 0 12 21a8 8 0 0 0 8-8c0-4.42-3.58-8-8-8z"/>' +
+      '</svg></button>' +
+      '</div>' +
+      '<div class="curve-canvas-wrap"><canvas id="curveCanvas" width="280" height="280"></canvas></div>' +
+      '<div class="curve-tip">拖动控制点 · 单击/拖动空白加点 · 双击中间点删除</div>';
+    lightPanel.insertBefore(block, lightPanel.firstChild);
+
+    var cv = document.getElementById('curveCanvas');
+    var ctx = cv.getContext('2d');
+    var points = CameraRawEngine.defaultCurvePoints();
+    var dragIdx = -1;
+    var moved = false;
+    var pad = 16;
+    var lastTap = { t: 0, idx: -1, x: 0, y: 0 };
+    var ignoreNextDblclick = false;
+
+    function clonePts(pts) {
+      return (pts || []).map(function (p) { return { x: p.x, y: p.y }; });
+    }
+
+    function syncFromEngine() {
+      points = clonePts((engine.params && engine.params.curvePoints) || CameraRawEngine.defaultCurvePoints());
+      draw();
+    }
+
+    function toCanvas(p) {
+      var w = cv.width - pad * 2;
+      var h = cv.height - pad * 2;
+      return { cx: pad + p.x * w, cy: pad + (1 - p.y) * h };
+    }
+    function fromCanvas(cx, cy) {
+      var w = cv.width - pad * 2;
+      var h = cv.height - pad * 2;
+      return {
+        x: Math.max(0, Math.min(1, (cx - pad) / w)),
+        y: Math.max(0, Math.min(1, 1 - (cy - pad) / h))
+      };
+    }
+
+    function hitIndex(cx, cy) {
+      var best = -1, bestD = 18 * 18;
+      for (var i = 0; i < points.length; i++) {
+        var c = toCanvas(points[i]);
+        var d = (c.cx - cx) * (c.cx - cx) + (c.cy - cy) * (c.cy - cy);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return best;
+    }
+
+    function pushToEngine() {
+      if (!engine) return;
+      engine.setCurvePoints(clonePts(points));
+      points = clonePts(engine.params.curvePoints);
+      draw();
+    }
+
+    function draw() {
+      var w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+      ctx.lineWidth = 1;
+      for (var g = 1; g < 4; g++) {
+        var gx = pad + (w - pad * 2) * (g / 4);
+        var gy = pad + (h - pad * 2) * (g / 4);
+        ctx.beginPath(); ctx.moveTo(gx, pad); ctx.lineTo(gx, h - pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      var a0 = toCanvas({ x: 0, y: 0 }), a1 = toCanvas({ x: 1, y: 1 });
+      ctx.moveTo(a0.cx, a0.cy); ctx.lineTo(a1.cx, a1.cy); ctx.stroke();
+      ctx.setLineDash([]);
+      // 平滑样条
+      ctx.strokeStyle = '#1C1C1E';
+      ctx.lineWidth = 2.25;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var i = 0; i <= 256; i++) {
+        var t = i / 256;
+        var y = CameraRawEngine.evalCurveY(points, t);
+        var c = toCanvas({ x: t, y: y });
+        if (i === 0) ctx.moveTo(c.cx, c.cy);
+        else ctx.lineTo(c.cx, c.cy);
+      }
+      ctx.stroke();
+      for (var j = 0; j < points.length; j++) {
+        var p = toCanvas(points[j]);
+        ctx.fillStyle = j === dragIdx ? '#007AFF' : '#1C1C1E';
+        ctx.beginPath();
+        ctx.arc(p.cx, p.cy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    function localXY(e) {
+      var rect = cv.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (cv.width / rect.width),
+        y: (e.clientY - rect.top) * (cv.height / rect.height)
+      };
+    }
+
+    function isDoubleTap(idx, lx, ly, now) {
+      if (now - lastTap.t > 380) return false;
+      if (idx >= 0 && lastTap.idx === idx) return true;
+      if (idx < 0 && lastTap.idx < 0) {
+        var dx = lx - lastTap.x, dy = ly - lastTap.y;
+        return (dx * dx + dy * dy) < 22 * 22;
+      }
+      return false;
+    }
+
+    /** 在空白处加点，返回新点下标；若 x 太近已有点则返回最近点下标（供接着拖） */
+    function addPointAt(lx, ly) {
+      var np = fromCanvas(lx, ly);
+      var near = -1;
+      var nearDx = 0.03;
+      for (var i = 0; i < points.length; i++) {
+        var dx = Math.abs(points[i].x - np.x);
+        if (dx < nearDx) { nearDx = dx; near = i; }
+      }
+      if (near >= 0) return near;
+      // 不要贴在端点外侧挤成端点
+      if (np.x < 0.02) np.x = 0.02;
+      if (np.x > 0.98) np.x = 0.98;
+      points.push(np);
+      points.sort(function (a, b) { return a.x - b.x; });
+      points[0].x = 0;
+      points[points.length - 1].x = 1;
+      pushToEngine();
+      var idx = -1;
+      for (var j = 0; j < points.length; j++) {
+        if (Math.abs(points[j].x - np.x) < 1e-6 && Math.abs(points[j].y - np.y) < 1e-6) {
+          idx = j;
+          break;
+        }
+      }
+      if (idx < 0) {
+        // 排序后按 x 找最近
+        var best = 1e9;
+        for (var k = 0; k < points.length; k++) {
+          var d = Math.abs(points[k].x - np.x);
+          if (d < best) { best = d; idx = k; }
+        }
+      }
+      return idx;
+    }
+
+    function deletePointAtIdx(idx) {
+      if (idx > 0 && idx < points.length - 1) {
+        points.splice(idx, 1);
+        pushToEngine();
+        return true;
+      }
+      return false;
+    }
+
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      cv.setPointerCapture(e.pointerId);
+      var p = localXY(e);
+      var idx = hitIndex(p.x, p.y);
+      var now = Date.now();
+      var dbl = (e.detail === 2) || isDoubleTap(idx, p.x, p.y, now);
+
+      // 双击：仅删除中间点（空白双击不加）
+      if (dbl) {
+        if (idx > 0 && idx < points.length - 1) deletePointAtIdx(idx);
+        ignoreNextDblclick = true;
+        lastTap = { t: 0, idx: -1, x: 0, y: 0 };
+        dragIdx = -1;
+        moved = false;
+        return;
+      }
+
+      moved = false;
+      if (idx < 0) {
+        // 空白：立刻加点并进入拖动（单击也加点；拖动能连续改位置）
+        idx = addPointAt(p.x, p.y);
+      }
+      lastTap = { t: now, idx: idx, x: p.x, y: p.y };
+      dragIdx = idx;
+      draw();
+    });
+
+    /* PC：原生 dblclick 兜底删点 */
+    cv.addEventListener('dblclick', function (e) {
+      e.preventDefault();
+      if (ignoreNextDblclick) {
+        ignoreNextDblclick = false;
+        return;
+      }
+      var p = localXY(e);
+      var idx = hitIndex(p.x, p.y);
+      deletePointAtIdx(idx);
+      lastTap = { t: 0, idx: -1, x: 0, y: 0 };
+      dragIdx = -1;
+      moved = false;
+    });
+
+    cv.addEventListener('pointermove', function (e) {
+      if (dragIdx < 0) return;
+      moved = true;
+      var p = localXY(e);
+      var np = fromCanvas(p.x, p.y);
+      if (dragIdx === 0) {
+        points[0].x = 0;
+        points[0].y = np.y;
+      } else if (dragIdx === points.length - 1) {
+        points[points.length - 1].x = 1;
+        points[points.length - 1].y = np.y;
+      } else {
+        var minX = points[dragIdx - 1].x + 0.02;
+        var maxX = points[dragIdx + 1].x - 0.02;
+        if (maxX > minX) points[dragIdx].x = Math.max(minX, Math.min(maxX, np.x));
+        points[dragIdx].y = np.y;
+      }
+      engine.setCurvePoints(clonePts(points));
+      points = clonePts(engine.params.curvePoints);
+      draw();
+    });
+
+    function endDrag() {
+      // 拖过之后清掉双击记忆，避免误删
+      if (moved) lastTap = { t: 0, idx: -1, x: 0, y: 0 };
+      dragIdx = -1;
+      moved = false;
+      draw();
+    }
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
+
+    document.getElementById('btnCurveReset').addEventListener('click', function () {
+      engine.setCurvePoints(CameraRawEngine.defaultCurvePoints());
+      syncFromEngine();
+    });
+
+    window.__xiaotuCurve = {
+      sync: syncFromEngine,
+      getPoints: function () { return clonePts(points); },
+      /** 测试用：模拟双击删点 */
+      deletePointAt: function (index) {
+        if (index > 0 && index < points.length - 1) {
+          points.splice(index, 1);
+          pushToEngine();
+          return true;
+        }
+        return false;
+      },
+      evalSample: function (t) { return CameraRawEngine.evalCurveY(points, t); }
+    };
+    syncFromEngine();
+  })();
+
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  function onSlider(ev) {
+    if (!hasImage) return;
+    var key = ev.target.dataset.key;
+    var num = Number(ev.target.value);
+    var patch = {};
+    patch[key] = num;
+    engine.setParams(patch);
+    var el = document.getElementById('val-' + key);
+    if (!el) return;
+    var meta = findMeta(key);
+    el.textContent = meta && meta.fmt ? meta.fmt(num) : fmtDefault(num, meta ? meta.step : 1);
+  }
+
+  function syncSlidersFromParams() {
+    var p = engine.params;
+    document.querySelectorAll('input[type=range][data-key]').forEach(function (input) {
+      var key = input.dataset.key;
+      var v = p[key] || 0;
+      input.value = String(v);
+      var el = document.getElementById('val-' + key);
+      if (!el) return;
+      var meta = findMeta(key);
+      el.textContent = meta && meta.fmt ? meta.fmt(v) : fmtDefault(v, meta ? meta.step : 1);
+    });
+    if (window.__xiaotuCurve && window.__xiaotuCurve.sync) window.__xiaotuCurve.sync();
+  }
+
+  function cloneParams(src) {
+    var o = Object.assign({}, src);
+    if (src && src.curvePoints) {
+      o.curvePoints = src.curvePoints.map(function (p) { return { x: p.x, y: p.y }; });
+    }
+    return o;
+  }
+
+  function setChromeEnabled(on) {
+    hasImage = !!on;
+    ['btnReset', 'btnCompare', 'btnExport', 'btnResetEmbed', 'btnDone'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.disabled = !on;
+    });
+    emptyHit.classList.toggle('show', !on);
+    stage.classList.toggle('is-empty', !on);
+    stageInner.classList.toggle('hide', !on);
+  }
+
+  function stageSize() {
+    return { w: stage.clientWidth || 1, h: stage.clientHeight || 1 };
+  }
+  function computeFitScale() {
+    if (!view.imgW || !view.imgH) return 1;
+    var s = stageSize();
+    return Math.min(s.w / view.imgW, s.h / view.imgH);
+  }
+  function clampPan() {
+    var s = stageSize();
+    var dispW = view.imgW * view.fitScale * view.scale;
+    var dispH = view.imgH * view.fitScale * view.scale;
+    var maxX = Math.max(0, (dispW - s.w) / 2);
+    var maxY = Math.max(0, (dispH - s.h) / 2);
+    view.panX = Math.max(-maxX, Math.min(maxX, view.panX));
+    view.panY = Math.max(-maxY, Math.min(maxY, view.panY));
+  }
+  function applyView() {
+    if (!hasImage) return;
+    view.fitScale = computeFitScale();
+    view.scale = Math.max(1, Math.min(MAX_SCALE, view.scale));
+    clampPan();
+    var total = view.fitScale * view.scale;
+    stageInner.style.width = view.imgW + 'px';
+    stageInner.style.height = view.imgH + 'px';
+    stageInner.style.transform =
+      'translate(-50%, -50%) translate(' + view.panX + 'px,' + view.panY + 'px) scale(' + total + ')';
+  }
+  function resetViewFit() {
+    view.scale = 1;
+    view.panX = 0;
+    view.panY = 0;
+    applyView();
+  }
+  function zoomAt(factor, clientX, clientY) {
+    if (!hasImage) return;
+    var rect = stage.getBoundingClientRect();
+    var cx = clientX == null ? rect.left + rect.width / 2 : clientX;
+    var cy = clientY == null ? rect.top + rect.height / 2 : clientY;
+    var sx = cx - (rect.left + rect.width / 2);
+    var sy = cy - (rect.top + rect.height / 2);
+    var old = view.scale;
+    var next = Math.max(1, Math.min(MAX_SCALE, old * factor));
+    if (Math.abs(next - old) < 1e-6) { applyView(); return; }
+    var k = next / old;
+    view.panX = sx - (sx - view.panX) * k;
+    view.panY = sy - (sy - view.panY) * k;
+    view.scale = next;
+    if (view.scale <= 1.001) {
+      view.scale = 1; view.panX = 0; view.panY = 0;
+    }
+    applyView();
+  }
+
+  function afterImageSet(naturalW, naturalH) {
+    view.imgW = canvas.width;
+    view.imgH = canvas.height;
+    setChromeEnabled(true);
+    resetViewFit();
+  }
+
+  function loadFromImageElement(img, requestId) {
+    engine.resetParams();
+    engine.setImage(img);
+    syncSlidersFromParams();
+    afterImageSet(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    if (requestId) {
+      postToHost({ type: 'xiaotu:loaded', requestId: requestId });
+    }
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      loadFromImageElement(img, null);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  function loadFromDataUrl(dataUrl, requestId) {
+    var img = new Image();
+    img.onload = function () { loadFromImageElement(img, requestId); };
+    img.onerror = function () {
+      postToHost({ type: 'xiaotu:error', requestId: requestId, message: '载入图片失败' });
+    };
+    img.src = dataUrl;
+  }
+
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files && fileInput.files[0];
+    loadImageFile(f);
+    fileInput.value = '';
+  });
+
+  // 点加号 / 空画布 → 选图
+  function triggerOpen() {
+    if (IS_EMBED) return;
+    fileInput.click();
+  }
+  stage.addEventListener('click', function (e) {
+    if (!hasImage) triggerOpen();
+  });
+  stage.addEventListener('dragover', function (e) { e.preventDefault(); });
+  stage.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (IS_EMBED) return;
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadImageFile(f);
+  });
+
+  function resetTone(e) {
+    if (e) e.preventDefault();
+    if (!hasImage) return;
+    engine.resetParams();
+    syncSlidersFromParams();
+  }
+  document.getElementById('btnReset').addEventListener('click', resetTone);
+  document.getElementById('btnResetEmbed').addEventListener('click', resetTone);
+
+  function compareDown(e) {
+    if (e) e.preventDefault();
+    if (!hasImage) return;
+    if (savedParams) return; // 避免 pointer+touch 双触发重复压栈
+    savedParams = cloneParams(engine.params);
+    engine.resetParams();
+    syncSlidersFromParams();
+  }
+  function compareUp(e) {
+    if (e) e.preventDefault();
+    if (!hasImage || !savedParams) return;
+    engine.setParams(cloneParams(savedParams));
+    syncSlidersFromParams();
+    savedParams = null;
+  }
+  var btnCompare = document.getElementById('btnCompare');
+  btnCompare.addEventListener('pointerdown', compareDown);
+  btnCompare.addEventListener('pointerup', compareUp);
+  btnCompare.addEventListener('pointercancel', compareUp);
+  btnCompare.addEventListener('pointerleave', function () { if (savedParams) compareUp(); });
+  // 旧环境兜底
+  btnCompare.addEventListener('mousedown', compareDown);
+  btnCompare.addEventListener('mouseup', compareUp);
+  btnCompare.addEventListener('mouseleave', function () { if (savedParams) compareUp(); });
+  btnCompare.addEventListener('touchstart', compareDown, { passive: false });
+  btnCompare.addEventListener('touchend', compareUp);
+  btnCompare.addEventListener('touchcancel', compareUp);
+
+  function exportPayload(mime, quality) {
+    mime = mime || 'image/jpeg';
+    quality = quality == null ? 0.92 : quality;
+    return engine.exportBlob(mime, quality).then(function (blob) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          resolve({
+            dataUrl: fr.result,
+            mime: mime,
+            width: engine.w,
+            height: engine.h,
+            params: cloneParams(engine.params)
+          });
+        };
+        fr.onerror = function () { reject(new Error('导出读入失败')); };
+        fr.readAsDataURL(blob);
+      });
+    });
+  }
+
+  document.getElementById('btnExport').addEventListener('click', function () {
+    if (!hasImage) return;
+    exportPayload().then(function (pack) {
+      var a = document.createElement('a');
+      a.href = pack.dataUrl;
+      a.download = 'xiaotu-export.jpg';
+      a.click();
+    }).catch(function (err) {
+      alert('导出失败：' + (err && err.message ? err.message : err));
+    });
+  });
+
+  document.getElementById('btnCancel').addEventListener('click', function () {
+    postToHost({ type: 'xiaotu:cancel' });
+  });
+  document.getElementById('btnDone').addEventListener('click', function () {
+    if (!hasImage) return;
+    var rid = pendingHostRequestId || ('done_' + Date.now());
+    exportPayload().then(function (pack) {
+      postToHost(Object.assign({ type: 'xiaotu:done', requestId: rid }, pack));
+      postToHost(Object.assign({ type: 'xiaotu:exported', requestId: rid }, pack));
+    }).catch(function (err) {
+      postToHost({ type: 'xiaotu:error', requestId: rid, message: err.message || String(err) });
+    });
+  });
+
+  // —— 面板拖尺寸：手机拖高度 / PC 拖宽度 ——
+  (function setupPanelResize() {
+    var keyH = 'xiaotu-panel-h';
+    var keyW = 'xiaotu-panel-w';
+    var mqSide = window.matchMedia('(min-width: 821px)');
+    function isSideLayout() { return mqSide.matches; }
+
+    try {
+      var savedH = sessionStorage.getItem(keyH);
+      if (savedH) document.documentElement.style.setProperty('--panel-h', savedH);
+      var savedW = sessionStorage.getItem(keyW);
+      if (savedW) document.documentElement.style.setProperty('--panel-w', savedW);
+    } catch (_e) {}
+
+    var dragging = false;
+    var startPos = 0;
+    var startSize = 0;
+
+    function onMove(clientX, clientY) {
+      if (!dragging) return;
+      var next;
+      if (isSideLayout()) {
+        // 向左拖 → 侧栏变宽
+        next = Math.round(startSize + (startPos - clientX));
+        var minW = 280;
+        var maxW = Math.min(520, Math.round(window.innerWidth * 0.48));
+        next = Math.max(minW, Math.min(maxW, next));
+        document.documentElement.style.setProperty('--panel-w', next + 'px');
+      } else {
+        next = Math.round(startSize + (startPos - clientY));
+        var minH = 160;
+        var maxH = Math.round(window.innerHeight * 0.72);
+        next = Math.max(minH, Math.min(maxH, next));
+        document.documentElement.style.setProperty('--panel-h', next + 'px');
+      }
+      applyView();
+    }
+    function onUp() {
+      if (!dragging) return;
+      dragging = false;
+      panelHandle.classList.remove('is-dragging');
+      try {
+        if (isSideLayout()) {
+          sessionStorage.setItem(keyW, getComputedStyle(document.documentElement).getPropertyValue('--panel-w').trim());
+        } else {
+          sessionStorage.setItem(keyH, getComputedStyle(document.documentElement).getPropertyValue('--panel-h').trim());
+        }
+      } catch (_e) {}
+      applyView();
+    }
+
+    panelHandle.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      panelHandle.setPointerCapture(e.pointerId);
+      dragging = true;
+      panelHandle.classList.add('is-dragging');
+      if (isSideLayout()) {
+        startPos = e.clientX;
+        startSize = panelShell.getBoundingClientRect().width;
+      } else {
+        startPos = e.clientY;
+        startSize = panelShell.getBoundingClientRect().height;
+      }
+    });
+    panelHandle.addEventListener('pointermove', function (e) {
+      onMove(e.clientX, e.clientY);
+    });
+    panelHandle.addEventListener('pointerup', onUp);
+    panelHandle.addEventListener('pointercancel', onUp);
+    if (mqSide.addEventListener) mqSide.addEventListener('change', function () { applyView(); });
+    else if (mqSide.addListener) mqSide.addListener(function () { applyView(); });
+  })();
+
+  // —— 画布缩放平移 ——
+  stage.addEventListener('wheel', function (e) {
+    if (!hasImage) return;
+    e.preventDefault();
+    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
+  }, { passive: false });
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (!hasImage) return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      panStart = { x: e.clientX, y: e.clientY, panX: view.panX, panY: view.panY };
+      stage.classList.add('is-panning');
+      var now = Date.now();
+      if (now - lastTap < 320) {
+        resetViewFit();
+        lastTap = 0;
+      } else lastTap = now;
+    } else if (pointers.size === 2) {
+      var pts = Array.from(pointers.values());
+      var dx = pts[0].x - pts[1].x;
+      var dy = pts[0].y - pts[1].y;
+      pinchStart = {
+        dist: Math.hypot(dx, dy) || 1,
+        scale: view.scale,
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2
+      };
+      panStart = null;
+    }
+  });
+
+  stage.addEventListener('pointermove', function (e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && pinchStart) {
+      var pts = Array.from(pointers.values());
+      var dx = pts[0].x - pts[1].x;
+      var dy = pts[0].y - pts[1].y;
+      var dist = Math.hypot(dx, dy) || 1;
+      var target = Math.max(1, Math.min(MAX_SCALE, pinchStart.scale * (dist / pinchStart.dist)));
+      var old = view.scale;
+      if (Math.abs(target - old) > 1e-4) {
+        view.scale = target;
+        var k = target / old;
+        var rect = stage.getBoundingClientRect();
+        var sx = pinchStart.midX - (rect.left + rect.width / 2);
+        var sy = pinchStart.midY - (rect.top + rect.height / 2);
+        view.panX = sx - (sx - view.panX) * k;
+        view.panY = sy - (sy - view.panY) * k;
+        if (view.scale <= 1.001) {
+          view.scale = 1; view.panX = 0; view.panY = 0;
+        }
+        applyView();
+      }
+    } else if (pointers.size === 1 && panStart && view.scale > 1.001) {
+      view.panX = panStart.panX + (e.clientX - panStart.x);
+      view.panY = panStart.panY + (e.clientY - panStart.y);
+      applyView();
+    }
+  });
+
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (pointers.size === 0) {
+      panStart = null;
+      stage.classList.remove('is-panning');
+    } else if (pointers.size === 1) {
+      var only = pointers.values().next().value;
+      panStart = { x: only.x, y: only.y, panX: view.panX, panY: view.panY };
+    }
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  window.addEventListener('resize', function () { applyView(); });
+
+  // —— 宿主协议 ——
+  window.addEventListener('message', function (ev) {
+    var data = ev && ev.data;
+    if (!data || data.source !== 'wuxiao-xiaotu-host') return;
+    var rid = data.requestId;
+    if (data.type === 'xiaotu:load') {
+      pendingHostRequestId = rid || null;
+      if (!data.image) {
+        postToHost({ type: 'xiaotu:error', requestId: rid, message: '缺少 image' });
+        return;
+      }
+      loadFromDataUrl(data.image, rid);
+      return;
+    }
+    if (data.type === 'xiaotu:reset') {
+      resetTone();
+      return;
+    }
+    if (data.type === 'xiaotu:getParams') {
+      postToHost({
+        type: 'xiaotu:params',
+        requestId: rid,
+        params: hasImage ? Object.assign({}, engine.params) : null
+      });
+      return;
+    }
+    if (data.type === 'xiaotu:export') {
+      if (!hasImage) {
+        postToHost({ type: 'xiaotu:error', requestId: rid, message: '尚无图片' });
+        return;
+      }
+      exportPayload(data.mime, data.quality).then(function (pack) {
+        postToHost(Object.assign({ type: 'xiaotu:exported', requestId: rid }, pack));
+      }).catch(function (err) {
+        postToHost({ type: 'xiaotu:error', requestId: rid, message: err.message || String(err) });
+      });
+    }
+  });
+
+  window.__xiaotu = {
+    engine: function () { return engine; },
+    setParams: function (p) { engine.setParams(p); syncSlidersFromParams(); },
+    stats: function () { return engine.sampleStats && engine.sampleStats(); },
+    getView: function () { return { scale: view.scale, panX: view.panX, panY: view.panY, fitScale: view.fitScale }; },
+    resetViewFit: resetViewFit,
+    zoomAt: zoomAt,
+    hasImage: function () { return hasImage; },
+    loadFromDataUrl: loadFromDataUrl
+  };
+
+  setChromeEnabled(false);
+  postToHost({ type: 'xiaotu:ready' });
+})();
+</script>
+</body>
+</html>

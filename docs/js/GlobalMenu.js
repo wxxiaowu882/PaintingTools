@@ -65,20 +65,21 @@
         { id: '04', text: '五官', url: '/Portrait_c?lib=facial', color: '#C026D3' },
         { id: '05', text: '头部造型规律', url: '/Solid?sandbox=headform', color: '#D946EF' },
         { id: '06', text: '肖像写生台', url: '/Solid?sandbox=portrait', color: '#F43F5E' },
-        { id: '07', text: '吴晓的作品', url: '/Gallery', color: '#EC4899' },
+        { id: '07', text: '吴晓作品', url: '/Gallery', color: '#EC4899' },
         { id: '08', text: '课程预约', url: '/Course', color: '#FBBF24' },
         { id: '09', text: '会员权益', url: '/member', color: '#E8C547' },
 
         { type: 'category', text: '实用工具' },
-        { id: '10', text: '晓阶 · 色阶 · 网格', url: '/GR', color: '#3B82F6' },
-        { id: '11', text: '晓色 · 调色助手', url: '/XStudio', color: '#A855F7' },
+        { id: '10', text: '晓阶 · 色阶/网格', url: '/GR', color: '#3B82F6' },
+        { id: '11', text: '晓色 · 颜料调色助手', url: '/XStudio', color: '#A855F7' },
         { id: '12', text: '晓摹 · 描摹助手', url: '/ARSketch', color: '#22C55E' },
+        { id: '13', text: '晓图 · 画前调图', url: '/Xiaotu', color: '#0EA5E9' },
 
         { type: 'category', text: '游戏' },
-        { id: '13', text: '色感训练 · 光谱行者', url: '/games/ChromaWalker', color: '#F59E0B' },
+        { id: '14', text: '色感训练 · 光谱行者', url: '/games/ChromaWalker', color: '#F59E0B' },
 
         { type: 'category', text: '安装', cat: 'install' },
-        { id: '14', text: 'App下载', url: '/docs/app/', color: '#94A3B8', hideInAndroidShell: true },
+        { id: '15', text: 'App下载', url: '/docs/app/', color: '#94A3B8', hideInAndroidShell: true },
 
         { type: 'footer', text: '© 2026 手绘工坊 · 童画师吴晓' }
     ];
