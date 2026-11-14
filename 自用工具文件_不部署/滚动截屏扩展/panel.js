@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.0：清晰度 1×/1.5×/2×（临时浏览器缩放提分辨率，截完恢复）
+ * 1.4.1：清晰度用 per-tab setZoom 并校验；状态显示输出像素
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -198,32 +198,65 @@ async function setCaptureScale(scale, { persist = true } = {}) {
 }
 
 /**
- * 临时提高浏览器缩放 → 同一屏物理像素里装下更少 CSS 内容 → 等价提高内容分辨率。
- * 截完必须恢复原缩放，避免影响用户继续浏览。
+ * 临时提高标签页缩放：可视 CSS 变窄 → 同样窗口多截几屏 → 长图总高度约 ×倍率、更锐。
+ * 单帧宽度通常仍约等于窗口宽；变的是整图更高。截完必须恢复。
  */
 async function withCaptureZoom(tabId, scale, fn) {
   const mul = normalizeCaptureScale(scale);
-  let original = 1;
-  try {
-    original = await chrome.tabs.getZoom(tabId);
-  } catch (_) {
-    original = 1;
-  }
-  const target = Math.min(5, Math.max(0.3, Number((original * mul).toFixed(3))));
+  let originalZoom = 1;
   let changed = false;
   try {
-    if (mul !== 1 && Math.abs(target - original) > 0.02) {
-      setStatus(`清晰度 ${mul}×，临时放大页面…`);
-      await chrome.tabs.setZoom(tabId, target);
-      changed = true;
-      await sleep(280);
+    if (mul === 1) {
+      return await fn();
     }
+
+    setStatus(`清晰度 ${mul}×，调整页面缩放…`);
+    try {
+      originalZoom = await chrome.tabs.getZoom(tabId);
+    } catch (_) {
+      originalZoom = 1;
+    }
+
+    // 强制按「本标签」缩放，避免站点禁用缩放或按域名继承导致 setZoom 无效
+    try {
+      await chrome.tabs.setZoomSettings(tabId, { mode: "automatic", scope: "per-tab" });
+    } catch (_) {}
+
+    const before = await readPageMetrics(tabId);
+    const beforeW = Math.max(1, before.clientWidth || 1);
+    const target = Math.min(5, Math.max(0.3, Number((originalZoom * mul).toFixed(3))));
+
+    await chrome.tabs.setZoom(tabId, target);
+    changed = true;
+    await sleep(450);
+
+    let gotZoom = target;
+    try {
+      gotZoom = await chrome.tabs.getZoom(tabId);
+    } catch (_) {}
+    if (Math.abs(gotZoom - target) > 0.08) {
+      throw new Error(
+        `清晰度 ${mul}× 未能设置缩放（当前 ${gotZoom.toFixed(2)}）。请关掉该页「禁止缩放」类设置后重试。`
+      );
+    }
+
+    const after = await readPageMetrics(tabId);
+    const afterW = Math.max(1, after.clientWidth || 1);
+    // 生效时可视宽度应接近 before/mul
+    const expectedMax = beforeW / mul * 1.3 + 12;
+    if (afterW > expectedMax) {
+      throw new Error(
+        `清晰度 ${mul}× 未改变可视宽度（仍约 ${afterW}px）。DevTools 设备模式或特殊页可能导致无效，请改用普通窗口或 1×。`
+      );
+    }
+
+    setStatus(`清晰度 ${mul}× 已生效（可视约 ${afterW}px，整图会更高）…`);
     return await fn();
   } finally {
     if (changed) {
       try {
-        await chrome.tabs.setZoom(tabId, original);
-        await sleep(120);
+        await chrome.tabs.setZoom(tabId, originalZoom);
+        await sleep(150);
       } catch (_) {}
     }
   }
@@ -1140,6 +1173,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
         clientWidth,
         dpr,
         frames: 1,
+        width: stitched.width,
         outH: stitched.height,
       };
     }
@@ -1216,6 +1250,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
     clientWidth,
     dpr,
     frames: parts.length,
+    width: stitched.width,
     outH: stitched.height,
   };
 }
@@ -1271,8 +1306,19 @@ async function onStart() {
       captureLoop(tab.id, waitMs, firstWaitMs)
     );
     const filename = defaultSaveFilename();
+    const outTip =
+      result?.width && result?.outH
+        ? `输出 ${result.width}×${result.outH}px` + (scale > 1 ? ` · ${scale}×` : "")
+        : "";
     // 截完后再出保存条（可改名）。系统 showSaveFilePicker 此时会被手势拦截，故用目录直写 / 下载另存为。
     await showSaveBar(result.blob, saveDir || saveDirHandle, filename, result.canvas);
+    if (outTip) {
+      setStatus(
+        pendingDir || saveDirHandle
+          ? `截完了 · ${outTip} · 将保存到「${(pendingDir || saveDirHandle).name}」`
+          : `截完了 · ${outTip}`
+      );
+    }
   } catch (err) {
     console.error(err);
     setStatus(String(err?.message || err), true);
