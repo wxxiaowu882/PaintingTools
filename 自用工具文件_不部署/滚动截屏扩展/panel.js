@@ -1,6 +1,6 @@
 /**
- * 自用滚动长截图 · 独立面板（必须配合 F12 设备预览）
- * 1.3.6：先截屏再面板内保存；优先经本机写入服务落盘（去 MotW，资源管理器可预览）
+ * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
+ * 1.3.7：取消「必须 F12 设备预览」宽度拦截，PC 模式可直接滚动截屏
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -606,13 +606,8 @@ async function refreshViewportInfo() {
   try {
     const tab = await getTargetTab();
     const m = await readPageMetrics(tab.id);
+    viewportEl.classList.remove("warn");
     viewportEl.textContent = `${Math.round(m.clientWidth)}×${Math.round(m.clientHeight)} · 可滚 ${Math.round(m.maxScroll)} · 高 ${Math.round(m.scrollHeight)}`;
-    if (m.clientWidth > 520) {
-      viewportEl.classList.add("warn");
-      viewportEl.textContent += " · 请开 F12 设备预览";
-    } else {
-      viewportEl.classList.remove("warn");
-    }
   } catch (err) {
     viewportEl.classList.add("warn");
     viewportEl.textContent = String(err?.message || err);
@@ -1124,12 +1119,6 @@ async function onStart() {
 
     const tab = await getTargetTab();
     activeTabId = tab.id;
-
-    const probe = await readPageMetrics(tab.id);
-    if (probe.clientWidth > 520) {
-      setStatus(`宽度约 ${Math.round(probe.clientWidth)}px，请先开 F12 设备预览。`, true);
-      return;
-    }
 
     const result = await captureLoop(tab.id, waitMs, firstWaitMs);
     const filename = defaultSaveFilename();
