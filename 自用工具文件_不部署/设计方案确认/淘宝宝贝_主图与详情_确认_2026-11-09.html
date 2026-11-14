@@ -2473,9 +2473,17 @@
       { id: 'scene', bh: '长图 · 色阶实操', title: '把明暗拆成几档来看' },
       { id: 'ctrl', bh: '长图 · 网格起型', title: '用网格把大形和比例摆准' }
     ];
+    /* 晓色：四点长图（图后补）+ 总览 5 屏（末屏开通）；文案主讲买点 */
+    const SE_REGIONS = [
+      { id: 'mix', bh: '长图 · 颜料配方', title: '颜料配方自动生成' },
+      { id: 'practice', bh: '长图 · 调色练习', title: '高效练习 · 调色游刃有余' },
+      { id: 'box', bh: '长图 · 颜料盒', title: '用自己的颜料盒' },
+      { id: 'share', bh: '长图 · 分享', title: '配方 & 颜料盒分享' }
+    ];
     function regionsFor(pid) {
       if (pid === 'port') return PORT_REGIONS;
       if (pid === 'jie') return JIE_REGIONS;
+      if (pid === 'se') return SE_REGIONS;
       return GEO_REGIONS;
     }
     /** 写生台类详情 · 薄通用模块顺序（每品草稿可改；互不串袋） */
@@ -2490,7 +2498,23 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    const MODULE_CATALOG = MODULE_PRESET_DESK.map((m) => ({
+    /** 晓色详情 · 四点长图 + 共通模块（总览 5 屏末屏=开通） */
+    const MODULE_PRESET_SE = [
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
+      { id: 'region-mix', type: 'region', regionId: 'mix', label: '长图·配方', on: true },
+      { id: 'region-practice', type: 'region', regionId: 'practice', label: '长图·练习', on: true },
+      { id: 'region-box', type: 'region', regionId: 'box', label: '长图·颜料盒', on: true },
+      { id: 'region-share', type: 'region', regionId: 'share', label: '长图·分享', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
+    const SE_NARRATIVE_V = 5;
+    const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
+      MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id))
+    ).map((m) => ({
       id: m.id,
       type: m.type,
       regionId: m.regionId,
@@ -2502,6 +2526,7 @@
       return (list || []).map((m) => Object.assign({}, m));
     }
     function defaultModulesFor(pid) {
+      if (pid === 'se') return cloneModules(MODULE_PRESET_SE);
       const list = cloneModules(MODULE_PRESET_DESK);
       if (pid === 'jie') return list.filter((m) => m.id !== 'region-scale');
       return list;
@@ -2535,6 +2560,36 @@
         const n0 = bag.modules.length;
         bag.modules = bag.modules.filter((m) => m && m.id !== 'region-scale');
         if (bag.modules.length !== n0) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
+      }
+      /* 晓色叙事升版：总览改 5 屏 + 长图补「分享」；不动主图 mainCopy / 贴图 */
+      if (pid === 'se') {
+        let dirty = false;
+        if (bag.seNarrativeV !== SE_NARRATIVE_V) {
+          bag.modules = defaultModulesFor('se');
+          bag.overviewCopy = {};
+          if (!bag.detailText) bag.detailText = {};
+          [
+            'overviewBoard', 'important',
+            'region_mix', 'region_practice', 'region_box', 'region_share',
+            'supplement', 'combo'
+          ].forEach((k) => { delete bag.detailText[k]; });
+          bag.seNarrativeV = SE_NARRATIVE_V;
+          dirty = true;
+        } else {
+          const ids = new Set(bag.modules.map((m) => m && m.id));
+          if (!ids.has('region-share')) {
+            const iBox = bag.modules.findIndex((m) => m && m.id === 'region-box');
+            const shareMod = {
+              id: 'region-share', type: 'region', regionId: 'share', label: '长图·分享', on: true
+            };
+            if (iBox >= 0) bag.modules.splice(iBox + 1, 0, shareMod);
+            else bag.modules.splice(2, 0, shareMod);
+            dirty = true;
+          }
+        }
+        if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
@@ -2658,12 +2713,90 @@
         hint: '大形一歪，后面越画越累。网格帮你先把架子搭正。'
       }
     };
+    /** 晓色 · 详情默认文案（5 屏总览 + 四点长图；图后补；叙事升版会清对应 detailText） */
+    const DETAIL_DEFAULTS_SE = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接出售的是「晓色」权益开通码；不是账号密码，也不是网盘打包课。',
+        items: [
+          '一次开通，长期可用（以兑换成功后会员页展示为准）',
+          '电脑 · 手机 · 平板都能用：浏览器即可；安卓可装 App（见发货说明）',
+          '四件实事：颜料配方自动生成 · 高效练习 · 用自己的颜料盒 · 配方与颜料盒可分享——水彩 / 油画丙烯都能用'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在拍后发货说明里，详情不印网址。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '本链接：晓色权益；不含写生台、晓阶、晓摹、Pro、录播课（可另购或见系列）',
+          '苹果暂用手机浏览器即可，不必单独找 App',
+          '屏幕与灯光会有色差：配方与练习结果当参考，最终以实物为准；自建颜料尽量在平时作画光线下录入'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只缺「配方 / 练习 / 颜料盒 / 分享」→ 买本链接即可',
+          '还要练形体静物 / 人像写生 → 加对应「写生台」',
+          '拆明暗 / 网格稳大形 → 看晓阶；叠图描形 / 应急起型 → 看晓摹',
+          '一段时间内打包用 → 看 Pro（按时长；期内含晓色；非视频课）',
+          '想要约一幅手绘 → 看「约画」（要画 ≠ 要课）'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码',
+          '设备台数与同时在线次数，以会员说明为准'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      overviewBoard: {
+        h3: '',
+        hint: '【编辑提示】总览 5 屏：①总起 ②配方 ③练习 ④颜料盒 ⑤开通。与主图无共用贴图；请单独贴图。',
+        foot: '配方 · 练习 · 颜料盒 · 分享'
+      },
+      region_mix: {
+        bh: '长图 · 颜料配方',
+        h3: '颜料配方自动生成',
+        hint: '调色最怕的不是「不会挤」，而是目标色在眼前，脑子里却只有一个「差不多的灰绿」。晓色从参考图取目标色，按你手头这盒颜料做颜料调配，自动生成可对照的挤色比例——水彩、油画/丙烯都能用。它不是替你画画，是把「这色该怎么来」摊开成可执行的配方。色差数字会诚实告诉你有多接近：盒里缺合适颜料时数字会偏大——换盒或补色，往往比死磕一支更有效。有了自动配方，创作和课堂对照都更快，少靠蒙、多靠依据。',
+        foot: '给的是参考配方，最终以实物与现场光线为准。'
+      },
+      region_practice: {
+        bh: '长图 · 调色练习',
+        h3: '高效练习 · 调色游刃有余',
+        hint: '真要长进的，不是点一下就出答案，而是自己先估比例、选颜料，再看色差一点点变小——练的是脑子里的色感。取好目标色后，先别急着自动：进调色练习，自己试、自己改；颜料条还能暂时关掉某几支，模拟「手头就这几支」——课堂限色、写生轻装、家里只剩半盒，都更贴近实战。自动配方管「省时间拿参考」；高效练习管「把判断力练出来」。两件事分开用，练得多了，调色才会真正游刃有余。',
+        foot: '练习反馈看色差走势；大偏差时优先检查颜料组合是否够用。'
+      },
+      region_box: {
+        bh: '长图 · 颜料盒',
+        h3: '用自己的颜料盒',
+        hint: '配方准不准，先取决于盒里是不是你的真颜料。晓色让你按手头实际配置颜料盒：多盒起名切换，课堂一套、写生一套、家里常用一套，互不搅。还能把挤在盘上的色拍照录成自建色，让配方更贴你的实物，而不是只活在「标准色名」里。用自己的盒，自动配方和练习才站得住——否则再漂亮的比例，也对不上你盘上的那一摊。',
+        foot: '管盒是底座：配方与练习都建立在「这盒是不是你的」之上。'
+      },
+      region_share: {
+        bh: '长图 · 分享',
+        h3: '配方 & 颜料盒分享',
+        hint: '调好的配方可以生成配方图，留给自己下次对照，或发给画友一起看「这一色怎么来的」。整盒方案也能分享出去，对方导入收下——写生小组、师生、搭档，能先统一「我们用哪一盒」，再谈怎么调，少各说各话。分享不是社交噱头：它让好的配方和靠谱的盒，从一次偶然变成可复用、可传递的方法。导入后需选用该方案才会真正启用。',
+        foot: '分享与导入以站内实际入口为准；短码权益本身请勿外传。'
+      }
+    };
     function detailDefaultsFor(pid) {
       if (pid === 'port') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_PORT);
       }
       if (pid === 'jie') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_JIE);
+      }
+      if (pid === 'se') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_SE);
       }
       return DETAIL_DEFAULTS;
     }
@@ -2962,10 +3095,67 @@
         custom: false
       },
       {
-        id: 'se', name: '晓色', title: '「晓色」', one: '自动调色 · 练习 · 颜料盒',
-        pain: '调色靠蒙，配方留不住',
-        get: ['对着目标色给调色参考', '自己练调色', '配方收进颜料盒'],
-        mains: ['身份卡', '能干什么', '使用场景', '兑换三步', '系列导航'], custom: false
+        id: 'se',
+        name: '晓色',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: '「晓色」调色助手',
+        one: '配方 · 练习 · 颜料盒 · 分享',
+        pain: '调色靠蒙，色感练不动，配方与颜料盒留不住',
+        get: [
+          '颜料配方自动生成：对着目标色，按手头颜料给出可对照比例',
+          '高效练习：自己估比例，用色差反馈把色感练出来',
+          '用自己的颜料盒：多盒管理、自建色，贴合实物',
+          '配方与颜料盒可分享：对照留存、小组统一方案'
+        ],
+        mains: ['身份卡', '颜料配方', '高效练习', '自己的颜料盒', '配方与盒分享'],
+        mainCards: [
+          { kicker: '', title: '「晓色」调色助手', body: '', tag: '', badge: '' },
+          { kicker: '', title: '颜料配方自动生成', body: '', tag: '' },
+          { kicker: '', title: '高效练习 调色游刃有余', body: '', tag: '' },
+          { kicker: '', title: '用自己的颜料盒', body: '', tag: '' },
+          { kicker: '', title: '配方&颜料盒分享', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '手绘工坊 · 画室工具',
+            title: '「晓色」调色助手',
+            body: '调色靠蒙、配方记不住、色感不知从哪练、好盒也留不住？打开参考图就能用：自动生成颜料配方、高效练习、用自己的颜料盒，还能把配方与整盒分享出去——水彩 / 油画丙烯都能用。',
+            tag: '兑换码 · 一次开通，长期可用'
+          },
+          {
+            role: '颜料配方',
+            kicker: '第一件事',
+            title: '颜料配方\n自动生成',
+            body: '对着目标色，按你手头这盒颜料算出怎么调——把「差不多」变成可对照的挤色比例。少靠蒙，多靠依据；水彩、油画/丙烯都适用。',
+            tag: '可对照 · 看色差'
+          },
+          {
+            role: '调色练习',
+            kicker: '第二件事',
+            title: '高效练习\n调色游刃有余',
+            body: '先自己估比例、选颜料，再看色差变小——练的是色感，不是点按钮。限色、轻装、半盒颜料，都能当实战来练。',
+            tag: '练判断 · 不练手点'
+          },
+          {
+            role: '颜料盒',
+            kicker: '第三件事',
+            title: '用自己的颜料盒',
+            body: '按真实手头配盒、多盒切换，还能拍照录入自建色。盒对了，配方和练习才贴你的实物，而不是只贴在标准色名上。',
+            tag: '多盒 · 自建色'
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
       },
       {
         id: 'mu', name: '晓摹', title: '「晓摹」', one: '叠图描形 · 应急起型 · 型准核对',
@@ -4344,7 +4534,9 @@
       /* 写入对应品的默认根，避免临时 merge 对象丢默认、也避免串改静物全局默认标题 */
       const root = pid === 'port'
         ? DETAIL_DEFAULTS_PORT
-        : (pid === 'jie' ? DETAIL_DEFAULTS_JIE : DETAIL_DEFAULTS);
+        : (pid === 'jie'
+          ? DETAIL_DEFAULTS_JIE
+          : (pid === 'se' ? DETAIL_DEFAULTS_SE : DETAIL_DEFAULTS));
       if (!root[blockId]) {
         root[blockId] = {
           bh: region.bh,
@@ -4761,8 +4953,32 @@
         body: '作用：互指其它品（静物台 / 三工具 / Pro / 约画）。画面：多品缩略或场景拼贴 + 少量字，<span class="warn">不要纯文字目录</span>。本店虚拟兑换码<strong style="color:#f3f1ec;font-weight:400">不强求</strong>第 5 张纯白底实物；约画要画≠要课说清即可。'
       }
     ];
+    const MAIN_TIPS_SE = [
+      {
+        role: '身份卡 · 「晓色」调色助手',
+        body: '画面：晓色界面或调色结果主体大而清（约六成以上）。文字闸门：烤进主图的字按<strong style="font-weight:400;color:#f3f1ec">推荐≈120</strong>验收——只用大标题级字；四点长句进详情总览。禁价签/促销/二维码/极限词/「永久」。右列＝同图缩小。'
+      },
+      {
+        role: '颜料配方自动生成',
+        body: '作用：点明「对着目标色、按手头颜料自动给可对照配方」。画面：自动调色 / 配方结果实拍，<span class="warn">不能整张纯文字</span>。主图 A 仍宜少字；勿虚报未含权益。'
+      },
+      {
+        role: '高效练习 · 调色游刃有余',
+        body: '作用：带出「自己估比例、看色差练色感」。画面：调色练习反馈界面。文字极短；与「自动配方」区分开——这边练判断，那边省时间。'
+      },
+      {
+        role: '用自己的颜料盒',
+        body: '作用：强调盒是真手头颜料（多盒、自建色）。画面：颜料盒配置界面。内容：水彩 / 油画丙烯可用；不是账号密码、不是网盘整站课；禁「永久」。'
+      },
+      {
+        role: '配方 & 颜料盒分享',
+        body: '作用：配方图可留存对照；整盒可分享/导入，小组统一方案。画面：分享入口或配方图示意 + 少量字，<span class="warn">不要纯文字目录</span>。本店虚拟兑换码<strong style="color:#f3f1ec;font-weight:400">不强求</strong>第 5 张纯白底实物。'
+      }
+    ];
     function mainTipsFor(pid) {
-      return pid === 'port' ? MAIN_TIPS_PORT : MAIN_TIPS_GEO;
+      if (pid === 'port') return MAIN_TIPS_PORT;
+      if (pid === 'se') return MAIN_TIPS_SE;
+      return MAIN_TIPS_GEO;
     }
 
     function mainTipHtml(i, pid) {
