@@ -2285,6 +2285,207 @@
     }
     .controls .tip { margin-top: 4px; margin-bottom: 2px; }
     .tip { margin-top: 10px; font-size: 11px; color: var(--dim); line-height: 1.45; }
+
+    /* —— 拼图编辑（独立层；未点「保存拼图」不改父槽 src） —— */
+    .collage-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10120; /* 高于编辑贴图(1000)与右上浮层导出(10060)，否则关闭被挡住 */
+      background: rgba(0,0,0,0.72);
+      align-items: stretch;
+      justify-content: center;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    .collage-mask.open { display: flex; }
+    .collage-modal {
+      flex: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #12100e;
+      border: 1px solid rgba(203,184,146,0.28);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .collage-h {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+    .collage-h strong { color: #f3f1ec; font-weight: 500; letter-spacing: 0.04em; }
+    .collage-h .acts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .collage-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 0;
+    }
+    .collage-stage-wrap {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #0a0908;
+      overflow: auto;
+    }
+    .collage-stage-shell {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      flex: 0 0 auto;
+    }
+    .collage-stage {
+      position: relative;
+      width: min(72vw, 720px);
+      max-width: 100%;
+      background: #1a1612;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      outline: none;
+    }
+    .collage-stage:focus-visible {
+      box-shadow: 0 0 0 1px rgba(203,184,146,0.45);
+    }
+    .collage-stage.is-canvas-resize {
+      box-shadow: 0 0 0 1px rgba(203,184,146,0.55), 0 0 0 4px rgba(203,184,146,0.12);
+    }
+    /* Ctrl 按住时启用：画布外围热区，避免点不到底边/角 */
+    .collage-canvas-handles {
+      position: absolute;
+      inset: -12px;
+      z-index: 40;
+      pointer-events: none;
+    }
+    .collage-stage-wrap.is-ctrl-held .collage-canvas-handles { pointer-events: auto; }
+    .collage-canvas-handle {
+      position: absolute;
+      background: transparent;
+    }
+    .collage-canvas-handle[data-canvas-handle="n"] { left: 14px; right: 14px; top: 0; height: 12px; cursor: ns-resize; }
+    .collage-canvas-handle[data-canvas-handle="s"] { left: 14px; right: 14px; bottom: 0; height: 12px; cursor: ns-resize; }
+    .collage-canvas-handle[data-canvas-handle="w"] { top: 14px; bottom: 14px; left: 0; width: 12px; cursor: ew-resize; }
+    .collage-canvas-handle[data-canvas-handle="e"] { top: 14px; bottom: 14px; right: 0; width: 12px; cursor: ew-resize; }
+    .collage-canvas-handle[data-canvas-handle="nw"] { left: 0; top: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+    .collage-canvas-handle[data-canvas-handle="ne"] { right: 0; top: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .collage-canvas-handle[data-canvas-handle="sw"] { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+    .collage-canvas-handle[data-canvas-handle="se"] { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+    .collage-stage-wrap.is-ctrl-held .collage-canvas-handle {
+      background: rgba(203,184,146,0.16);
+    }
+    /* 田字十字辅助线：激活时微弱显示，静止后淡出 */
+    .collage-guides {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .collage-guides.is-on { opacity: 1; }
+    .collage-guide-h, .collage-guide-v {
+      position: absolute;
+      background: rgba(255,255,255,0.22);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+    }
+    .collage-guide-h {
+      left: 0; right: 0; top: 50%;
+      height: 1px;
+      margin-top: -0.5px;
+    }
+    .collage-guide-v {
+      top: 0; bottom: 0; left: 50%;
+      width: 1px;
+      margin-left: -0.5px;
+    }
+    .collage-layer {
+      position: absolute;
+      box-sizing: border-box;
+      overflow: hidden;
+      cursor: move;
+      outline: 1px solid transparent;
+    }
+    .collage-layer.is-sel { outline: 1px solid rgba(203,184,146,0.85); z-index: 3; }
+    .collage-layer img {
+      position: absolute;
+      max-width: none;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    /* 角=等比缩放；边=虚拟剪裁（在大画布上直接拖） */
+    .collage-handle {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      background: #cbb892;
+      z-index: 5;
+      box-sizing: border-box;
+    }
+    .collage-handle-nw { left: -5px; top: -5px; cursor: nwse-resize; }
+    .collage-handle-ne { right: -5px; top: -5px; cursor: nesw-resize; }
+    .collage-handle-sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+    .collage-handle-se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+    .collage-edge {
+      position: absolute;
+      z-index: 4;
+      background: rgba(203,184,146,0.35);
+    }
+    .collage-edge-n, .collage-edge-s {
+      left: 8px; right: 8px; height: 8px;
+      cursor: ns-resize;
+    }
+    .collage-edge-n { top: -4px; }
+    .collage-edge-s { bottom: -4px; }
+    .collage-edge-w, .collage-edge-e {
+      top: 8px; bottom: 8px; width: 8px;
+      cursor: ew-resize;
+    }
+    .collage-edge-w { left: -4px; }
+    .collage-edge-e { right: -4px; }
+    .collage-layer:not(.is-sel) .collage-handle,
+    .collage-layer:not(.is-sel) .collage-edge { display: none; }
+    .collage-side {
+      border-left: 1px solid rgba(255,255,255,0.08);
+      padding: 12px 14px;
+      overflow: auto;
+      font-size: 12px;
+      color: var(--ink, #e8e0d0);
+    }
+    .collage-side h4 {
+      margin: 12px 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: rgba(203,184,146,0.9);
+      font-weight: 500;
+    }
+    .collage-side h4:first-child { margin-top: 0; }
+    .collage-side .row {
+      display: grid;
+      grid-template-columns: 56px 1fr 44px;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .collage-side .row span:first-child { color: var(--dim, #9a9080); }
+    .collage-side .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .collage-side .tip { margin: 6px 0 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
+    @media (max-width: 900px) {
+      .collage-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .collage-side { border-left: 0; border-top: 1px solid rgba(255,255,255,0.08); max-height: 42vh; }
+    }
   </style>
 </head>
 <body>
@@ -2331,6 +2532,7 @@
       <span class="hint" id="saveHint">草稿自动保存</span>
     </div>
     <input type="file" id="filePick" accept="image/*" />
+    <input type="file" id="collageFilePick" accept="image/*" multiple style="display:none" />
     <input type="file" id="draftPick" accept="application/json,.json" style="display:none" />
 
     <div class="tabs" id="tabs"></div>
@@ -2378,6 +2580,7 @@
           <h4>换图</h4>
           <div class="file-row">
             <button type="button" class="btn primary" id="btnPick" title="直接选一张图片并显示">换成本机图片</button>
+            <button type="button" class="btn" id="btnCollage" title="多图拼进画布，保存后写入本槽；可再进续编">编辑拼图</button>
             <button type="button" class="btn" id="btnPickFromFolder" title="要记住目录时用：授权文件夹后点文件名">从文件夹选</button>
             <span class="file-row-end">
               <button type="button" class="btn primary" id="btnApply">完成</button>
@@ -2418,6 +2621,58 @@
         </div>
       </div>
       <div class="folder-pick-list" id="folderPickList"></div>
+    </div>
+  </div>
+
+  <div class="collage-mask" id="collageMask" aria-hidden="true">
+    <div class="collage-modal" role="dialog" aria-modal="true" aria-labelledby="collageTitle">
+      <div class="collage-h">
+        <strong id="collageTitle">编辑拼图</strong>
+        <div class="acts">
+          <button type="button" class="btn" id="btnCollageAdd">插入图片</button>
+          <button type="button" class="btn" id="btnCollageExportJpg" title="把当前画布导出为 JPG 下载（不改本槽）">导出拼图</button>
+          <button type="button" class="btn primary" id="btnCollageSave">保存拼图</button>
+          <button type="button" class="btn" id="btnCollageClose">关闭</button>
+        </div>
+      </div>
+      <div class="collage-body">
+        <div class="collage-stage-wrap">
+          <div class="collage-stage-shell" id="collageStageShell">
+            <div class="collage-stage" id="collageStage" aria-label="拼图画布"></div>
+            <div class="collage-canvas-handles" id="collageCanvasHandles" aria-hidden="true">
+              <div class="collage-canvas-handle" data-canvas-handle="n"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="s"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="w"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="e"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="nw"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="ne"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="sw"></div>
+              <div class="collage-canvas-handle" data-canvas-handle="se"></div>
+            </div>
+          </div>
+        </div>
+        <aside class="collage-side">
+          <h4>画布</h4>
+          <div class="row"><span>底色</span><input type="color" id="colBg" value="#1a1612" /><span class="val" id="colBgVal">#1a1612</span></div>
+          <div class="row"><span>宽比</span><input type="range" id="colAspectW" min="1" max="40" step="1" value="1" /><span class="val" id="colAspectWVal">1</span></div>
+          <div class="row"><span>高比</span><input type="range" id="colAspectH" min="1" max="40" step="1" value="1" /><span class="val" id="colAspectHVal">1</span></div>
+          <div class="btn-row">
+            <button type="button" class="btn" data-col-ratio="1:1">1:1</button>
+            <button type="button" class="btn" data-col-ratio="3:4">3:4</button>
+            <button type="button" class="btn" data-col-ratio="4:3">4:3</button>
+            <button type="button" class="btn" data-col-ratio="9:16">9:16</button>
+          </div>
+          <div class="row"><span>导出边</span><input type="range" id="colExport" min="720" max="2400" step="40" value="1440" /><span class="val" id="colExportVal">1440</span></div>
+          <p class="tip">比例改画布形状；也可按住 <strong>Ctrl</strong> 拖画布边框改长宽。「导出边」是保存/导出时较长边像素。</p>
+          <h4>选中图层</h4>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnColUp" title="与上一层对调">上浮1</button>
+            <button type="button" class="btn" id="btnColDown" title="与下一层对调">下沉1</button>
+          </div>
+          <div class="row"><span>圆角</span><input type="range" id="colRadius" min="0" max="50" step="1" value="0" /><span class="val" id="colRadiusVal">0%</span></div>
+          <p class="tip">圆角按图层短边百分比（0 直角，50 接近圆角胶囊）。拖图层中间可移动；方向键微调（Shift 加大）；拖<strong>边</strong>剪裁；拖<strong>角</strong>缩放。选中后 Delete 删除。</p>
+        </aside>
+      </div>
     </div>
   </div>
 
@@ -4001,6 +4256,12 @@
       } else if (Object.prototype.hasOwnProperty.call(o, 'viewHPc') && (o.viewHPc == null || o.viewHPc === '')) {
         delete o.viewHPc;
       }
+      /* 拼图层：仅在有数据时保留；不参与 applyImg，未「保存拼图」不改 src */
+      if (raw && raw.collage && typeof raw.collage === 'object') {
+        o.collage = normalizeCollageState(raw.collage);
+      } else {
+        delete o.collage;
+      }
       return o;
     }
     function regionItems(pid, rid) {
@@ -4411,7 +4672,9 @@
       const z = Number(s.zoom) || 1;
       const x = clampPan(s.x);
       const y = clampPan(s.y);
-      img.style.objectFit = 'cover';
+      /* 拼图导出已是整幅构图：用 fill 避免 cover 再裁一刀造成「保存后错位/露边」观感 */
+      const isCollage = !!(s.collage && typeof s.collage === 'object');
+      img.style.objectFit = isCollage ? 'fill' : 'cover';
       img.style.objectPosition = x + '% ' + y + '%';
       img.style.transformOrigin = x + '% ' + y + '%';
       img.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
@@ -6345,7 +6608,10 @@
           const keepH = data.viewH;
           const keepHPc = data.viewHPc;
           const keepCapH = data.captionH;
-          Object.assign(data, normalizeSlot(draft));
+          const nextSlot = normalizeSlot(draft);
+          Object.assign(data, nextSlot);
+          /* Object.assign 不会删缺省键：无拼图态时必须清掉槽上旧 collage */
+          if (!nextSlot.collage) delete data.collage;
           if (editing.kind === 'region') {
             data.id = keepId || data.id;
             data.caption = (draft.caption != null ? draft.caption : keepCaption) || '';
@@ -7082,6 +7348,7 @@
             previewBlobUrl = '';
           }
           draft.src = dataUrl;
+          delete draft.collage; /* 单张换图后旧拼图层作废，避免误续编 */
           paintPreview();
           rememberPickMeta(file, via);
           setSaveHint('已换成本机图片（未点「应用」前可再调取景）');
@@ -7375,6 +7642,640 @@
       if (fsResult === false) return;
       pickViaLegacyInput();
     }
+    /* ========== 拼图编辑 ==========
+       状态挂在 draft.collage；仅「保存拼图」才写 draft.src。
+       未保存关闭不改父槽已有图。 */
+    let collageState = null;
+    let collageSelId = '';
+    let collageDrag = null;
+    let collageCanvasDrag = null; /* Ctrl+拖画布边框改长宽 */
+    let collageGuidesOn = false;
+    let collageGuidesTimer = 0;
+
+    function clamp01(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return 0;
+      return Math.max(0, Math.min(1, v));
+    }
+    function normalizeCollageCrop(raw) {
+      const o = raw && typeof raw === 'object' ? raw : {};
+      let L = clamp01(o.L != null ? o.L : 0);
+      let T = clamp01(o.T != null ? o.T : 0);
+      let R = clamp01(o.R != null ? o.R : 1);
+      let B = clamp01(o.B != null ? o.B : 1);
+      if (R - L < 0.04) R = Math.min(1, L + 0.04);
+      if (B - T < 0.04) B = Math.min(1, T + 0.04);
+      return { L, T, R, B };
+    }
+    function normalizeCollageLayer(raw) {
+      const o = raw && typeof raw === 'object' ? raw : {};
+      const natW = Math.max(0, Math.round(Number(o.natW) || 0));
+      const natH = Math.max(0, Math.round(Number(o.natH) || 0));
+      const out = {
+        id: String(o.id || uid()),
+        src: String(o.src || ''),
+        /* 允许大幅移出画布（竖图贴顶后还要再上移，露出下方画面）；勿再夹死在 -20/-30 */
+        x: clampPct(o.x != null ? Number(o.x) : 8, -200, 120),
+        y: clampPct(o.y != null ? Number(o.y) : 8, -200, 120),
+        w: clampPct(o.w != null ? Number(o.w) : 42, 6, 120),
+        /* 圆角：相对图层短边的百分比 0–50（导出与预览同一口径） */
+        radius: Math.max(0, Math.min(50, Math.round(Number(o.radius) || 0))),
+        crop: normalizeCollageCrop(o.crop)
+      };
+      /* 源图像素：显示框比例必须按「剪裁后真实像素」算，不能用裁切分数比（整图分数比恒为 1→假方） */
+      if (natW > 0 && natH > 0) {
+        out.natW = natW;
+        out.natH = natH;
+      }
+      return out;
+    }
+    function normalizeCollageState(raw) {
+      const o = raw && typeof raw === 'object' ? raw : {};
+      let aspectW = Math.max(1, Math.round(Number(o.aspectW) || 1));
+      let aspectH = Math.max(1, Math.round(Number(o.aspectH) || 1));
+      aspectW = Math.min(40, aspectW);
+      aspectH = Math.min(40, aspectH);
+      let exportSide = Math.round(Number(o.exportSide) || 1440);
+      exportSide = Math.max(720, Math.min(2400, exportSide));
+      let stageW = Math.round(Number(o.stageW) || 0);
+      let stageH = Math.round(Number(o.stageH) || 0);
+      if (stageW > 0 || stageH > 0) {
+        stageW = Math.max(120, Math.min(1600, stageW || 400));
+        stageH = Math.max(120, Math.min(1600, stageH || 400));
+      } else {
+        stageW = 0;
+        stageH = 0;
+      }
+      const layers = Array.isArray(o.layers)
+        ? o.layers.map(normalizeCollageLayer).filter((L) => L.src)
+        : [];
+      return {
+        version: 1,
+        bg: normalizeHexColor(o.bg, '#1a1612'),
+        aspectW,
+        aspectH,
+        exportSide,
+        stageW,
+        stageH,
+        layers
+      };
+    }
+    function defaultCollageState() {
+      let aspectW = 1;
+      let aspectH = 1;
+      try {
+        const frame = document.getElementById('previewFrame');
+        if (frame) {
+          const r = frame.getBoundingClientRect();
+          if (r.width > 40 && r.height > 40) {
+            const g = gcdInt(Math.round(r.width), Math.round(r.height));
+            aspectW = Math.max(1, Math.min(20, Math.round(r.width / g)));
+            aspectH = Math.max(1, Math.min(20, Math.round(r.height / g)));
+            /* 过大公约数后仍很大时压到简比 */
+            while (aspectW > 20 || aspectH > 20) {
+              aspectW = Math.max(1, Math.round(aspectW / 2));
+              aspectH = Math.max(1, Math.round(aspectH / 2));
+            }
+          }
+        }
+      } catch (_e) { /* ignore */ }
+      return normalizeCollageState({ bg: '#1a1612', aspectW, aspectH, exportSide: 1440, layers: [] });
+    }
+    function gcdInt(a, b) {
+      let x = Math.abs(a) || 1;
+      let y = Math.abs(b) || 1;
+      while (y) { const t = y; y = x % y; x = t; }
+      return x || 1;
+    }
+    function collageLayerAspect(layer) {
+      const c = layer.crop || normalizeCollageCrop(null);
+      const fw = Math.max(0.04, c.R - c.L);
+      const fh = Math.max(0.04, c.B - c.T);
+      const natW = Number(layer && layer.natW) || 0;
+      const natH = Number(layer && layer.natH) || 0;
+      if (natW > 0 && natH > 0) {
+        return (natW * fw) / (natH * fh);
+      }
+      /* 未量到像素前暂用分数比；onload 写入 natW/natH 后立即校正 */
+      return fw / fh;
+    }
+    function applyCollageImgCropCss(img, layer, boxW, boxH) {
+      const c = layer.crop || normalizeCollageCrop(null);
+      const vw = Math.max(0.04, c.R - c.L);
+      const vh = Math.max(0.04, c.B - c.T);
+      const natW = img.naturalWidth || Number(layer.natW) || 1;
+      const natH = img.naturalHeight || Number(layer.natH) || 1;
+      const cropW = Math.max(1, natW * vw);
+      const cropH = Math.max(1, natH * vh);
+      /* 显示框已按剪裁像素比定高，用宽对齐即可（避免 cover 把非方图撑方） */
+      const scale = boxW / cropW;
+      const dispW = natW * scale;
+      const dispH = natH * scale;
+      img.style.width = dispW + 'px';
+      img.style.height = dispH + 'px';
+      img.style.left = (-c.L * natW * scale) + 'px';
+      img.style.top = (-c.T * natH * scale) + 'px';
+      void boxH;
+    }
+    function syncCollageControls() {
+      if (!collageState) return;
+      const bg = document.getElementById('colBg');
+      const bgVal = document.getElementById('colBgVal');
+      const aw = document.getElementById('colAspectW');
+      const ah = document.getElementById('colAspectH');
+      const awV = document.getElementById('colAspectWVal');
+      const ahV = document.getElementById('colAspectHVal');
+      const ex = document.getElementById('colExport');
+      const exV = document.getElementById('colExportVal');
+      if (bg) bg.value = collageState.bg;
+      if (bgVal) bgVal.textContent = collageState.bg;
+      if (aw) aw.value = String(collageState.aspectW);
+      if (ah) ah.value = String(collageState.aspectH);
+      if (awV) awV.textContent = String(collageState.aspectW);
+      if (ahV) ahV.textContent = String(collageState.aspectH);
+      if (ex) ex.value = String(collageState.exportSide);
+      if (exV) exV.textContent = String(collageState.exportSide);
+    }
+    function collageLayerHPct(layer, sw, sh) {
+      const aspect = Math.max(0.04, collageLayerAspect(layer));
+      const boxW = (sw || 1) * (layer.w / 100);
+      return (boxW / aspect) / Math.max(1, sh) * 100;
+    }
+    function collageStageSizePx(stage, state) {
+      const st = state || collageState;
+      const aw = Math.max(1, (st && st.aspectW) || 1);
+      const ah = Math.max(1, (st && st.aspectH) || 1);
+      let sw;
+      let sh;
+      if (st && st.stageW >= 120 && st.stageH >= 120) {
+        /* Ctrl 拖边框记下的像素尺寸 */
+        sw = Math.max(120, Math.min(1600, Math.round(st.stageW)));
+        sh = Math.max(120, Math.min(1600, Math.round(st.stageH)));
+      } else {
+        /* 回 CSS 宽 → 再写死宽高像素，保证 % 含义与导出一致，且不越渲越缩 */
+        stage.style.width = '';
+        stage.style.height = '';
+        stage.style.aspectRatio = aw + ' / ' + ah;
+        sw = Math.round(stage.getBoundingClientRect().width || stage.clientWidth || 0);
+        if (sw < 40) sw = Math.min(720, Math.max(280, Math.floor(window.innerWidth * 0.55)));
+        sh = Math.max(1, Math.round(sw * ah / aw));
+      }
+      stage.style.aspectRatio = 'auto';
+      stage.style.width = sw + 'px';
+      stage.style.height = sh + 'px';
+      return { sw, sh, aw, ah };
+    }
+    function setCollageSizeFromPx(w, h, keepAspectLock) {
+      if (!collageState) return;
+      let nw = Math.max(120, Math.min(1600, Math.round(w)));
+      let nh = Math.max(120, Math.min(1600, Math.round(h)));
+      if (keepAspectLock && collageState.aspectW > 0 && collageState.aspectH > 0) {
+        /* 预留：当前边框拖动不锁比例 */
+      }
+      collageState.stageW = nw;
+      collageState.stageH = nh;
+      let g = gcdInt(nw, nh);
+      let aw = Math.max(1, Math.round(nw / g));
+      let ah = Math.max(1, Math.round(nh / g));
+      const scale = Math.max(aw / 40, ah / 40, 1);
+      if (scale > 1) {
+        aw = Math.max(1, Math.round(aw / scale));
+        ah = Math.max(1, Math.round(ah / scale));
+      }
+      collageState.aspectW = Math.min(40, aw);
+      collageState.aspectH = Math.min(40, ah);
+      syncCollageControls();
+    }
+    function clearCollageStagePxOverride() {
+      if (!collageState) return;
+      collageState.stageW = 0;
+      collageState.stageH = 0;
+    }
+    function hitCollageCanvasEdge(clientX, clientY, pad) {
+      const stage = document.getElementById('collageStage');
+      if (!stage || !collageState) return '';
+      const r = stage.getBoundingClientRect();
+      const p = pad == null ? 12 : pad;
+      const nearL = clientX >= r.left - p && clientX <= r.left + p;
+      const nearR = clientX >= r.right - p && clientX <= r.right + p;
+      const nearT = clientY >= r.top - p && clientY <= r.top + p;
+      const nearB = clientY >= r.bottom - p && clientY <= r.bottom + p;
+      const inX = clientX >= r.left - p && clientX <= r.right + p;
+      const inY = clientY >= r.top - p && clientY <= r.bottom + p;
+      if (!inX || !inY) return '';
+      if (nearT && nearL) return 'nw';
+      if (nearT && nearR) return 'ne';
+      if (nearB && nearL) return 'sw';
+      if (nearB && nearR) return 'se';
+      if (nearT) return 'n';
+      if (nearB) return 's';
+      if (nearL) return 'w';
+      if (nearR) return 'e';
+      return '';
+    }
+    function collageLayerRadiusPx(layer, boxW, boxH) {
+      const pct = Math.max(0, Math.min(50, Number(layer && layer.radius) || 0));
+      return Math.min(boxW, boxH) * (pct / 100);
+    }
+    function layoutCollageLayerEl(el, layer, sw, sh) {
+      if (!el || !layer) return;
+      const boxW = (sw || 1) * (layer.w / 100);
+      const boxH = boxW / Math.max(0.04, collageLayerAspect(layer));
+      /* 一律像素定位，与 exportCollageDataUrl 同一套 x/y/w 百分比含义 */
+      el.style.left = ((layer.x / 100) * sw) + 'px';
+      el.style.top = ((layer.y / 100) * sh) + 'px';
+      el.style.width = boxW + 'px';
+      el.style.height = boxH + 'px';
+      el.style.borderRadius = collageLayerRadiusPx(layer, boxW, boxH) + 'px';
+      const img = el.querySelector('img');
+      if (img && img.naturalWidth) applyCollageImgCropCss(img, layer, boxW, boxH);
+    }
+    function refreshCollageLayerEl(id) {
+      const stage = document.getElementById('collageStage');
+      if (!stage || !collageState) return;
+      const layer = collageState.layers.find((L) => L.id === id);
+      const el = stage.querySelector('.collage-layer[data-col-id="' + id + '"]');
+      if (!layer || !el) return;
+      const { sw, sh } = collageStageSizePx(stage, collageState);
+      layoutCollageLayerEl(el, layer, sw, sh);
+    }
+    function appendCollageLayerChrome(el) {
+      [['n', 'edge'], ['s', 'edge'], ['w', 'edge'], ['e', 'edge']].forEach(([side, kind]) => {
+        const d = document.createElement('div');
+        d.className = 'collage-edge collage-edge-' + side;
+        d.setAttribute('data-col-edge', side);
+        el.appendChild(d);
+      });
+      [['nw', 'handle'], ['ne', 'handle'], ['sw', 'handle'], ['se', 'handle']].forEach(([corner]) => {
+        const d = document.createElement('div');
+        d.className = 'collage-handle collage-handle-' + corner;
+        d.setAttribute('data-col-handle', corner);
+        el.appendChild(d);
+      });
+    }
+    function renderCollageStage() {
+      const stage = document.getElementById('collageStage');
+      if (!stage || !collageState) return;
+      stage.style.background = collageState.bg;
+      const { sw, sh } = collageStageSizePx(stage, collageState);
+      const keepSel = collageSelId;
+      stage.innerHTML = '';
+      collageState.layers.forEach((layer) => {
+        if (!layer.src) return;
+        const el = document.createElement('div');
+        el.className = 'collage-layer' + (layer.id === keepSel ? ' is-sel' : '');
+        el.setAttribute('data-col-id', layer.id);
+        const img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.onload = () => {
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            layer.natW = img.naturalWidth;
+            layer.natH = img.naturalHeight;
+          }
+          const sz = collageStageSizePx(stage, collageState);
+          layoutCollageLayerEl(el, layer, sz.sw, sz.sh);
+        };
+        img.src = layer.src;
+        el.appendChild(img);
+        appendCollageLayerChrome(el);
+        layoutCollageLayerEl(el, layer, sw, sh);
+        stage.appendChild(el);
+        if (img.complete && img.naturalWidth) img.onload();
+      });
+      collageSelId = keepSel;
+      mountCollageGuides(stage);
+    }
+    function mountCollageGuides(stage) {
+      if (!stage) return;
+      let g = stage.querySelector('#collageGuides');
+      if (!g) {
+        g = document.createElement('div');
+        g.id = 'collageGuides';
+        g.className = 'collage-guides';
+        g.setAttribute('aria-hidden', 'true');
+        g.innerHTML = '<div class="collage-guide-h"></div><div class="collage-guide-v"></div>';
+        stage.appendChild(g);
+      }
+      g.classList.toggle('is-on', !!collageGuidesOn);
+    }
+    function hideCollageGuides() {
+      collageGuidesOn = false;
+      if (collageGuidesTimer) {
+        clearTimeout(collageGuidesTimer);
+        collageGuidesTimer = 0;
+      }
+      const g = document.getElementById('collageGuides');
+      if (g) g.classList.remove('is-on');
+    }
+    /** 视图激活：显示微弱十字线；静止 3 秒后消失；有操作则重新计时 */
+    function pulseCollageGuides() {
+      const mask = document.getElementById('collageMask');
+      if (!mask || !mask.classList.contains('open') || !collageState) return;
+      collageGuidesOn = true;
+      let g = document.getElementById('collageGuides');
+      if (!g) {
+        const stage = document.getElementById('collageStage');
+        if (stage) mountCollageGuides(stage);
+        g = document.getElementById('collageGuides');
+      }
+      if (g) g.classList.add('is-on');
+      if (collageGuidesTimer) clearTimeout(collageGuidesTimer);
+      collageGuidesTimer = setTimeout(() => {
+        collageGuidesTimer = 0;
+        collageGuidesOn = false;
+        const el = document.getElementById('collageGuides');
+        if (el) el.classList.remove('is-on');
+      }, 3000);
+    }
+    function syncCollageRadiusControl() {
+      const rng = document.getElementById('colRadius');
+      const val = document.getElementById('colRadiusVal');
+      const layer = selectedCollageLayer();
+      const r = layer ? Math.max(0, Math.min(50, Number(layer.radius) || 0)) : 0;
+      if (rng) {
+        rng.value = String(r);
+        rng.disabled = !layer;
+      }
+      if (val) val.textContent = r + '%';
+    }
+    function selectCollageLayer(id) {
+      collageSelId = id || '';
+      const stage = document.getElementById('collageStage');
+      if (stage) {
+        stage.querySelectorAll('.collage-layer').forEach((el) => {
+          el.classList.toggle('is-sel', el.getAttribute('data-col-id') === collageSelId);
+        });
+      }
+      syncCollageRadiusControl();
+      if (collageSelId) pulseCollageGuides();
+      else hideCollageGuides();
+    }
+    /** 点视图外空白：熄灭选中框、辅助线等激活态（不关拼图窗） */
+    function clearCollageViewActive() {
+      collageDrag = null;
+      selectCollageLayer('');
+      hideCollageGuides();
+    }
+    function nudgeSelectedCollagePos(dxPct, dyPct) {
+      const layer = selectedCollageLayer();
+      if (!layer || !collageState) return false;
+      const stage = document.getElementById('collageStage');
+      if (!stage) return false;
+      const { sw, sh } = collageStageSizePx(stage, collageState);
+      const ow = Math.max(6, layer.w);
+      const oh = Math.max(4, collageLayerHPct(layer, sw, sh));
+      const minX = -Math.max(120, ow + 40);
+      const maxX = 100;
+      const minY = -Math.max(120, oh + 40);
+      const maxY = 100;
+      layer.x = clampPct(layer.x + dxPct, minX, maxX);
+      layer.y = clampPct(layer.y + dyPct, minY, maxY);
+      refreshCollageLayerEl(layer.id);
+      pulseCollageGuides();
+      return true;
+    }
+    function selectedCollageLayer() {
+      if (!collageState || !collageSelId) return null;
+      return collageState.layers.find((L) => L.id === collageSelId) || null;
+    }
+    function deleteSelectedCollageLayer() {
+      if (!collageState || !collageSelId) return false;
+      collageState.layers = collageState.layers.filter((L) => L.id !== collageSelId);
+      collageSelId = collageState.layers.length ? collageState.layers[collageState.layers.length - 1].id : '';
+      renderCollageStage();
+      return true;
+    }
+    /* 数组末尾更靠上：上浮 = 与后一项对调；下沉 = 与前一项对调 */
+    function nudgeCollageLayer(dir) {
+      if (!collageState || !collageSelId) return;
+      const i = collageState.layers.findIndex((L) => L.id === collageSelId);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= collageState.layers.length) return;
+      const tmp = collageState.layers[i];
+      collageState.layers[i] = collageState.layers[j];
+      collageState.layers[j] = tmp;
+      renderCollageStage();
+    }
+    function openCollageEditor() {
+      if (!draft) {
+        setSaveHint('请先打开「编辑贴图」再编辑拼图');
+        return;
+      }
+      collageState = draft.collage
+        ? normalizeCollageState(clone(draft.collage))
+        : defaultCollageState();
+      collageSelId = collageState.layers[0] ? collageState.layers[0].id : '';
+      collageDrag = null;
+      collageCanvasDrag = null;
+      syncCollageControls();
+      const mask = document.getElementById('collageMask');
+      if (mask) {
+        mask.classList.add('open');
+        mask.setAttribute('aria-hidden', 'false');
+      }
+      requestAnimationFrame(() => {
+        renderCollageStage();
+        requestAnimationFrame(() => {
+          renderCollageStage();
+          syncCollageRadiusControl();
+          pulseCollageGuides();
+          const stage = document.getElementById('collageStage');
+          if (stage) {
+            stage.setAttribute('tabindex', '0');
+            try { stage.focus({ preventScroll: true }); } catch (_e) { try { stage.focus(); } catch (_e2) {} }
+          }
+        });
+      });
+    }
+    function closeCollageEditor() {
+      const mask = document.getElementById('collageMask');
+      if (mask) {
+        mask.classList.remove('open');
+        mask.setAttribute('aria-hidden', 'true');
+      }
+      collageDrag = null;
+      collageCanvasDrag = null;
+      hideCollageGuides();
+      const stageEl = document.getElementById('collageStage');
+      if (stageEl) stageEl.classList.remove('is-canvas-resize');
+      const wrapEl = document.querySelector('.collage-stage-wrap');
+      if (wrapEl) {
+        wrapEl.classList.remove('is-ctrl-held');
+        wrapEl.classList.remove('is-ctrl-resize');
+        wrapEl.removeAttribute('data-canvas-edge');
+      }
+      /* 不写 draft.src；未保存的拼图编辑丢弃内存态，父槽显示不变 */
+      collageState = null;
+    }
+    function loadImgPromise(src) {
+      return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('img-fail'));
+        im.src = src;
+      });
+    }
+    async function exportCollageDataUrl(state) {
+      const st = normalizeCollageState(state);
+      const ratio = st.aspectW / st.aspectH;
+      let W;
+      let H;
+      if (ratio >= 1) {
+        W = st.exportSide;
+        H = Math.max(1, Math.round(st.exportSide / ratio));
+      } else {
+        H = st.exportSide;
+        W = Math.max(1, Math.round(st.exportSide * ratio));
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('no-2d');
+      ctx.fillStyle = st.bg;
+      ctx.fillRect(0, 0, W, H);
+      function pathRoundRect(x, y, w, h, rad) {
+        const r = Math.max(0, Math.min(rad, Math.min(w, h) / 2));
+        ctx.beginPath();
+        if (r <= 0.5) {
+          ctx.rect(x, y, w, h);
+          return;
+        }
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      for (let i = 0; i < st.layers.length; i++) {
+        const layer = st.layers[i];
+        if (!layer.src) continue;
+        let im;
+        try { im = await loadImgPromise(layer.src); } catch (_e) { continue; }
+        const nw = im.naturalWidth || im.width || 0;
+        const nh = im.naturalHeight || im.height || 0;
+        if (!nw || !nh) continue;
+        const c = layer.crop;
+        const sx = c.L * nw;
+        const sy = c.T * nh;
+        const sw = Math.max(1, (c.R - c.L) * nw);
+        const sh = Math.max(1, (c.B - c.T) * nh);
+        const dw = (layer.w / 100) * W;
+        const dh = dw * (sh / sw);
+        const dx = (layer.x / 100) * W;
+        const dy = (layer.y / 100) * H;
+        const rad = collageLayerRadiusPx(layer, dw, dh);
+        ctx.save();
+        pathRoundRect(dx, dy, dw, dh, rad);
+        ctx.clip();
+        ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+        ctx.restore();
+      }
+      return canvas.toDataURL('image/jpeg', 0.92);
+    }
+    async function saveCollageToDraft() {
+      if (!draft || !collageState) return;
+      setSaveHint('正在写入拼图…');
+      try {
+        const dataUrl = await exportCollageDataUrl(collageState);
+        draft.collage = normalizeCollageState(collageState);
+        draft.src = dataUrl;
+        /* 拼图已是整幅构图：取景归中，避免旧 zoom/pan 裁切拼图 */
+        draft.zoom = 1;
+        draft.x = 50;
+        draft.y = 50;
+        paintPreview();
+        closeCollageEditor();
+        setSaveHint('拼图已写入本槽预览（再点「完成」写入草稿）');
+      } catch (e) {
+        setSaveHint('拼图写入失败，请重试');
+      }
+    }
+    function collageExportFileName() {
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      let tag = '拼图';
+      try {
+        if (editing) {
+          const bits = [editing.pid, editing.kind, editing.region, editing.key || editing.label]
+            .filter((x) => x != null && String(x).trim() !== '')
+            .map((x) => String(x).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 24));
+          if (bits.length) tag = bits.join('_');
+        }
+      } catch (_e) { /* ignore */ }
+      return '淘宝拼图_' + tag + '_' + stamp + '.jpg';
+    }
+    async function downloadCollageJpg() {
+      if (!collageState) {
+        setSaveHint('请先打开拼图编辑');
+        return;
+      }
+      if (!collageState.layers || !collageState.layers.length) {
+        setSaveHint('画布还没有图层，插入图片后再导出');
+        return;
+      }
+      setSaveHint('正在导出 JPG…');
+      try {
+        const dataUrl = await exportCollageDataUrl(collageState);
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = collageExportFileName();
+        a.click();
+        setSaveHint('已导出 JPG（当前画布；未改本槽，需要写入请再点「保存拼图」）');
+        pulseCollageGuides();
+      } catch (e) {
+        setSaveHint('导出 JPG 失败，请重试');
+      }
+    }
+    async function addFilesToCollage(fileList) {
+      if (!collageState || !fileList || !fileList.length) return;
+      const files = Array.from(fileList).filter((f) => f && (/^image\//i.test(f.type || '') || IMG_NAME_RE.test(f.name || '')));
+      if (!files.length) {
+        setSaveHint('未选到可用图片');
+        return;
+      }
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let dataUrl = '';
+        try {
+          dataUrl = await fileToDataUrl(file);
+        } catch (_e1) {
+          try { dataUrl = await canvasDataUrlFromFile(file); } catch (_e2) { dataUrl = ''; }
+        }
+        if (!dataUrl) continue;
+        let natW = 0;
+        let natH = 0;
+        try {
+          const im = await loadImgPromise(dataUrl);
+          natW = im.naturalWidth || im.width || 0;
+          natH = im.naturalHeight || im.height || 0;
+        } catch (_eDim) { /* onload 再补 */ }
+        const n = collageState.layers.length;
+        const layer = normalizeCollageLayer({
+          id: uid(),
+          src: dataUrl,
+          natW,
+          natH,
+          x: 8 + (n % 4) * 6,
+          y: 8 + (n % 4) * 6,
+          w: 40,
+          crop: { L: 0, T: 0, R: 1, B: 1 }
+        });
+        collageState.layers.push(layer);
+        collageSelId = layer.id;
+      }
+      renderCollageStage();
+      setSaveHint('已插入 ' + files.length + ' 张到拼图（未保存前不影响父槽）');
+    }
+    function pickCollageImages() {
+      const el = document.getElementById('collageFilePick');
+      if (!el) return;
+      el.value = '';
+      el.click();
+    }
+
     let pickBusy = false;
     document.getElementById('btnPick').addEventListener('click', () => {
       if (pickBusy) return;
@@ -7383,6 +8284,373 @@
         pickBusy = false;
       });
     });
+    const btnCollageEl = document.getElementById('btnCollage');
+    if (btnCollageEl) {
+      btnCollageEl.addEventListener('click', () => openCollageEditor());
+    }
+    document.getElementById('btnCollageAdd').addEventListener('click', () => pickCollageImages());
+    document.getElementById('btnCollageExportJpg').addEventListener('click', () => {
+      Promise.resolve(downloadCollageJpg()).catch(() => {});
+    });
+    document.getElementById('btnCollageSave').addEventListener('click', () => {
+      Promise.resolve(saveCollageToDraft()).catch(() => {});
+    });
+    document.getElementById('btnCollageClose').addEventListener('click', () => closeCollageEditor());
+    document.getElementById('collageMask').addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'collageMask') closeCollageEditor();
+    });
+    document.getElementById('collageFilePick').addEventListener('change', (e) => {
+      /* 须先拷成数组：清空 value 会同步掏空活 FileList */
+      const list = Array.from((e.target.files && e.target.files.length) ? e.target.files : []);
+      e.target.value = '';
+      Promise.resolve(addFilesToCollage(list)).catch(() => {});
+    });
+    document.getElementById('colBg').addEventListener('input', () => {
+      if (!collageState) return;
+      collageState.bg = normalizeHexColor(document.getElementById('colBg').value, '#1a1612');
+      const v = document.getElementById('colBgVal');
+      if (v) v.textContent = collageState.bg;
+      const stage = document.getElementById('collageStage');
+      if (stage) stage.style.background = collageState.bg;
+    });
+    function onCollageAspectInput() {
+      if (!collageState) return;
+      collageState.aspectW = Math.max(1, Math.min(40, Math.round(Number(document.getElementById('colAspectW').value) || 1)));
+      collageState.aspectH = Math.max(1, Math.min(40, Math.round(Number(document.getElementById('colAspectH').value) || 1)));
+      clearCollageStagePxOverride();
+      syncCollageControls();
+      renderCollageStage();
+    }
+    document.getElementById('colAspectW').addEventListener('input', onCollageAspectInput);
+    document.getElementById('colAspectH').addEventListener('input', onCollageAspectInput);
+    document.getElementById('colExport').addEventListener('input', () => {
+      if (!collageState) return;
+      collageState.exportSide = Math.max(720, Math.min(2400, Math.round(Number(document.getElementById('colExport').value) || 1440)));
+      const v = document.getElementById('colExportVal');
+      if (v) v.textContent = String(collageState.exportSide);
+    });
+    document.querySelectorAll('[data-col-ratio]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!collageState) return;
+        const raw = String(btn.getAttribute('data-col-ratio') || '1:1').split(':');
+        collageState.aspectW = Math.max(1, Math.min(40, parseInt(raw[0], 10) || 1));
+        collageState.aspectH = Math.max(1, Math.min(40, parseInt(raw[1], 10) || 1));
+        clearCollageStagePxOverride();
+        syncCollageControls();
+        renderCollageStage();
+      });
+    });
+    document.getElementById('btnColUp').addEventListener('click', () => nudgeCollageLayer(1));
+    document.getElementById('btnColDown').addEventListener('click', () => nudgeCollageLayer(-1));
+    document.getElementById('colRadius').addEventListener('input', () => {
+      const layer = selectedCollageLayer();
+      const rng = document.getElementById('colRadius');
+      const val = document.getElementById('colRadiusVal');
+      if (!layer || !rng) return;
+      layer.radius = Math.max(0, Math.min(50, Math.round(Number(rng.value) || 0)));
+      if (val) val.textContent = layer.radius + '%';
+      refreshCollageLayerEl(layer.id);
+      pulseCollageGuides();
+    });
+
+    /* 点画布周围空白 / 顶栏空白：熄灭选中与辅助线 */
+    (function wireCollageBlankClear() {
+      const wrap = document.querySelector('.collage-stage-wrap');
+      if (wrap) {
+        wrap.addEventListener('pointerdown', (e) => {
+          if (!collageState) return;
+          /* Ctrl 拖边框 / 热区 改画布尺寸时不要当成空白熄灭 */
+          if (e.target.closest('[data-canvas-handle]')) return;
+          if ((e.ctrlKey || e.metaKey) && hitCollageCanvasEdge(e.clientX, e.clientY, 16)) return;
+          /* 点到画布或图层上不处理；只点 wrap 自身留白 */
+          if (e.target.closest('#collageStage') || e.target.closest('.collage-layer') || e.target.closest('#collageStageShell')) return;
+          clearCollageViewActive();
+        });
+      }
+      const head = document.querySelector('#collageMask .collage-h');
+      if (head) {
+        head.addEventListener('pointerdown', (e) => {
+          if (!collageState) return;
+          if (e.target.closest('button') || e.target.closest('a') || e.target.closest('input')) return;
+          clearCollageViewActive();
+        });
+      }
+      const side = document.querySelector('#collageMask .collage-side');
+      if (side) {
+        side.addEventListener('pointerdown', (e) => {
+          if (!collageState) return;
+          /* 点控件保留操作；点侧栏空白/说明文字则熄灭视图激活态 */
+          if (e.target.closest('button, input, select, textarea, label, a, [data-col-ratio]')) return;
+          clearCollageViewActive();
+        });
+      }
+    })();
+
+    /* Ctrl+拖画布边框：改长宽；普通拖：图层操作 */
+    (function wireCollageStagePointer() {
+      const stage = document.getElementById('collageStage');
+      const wrap = document.querySelector('.collage-stage-wrap');
+      const handles = document.getElementById('collageCanvasHandles');
+      if (!stage) return;
+
+      function setCtrlHeld(on) {
+        if (!wrap) return;
+        wrap.classList.toggle('is-ctrl-held', !!on);
+      }
+      function beginCanvasResize(e, edgeName) {
+        if (!edgeName || !collageState) return false;
+        e.preventDefault();
+        e.stopPropagation();
+        clearCollageViewActive();
+        const { sw, sh } = collageStageSizePx(stage, collageState);
+        collageCanvasDrag = {
+          edge: edgeName,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          origW: sw,
+          origH: sh
+        };
+        stage.classList.add('is-canvas-resize');
+        setCtrlHeld(true);
+        pulseCollageGuides();
+        try {
+          const capEl = e.target && e.target.setPointerCapture ? e.target : stage;
+          capEl.setPointerCapture(e.pointerId);
+        } catch (_e) {}
+        return true;
+      }
+      function applyCanvasResizeMove(e) {
+        if (!collageCanvasDrag || !collageState) return;
+        const dx = e.clientX - collageCanvasDrag.startX;
+        const dy = e.clientY - collageCanvasDrag.startY;
+        let w = collageCanvasDrag.origW;
+        let h = collageCanvasDrag.origH;
+        const edge = collageCanvasDrag.edge;
+        if (edge.indexOf('e') >= 0) w = collageCanvasDrag.origW + dx;
+        if (edge.indexOf('w') >= 0) w = collageCanvasDrag.origW - dx;
+        if (edge.indexOf('s') >= 0) h = collageCanvasDrag.origH + dy;
+        if (edge.indexOf('n') >= 0) h = collageCanvasDrag.origH - dy;
+        setCollageSizeFromPx(w, h);
+        /* 拖动中勿整刷 DOM；只改尺寸并重排图层 */
+        const { sw, sh } = collageStageSizePx(stage, collageState);
+        collageState.layers.forEach((layer) => {
+          if (!layer.src) return;
+          const el = stage.querySelector('.collage-layer[data-col-id="' + layer.id + '"]');
+          if (el) layoutCollageLayerEl(el, layer, sw, sh);
+        });
+        pulseCollageGuides();
+      }
+      function endCanvasResize() {
+        if (!collageCanvasDrag) return;
+        collageCanvasDrag = null;
+        stage.classList.remove('is-canvas-resize');
+        renderCollageStage();
+        pulseCollageGuides();
+      }
+
+      if (handles) {
+        handles.addEventListener('pointerdown', (e) => {
+          if (!collageState) return;
+          if (!(e.ctrlKey || e.metaKey)) return;
+          const h = e.target.closest('[data-canvas-handle]');
+          if (!h) return;
+          beginCanvasResize(e, h.getAttribute('data-canvas-handle') || 'se');
+        });
+      }
+
+      const onDown = (e) => {
+        if (!collageState) return;
+        if (e.ctrlKey || e.metaKey) {
+          const edge = hitCollageCanvasEdge(e.clientX, e.clientY, 16);
+          if (edge && beginCanvasResize(e, edge)) return;
+        }
+        if (e.target.closest && e.target.closest('[data-canvas-handle]')) return;
+        if (e.target.closest && !e.target.closest('#collageStage') && !e.target.closest('.collage-layer')) {
+          return; /* wrap 留白交给 clear 逻辑 */
+        }
+        if (!stage.contains(e.target) && e.target !== stage) return;
+        const handle = e.target.closest('[data-col-handle]');
+        const edge = e.target.closest('[data-col-edge]');
+        const layerEl = e.target.closest('.collage-layer');
+        if (!layerEl) {
+          clearCollageViewActive();
+          return;
+        }
+        const id = layerEl.getAttribute('data-col-id');
+        selectCollageLayer(id);
+        const layer = selectedCollageLayer();
+        if (!layer) return;
+        e.preventDefault();
+        const { sw, sh } = collageStageSizePx(stage, collageState);
+        const hPct = collageLayerHPct(layer, sw, sh);
+        let mode = 'move';
+        let corner = '';
+        let edgeSide = '';
+        if (handle) {
+          mode = 'scale';
+          corner = handle.getAttribute('data-col-handle') || 'se';
+        } else if (edge) {
+          mode = 'crop';
+          edgeSide = edge.getAttribute('data-col-edge') || 'e';
+        }
+        collageDrag = {
+          mode,
+          corner,
+          edge: edgeSide,
+          id,
+          startX: e.clientX,
+          startY: e.clientY,
+          origX: layer.x,
+          origY: layer.y,
+          origW: layer.w,
+          origH: hPct,
+          crop: Object.assign({}, layer.crop),
+          sw,
+          sh
+        };
+        pulseCollageGuides();
+        try { stage.focus({ preventScroll: true }); } catch (_eF) {}
+        try { stage.setPointerCapture(e.pointerId); } catch (_e) {}
+      };
+
+      stage.addEventListener('pointerdown', onDown);
+      document.addEventListener('keydown', (e) => {
+        if (!collageState) return;
+        if (e.key === 'Control' || e.key === 'Meta') setCtrlHeld(true);
+      });
+      document.addEventListener('keyup', (e) => {
+        if (e.key === 'Control' || e.key === 'Meta') {
+          if (!collageCanvasDrag) setCtrlHeld(false);
+        }
+      });
+      window.addEventListener('blur', () => {
+        if (!collageCanvasDrag) setCtrlHeld(false);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (collageCanvasDrag) {
+          applyCanvasResizeMove(e);
+          return;
+        }
+        if (!collageDrag || !collageState) return;
+        pulseCollageGuides();
+        const layer = collageState.layers.find((L) => L.id === collageDrag.id);
+        if (!layer) return;
+        const dx = e.clientX - collageDrag.startX;
+        const dy = e.clientY - collageDrag.startY;
+        const dxPct = (dx / collageDrag.sw) * 100;
+        const dyPct = (dy / collageDrag.sh) * 100;
+        const c0 = collageDrag.crop;
+        const spanW = Math.max(0.04, c0.R - c0.L);
+        const spanH = Math.max(0.04, c0.B - c0.T);
+        const ow = Math.max(6, collageDrag.origW);
+        const oh = Math.max(4, collageDrag.origH);
+
+        if (collageDrag.mode === 'move') {
+          /* 可移出画布：至少允许移到「只剩一条边还在画内」，竖图才能贴顶后再上移 */
+          const minX = -Math.max(120, ow + 40);
+          const maxX = 100;
+          const minY = -Math.max(120, oh + 40);
+          const maxY = 100;
+          layer.x = clampPct(collageDrag.origX + dxPct, minX, maxX);
+          layer.y = clampPct(collageDrag.origY + dyPct, minY, maxY);
+        } else if (collageDrag.mode === 'scale') {
+          const corner = collageDrag.corner || 'se';
+          let newW = ow;
+          if (corner === 'se' || corner === 'ne') newW = ow + dxPct;
+          else newW = ow - dxPct;
+          newW = clampPct(newW, 6, 120);
+          const right = collageDrag.origX + ow;
+          const bottom = collageDrag.origY + oh;
+          layer.w = newW;
+          if (corner === 'sw' || corner === 'nw') layer.x = clampPct(right - newW, -200, 120);
+          else layer.x = collageDrag.origX;
+          /* 高度随剪裁比例变；对角固定底边时重算 y */
+          const newH = collageLayerHPct(layer, collageDrag.sw, collageDrag.sh);
+          if (corner === 'ne' || corner === 'nw') layer.y = clampPct(bottom - newH, -200, 120);
+          else layer.y = collageDrag.origY;
+        } else if (collageDrag.mode === 'crop') {
+          const side = collageDrag.edge;
+          let L = c0.L;
+          let T = c0.T;
+          let R = c0.R;
+          let B = c0.B;
+          let x = collageDrag.origX;
+          let y = collageDrag.origY;
+          let w = ow;
+          if (side === 'w') {
+            const cut = Math.max(-spanW + 0.04, Math.min(spanW - 0.04, (dxPct / ow) * spanW));
+            L = c0.L + cut;
+            const ratio = Math.max(0.04, (R - L)) / spanW;
+            w = clampPct(ow * ratio, 6, 120);
+            x = collageDrag.origX + ow - w;
+          } else if (side === 'e') {
+            const cut = Math.max(-spanW + 0.04, Math.min(spanW - 0.04, (dxPct / ow) * spanW));
+            R = c0.R + cut;
+            const ratio = Math.max(0.04, (R - L)) / spanW;
+            w = clampPct(ow * ratio, 6, 120);
+            x = collageDrag.origX;
+          } else if (side === 'n') {
+            const cut = Math.max(-spanH + 0.04, Math.min(spanH - 0.04, (dyPct / oh) * spanH));
+            T = c0.T + cut;
+            const ratio = Math.max(0.04, (B - T)) / spanH;
+            /* 竖向比例变 → 显示高变；底边钉住 */
+            w = ow;
+            x = collageDrag.origX;
+            layer.crop = normalizeCollageCrop({ L, T, R, B });
+            layer.w = w;
+            layer.x = x;
+            const newH = collageLayerHPct(layer, collageDrag.sw, collageDrag.sh);
+            layer.y = clampPct(collageDrag.origY + oh - newH, -200, 120);
+            refreshCollageLayerEl(layer.id);
+            return;
+          } else if (side === 's') {
+            const cut = Math.max(-spanH + 0.04, Math.min(spanH - 0.04, (dyPct / oh) * spanH));
+            B = c0.B + cut;
+            w = ow;
+            x = collageDrag.origX;
+            y = collageDrag.origY;
+            layer.crop = normalizeCollageCrop({ L, T, R, B });
+            layer.w = w;
+            layer.x = x;
+            layer.y = y;
+            refreshCollageLayerEl(layer.id);
+            return;
+          }
+          layer.crop = normalizeCollageCrop({ L, T, R, B });
+          layer.w = w;
+          layer.x = clampPct(x, -200, 120);
+          layer.y = y;
+        }
+        refreshCollageLayerEl(layer.id);
+      });
+      const endDrag = (e) => {
+        if (collageCanvasDrag) {
+          endCanvasResize();
+          if (!(e && (e.ctrlKey || e.metaKey))) setCtrlHeld(false);
+          return;
+        }
+        if (!collageDrag) return;
+        collageDrag = null;
+        renderCollageStage();
+        pulseCollageGuides();
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+      document.addEventListener('pointermove', (e) => {
+        if (collageCanvasDrag) applyCanvasResizeMove(e);
+      });
+      document.addEventListener('pointerup', endDrag);
+      document.addEventListener('pointercancel', endDrag);
+      if (handles) {
+        handles.addEventListener('pointermove', (e) => {
+          if (collageCanvasDrag) applyCanvasResizeMove(e);
+        });
+        handles.addEventListener('pointerup', endDrag);
+        handles.addEventListener('pointercancel', endDrag);
+      }
+    })();
     document.getElementById('btnPickFromFolder').addEventListener('click', () => {
       if (pickBusy) return;
       pickBusy = true;
@@ -7413,7 +8681,43 @@
       if (e.target.id === 'modalMask') closeEditor(false);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && document.getElementById('modalMask').classList.contains('open')) closeEditor(false);
+      const colMask = document.getElementById('collageMask');
+      const collageOpen = colMask && colMask.classList.contains('open');
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const typing = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+      if (collageOpen && !typing && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        if (!selectedCollageLayer()) {
+          setSaveHint('请先点选一层再用方向键微调');
+          return;
+        }
+        const step = e.shiftKey ? 2 : 0.5;
+        let dx = 0;
+        let dy = 0;
+        if (e.key === 'ArrowLeft') dx = -step;
+        if (e.key === 'ArrowRight') dx = step;
+        if (e.key === 'ArrowUp') dy = -step;
+        if (e.key === 'ArrowDown') dy = step;
+        if (nudgeSelectedCollagePos(dx, dy)) {
+          e.preventDefault();
+          setSaveHint('方向键微调中（Shift 加大步长）');
+        }
+        return;
+      }
+      if (collageOpen && (e.key === 'Delete' || e.key === 'Backspace')) {
+        if (typing) return;
+        if (deleteSelectedCollageLayer()) {
+          e.preventDefault();
+          pulseCollageGuides();
+          setSaveHint('已删除选中图层（未保存拼图前不影响父槽）');
+        }
+        return;
+      }
+      if (e.key !== 'Escape') return;
+      if (collageOpen) {
+        closeCollageEditor();
+        return;
+      }
+      if (document.getElementById('modalMask').classList.contains('open')) closeEditor(false);
     });
     document.getElementById('btnResetParams').addEventListener('click', () => {
       if (!draft) return;
@@ -7429,6 +8733,7 @@
     document.getElementById('btnClearSrc').addEventListener('click', () => {
       if (!draft) return;
       draft.src = '';
+      delete draft.collage;
       paintPreview();
     });
     document.addEventListener('visibilitychange', () => {
