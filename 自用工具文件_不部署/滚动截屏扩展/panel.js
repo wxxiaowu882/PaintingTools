@@ -1,0 +1,1182 @@
+/**
+ * 自用滚动长截图 · 独立面板（必须配合 F12 设备预览）
+ * 1.3.6：先截屏再面板内保存；优先经本机写入服务落盘（去 MotW，资源管理器可预览）
+ */
+
+const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
+const IDB_NAME = "scrollshot_fs_v2";
+const IDB_STORE = "handles";
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status");
+const progressEl = $("progress");
+const viewportEl = $("viewport");
+const startBtn = $("start");
+const changeDirBtn = $("changeDir");
+const cancelBtn = $("cancel");
+const refreshBtn = $("refresh");
+const waitSecEl = $("waitSec");
+const firstWaitSecEl = $("firstWaitSec");
+const lastSaveHintEl = $("lastSaveHint");
+const helperLineEl = $("helperLine");
+const saveBarEl = $("saveBar");
+const saveNameEl = $("saveName");
+const saveBtn = $("saveBtn");
+
+const STORAGE_KEYS = {
+  waitSec: "scrollshot_waitSec",
+  firstWaitSec: "scrollshot_firstWaitSec",
+  lastSaveName: "scrollshot_lastSaveName",
+  lastDirName: "scrollshot_lastDirName",
+  absDir: "scrollshot_absDir",
+};
+const JPG_QUALITY = 0.92;
+const WRITE_HELPER = "http://127.0.0.1:19528";
+
+let cancelled = false;
+let activeTabId = null;
+/** @type {FileSystemDirectoryHandle | null} */
+let saveDirHandle = null;
+/** @type {Blob | null} */
+let pendingBlob = null;
+/** @type {FileSystemDirectoryHandle | null} */
+let pendingDir = null;
+
+function setStatus(text, isErr = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle("err", !!isErr);
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function clampNum(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function updateLastSaveHint(fileName, dirName) {
+  if (!lastSaveHintEl) return;
+  if (dirName) {
+    lastSaveHintEl.hidden = false;
+    lastSaveHintEl.textContent = fileName ? `${dirName} · ${fileName}` : dirName;
+    if (changeDirBtn) changeDirBtn.hidden = false;
+  } else {
+    lastSaveHintEl.hidden = true;
+    lastSaveHintEl.textContent = "";
+    if (changeDirBtn) changeDirBtn.hidden = true;
+  }
+}
+
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IDB open failed"));
+  });
+}
+
+async function idbGet(key) {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readonly");
+    const req = tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, value) {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbDel(key) {
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function ensureDirPermission(handle) {
+  if (!handle) return null;
+  try {
+    let p = await handle.queryPermission({ mode: "readwrite" });
+    if (p !== "granted") p = await handle.requestPermission({ mode: "readwrite" });
+    return p === "granted" ? handle : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function rememberDir(handle) {
+  saveDirHandle = handle;
+  try {
+    await idbSet("saveDir", handle);
+  } catch (err) {
+    console.warn("[滚动截屏] IDB 存目录句柄失败", err);
+  }
+  const dirName = handle?.name || "已选目录";
+  await chrome.storage.local.set({ [STORAGE_KEYS.lastDirName]: dirName });
+  const data = await chrome.storage.local.get(STORAGE_KEYS.lastSaveName);
+  updateLastSaveHint(data[STORAGE_KEYS.lastSaveName] || "", dirName);
+}
+
+async function loadSaveDir() {
+  try {
+    const stored = await chrome.storage.local.get([
+      STORAGE_KEYS.lastDirName,
+      STORAGE_KEYS.lastSaveName,
+    ]);
+    const handle = await idbGet("saveDir");
+    saveDirHandle = handle || null;
+    updateLastSaveHint(stored[STORAGE_KEYS.lastSaveName] || "", stored[STORAGE_KEYS.lastDirName] || handle?.name || "");
+  } catch (_) {
+    saveDirHandle = null;
+    updateLastSaveHint("", "");
+  }
+}
+
+async function loadSettings() {
+  const data = await chrome.storage.local.get([
+    STORAGE_KEYS.waitSec,
+    STORAGE_KEYS.firstWaitSec,
+    STORAGE_KEYS.lastSaveName,
+    STORAGE_KEYS.lastDirName,
+  ]);
+  waitSecEl.value = String(clampNum(data[STORAGE_KEYS.waitSec], 0, 10, 3));
+  firstWaitSecEl.value = String(clampNum(data[STORAGE_KEYS.firstWaitSec], 0, 10, 1.2));
+  await loadSaveDir();
+}
+
+async function persistSettings() {
+  const waitSec = clampNum(waitSecEl.value, 0, 10, 3);
+  const firstWaitSec = clampNum(firstWaitSecEl.value, 0, 10, 1.2);
+  waitSecEl.value = String(waitSec);
+  firstWaitSecEl.value = String(firstWaitSec);
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.waitSec]: waitSec,
+    [STORAGE_KEYS.firstWaitSec]: firstWaitSec,
+  });
+}
+
+/** 开始点击的手势内：确保已有可写目录（没有则先选一次） */
+async function ensureSaveDirInGesture() {
+  if (!saveDirHandle) {
+    try {
+      saveDirHandle = await idbGet("saveDir");
+    } catch (_) {
+      saveDirHandle = null;
+    }
+  }
+  if (saveDirHandle) {
+    const ok = await ensureDirPermission(saveDirHandle);
+    if (ok) {
+      saveDirHandle = ok;
+      return ok;
+    }
+  }
+  if (typeof showDirectoryPicker !== "function") return null;
+  setStatus("请选择保存目录…");
+  let dir = await showDirectoryPicker({
+    id: SAVE_DIR_PICKER_ID,
+    mode: "readwrite",
+  });
+  dir = await ensureDirPermission(dir);
+  if (!dir) throw new Error("未获得目录写入权限");
+  await rememberDir(dir);
+  return dir;
+}
+
+/** 面板窗口按内容收紧高度（可增可减），避免滚动条与大块留白 */
+async function fitPanelToContent() {
+  try {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const body = document.body;
+    const need = Math.ceil(Math.max(body.scrollHeight, body.offsetHeight, document.documentElement.scrollHeight));
+    const win = await chrome.windows.getCurrent();
+    if (!win?.id) return;
+    const chromeUi = 86;
+    const height = Math.min(720, Math.max(250, need + chromeUi));
+    const width = 300;
+    if (win.height !== height || win.width !== width) {
+      await chrome.windows.update(win.id, { width, height });
+    }
+  } catch (_) {}
+}
+
+function normalizeJpgName(raw, fallback) {
+  let name = String(raw || "").trim() || fallback;
+  name = name.replace(/[\\/:*?"<>|]+/g, "_");
+  if (!/\.jpe?g$/i.test(name)) {
+    name = `${name.replace(/\.[^.]+$/, "") || fallback.replace(/\.jpe?g$/i, "")}.jpg`;
+  }
+  return name;
+}
+
+function hideSaveBar() {
+  pendingBlob = null;
+  pendingDir = null;
+  if (saveBarEl) saveBarEl.hidden = true;
+}
+
+async function showSaveBar(blob, dir, suggestedName) {
+  pendingBlob = blob;
+  pendingDir = dir || saveDirHandle;
+  if (!saveBarEl || !saveNameEl) return;
+  saveNameEl.value = suggestedName;
+  saveBarEl.hidden = false;
+  setStatus(pendingDir ? `截完了 · 将保存到「${pendingDir.name}」` : "截完了 · 请确认文件名后保存");
+  await fitPanelToContent();
+  try {
+    saveNameEl.focus();
+    saveNameEl.select();
+  } catch (_) {}
+}
+
+async function pingWriteHelper() {
+  try {
+    const res = await fetch(`${WRITE_HELPER}/health`, { method: "GET", cache: "no-store" });
+    if (!res.ok) return { ok: false };
+    const j = await res.json();
+    return { ok: !!j?.ok, absDir: j?.absDir || "" };
+  } catch (_) {
+    return { ok: false };
+  }
+}
+
+function setHelperLine(helper, absDir) {
+  if (!helperLineEl) return;
+  if (helper?.ok) {
+    const short = absDir ? absDir.replace(/^.*[/\\]/, "") : "待首次选目录";
+    helperLineEl.textContent = `本地写入：开 · ${short}`;
+    helperLineEl.classList.remove("warn");
+  } else {
+    helperLineEl.textContent = "本地写入：关（请运行「启动写入服务.bat」才能预览）";
+    helperLineEl.classList.add("warn");
+  }
+}
+
+async function refreshHelperLine() {
+  const helper = await pingWriteHelper();
+  const got = await chrome.storage.local.get([STORAGE_KEYS.absDir]);
+  const absDir = got[STORAGE_KEYS.absDir] || helper.absDir || "";
+  setHelperLine(helper, absDir);
+  return { helper, absDir };
+}
+
+async function saveViaWriteHelper(absDir, filename, blob) {
+  const buf = await blob.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8.length < 4 || u8[0] !== 0xff || u8[1] !== 0xd8) {
+    throw new Error("生成的不是有效 JPEG");
+  }
+  const res = await fetch(`${WRITE_HELPER}/save`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Save-Dir": encodeURIComponent(absDir),
+      "X-Save-Name": encodeURIComponent(filename),
+    },
+    body: buf,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j?.ok) throw new Error(j?.error || `写入服务失败 HTTP ${res.status}`);
+  if (j.hasZone) throw new Error("文件仍带「来自网络」标记，预览可能失败");
+  return j;
+}
+
+function dirnamePath(fullPath) {
+  const s = String(fullPath || "");
+  const i = Math.max(s.lastIndexOf("\\"), s.lastIndexOf("/"));
+  return i >= 0 ? s.slice(0, i) : s;
+}
+
+function basenamePath(fullPath) {
+  const s = String(fullPath || "");
+  const i = Math.max(s.lastIndexOf("\\"), s.lastIndexOf("/"));
+  return i >= 0 ? s.slice(i + 1) : s;
+}
+
+/** 首次用系统另存为拿到绝对路径，再交给本机服务重写（去 MotW） */
+function downloadSaveAsAndWaitPath(blob, filename) {
+  return new Promise(async (resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    let id = 0;
+    const onChanged = async (delta) => {
+      if (!id || delta.id !== id) return;
+      if (delta.state?.current === "complete") {
+        chrome.downloads.onChanged.removeListener(onChanged);
+        try {
+          const [item] = await chrome.downloads.search({ id });
+          URL.revokeObjectURL(url);
+          if (!item?.filename) reject(new Error("无法取得保存路径"));
+          else resolve(item.filename);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      } else if (delta.state?.current === "interrupted") {
+        chrome.downloads.onChanged.removeListener(onChanged);
+        URL.revokeObjectURL(url);
+        reject(new Error("保存被中断或取消"));
+      }
+    };
+    chrome.downloads.onChanged.addListener(onChanged);
+    try {
+      id = await chrome.downloads.download({
+        url,
+        filename,
+        saveAs: true,
+        conflictAction: "uniquify",
+      });
+    } catch (err) {
+      chrome.downloads.onChanged.removeListener(onChanged);
+      URL.revokeObjectURL(url);
+      reject(err);
+    }
+  });
+}
+
+/** 优先本机写入服务（可预览）；否则 FS / 下载兜底并提示 */
+async function savePendingBlob() {
+  if (!pendingBlob) {
+    setStatus("没有待保存的截图。", true);
+    return;
+  }
+  const filename = normalizeJpgName(saveNameEl?.value, defaultSaveFilename());
+  if (saveNameEl) saveNameEl.value = filename;
+  saveBtn.disabled = true;
+  setStatus("正在保存…");
+
+  try {
+    const { helper, absDir: storedDir } = await refreshHelperLine();
+    let absDir = storedDir || "";
+
+    if (helper.ok && absDir) {
+      const saved = await saveViaWriteHelper(absDir, filename, pendingBlob);
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.lastSaveName]: filename,
+        [STORAGE_KEYS.absDir]: absDir,
+        [STORAGE_KEYS.lastDirName]: basenamePath(absDir),
+      });
+      updateLastSaveHint(filename, basenamePath(absDir));
+      hideSaveBar();
+      setStatus(`已保存（可预览）：${filename}`);
+      await fitPanelToContent();
+      console.log("[滚动截屏] helper save", saved);
+      return;
+    }
+
+    if (helper.ok && !absDir) {
+      setStatus("首次保存：请选目录与文件名…");
+      const fullPath = await downloadSaveAsAndWaitPath(pendingBlob, filename);
+      absDir = dirnamePath(fullPath);
+      const finalName = normalizeJpgName(basenamePath(fullPath), filename);
+      await fetch(`${WRITE_HELPER}/set-dir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ absDir }),
+      }).catch(() => {});
+      // 用干净字节覆盖刚才的下载文件，并清 MotW
+      const saved = await saveViaWriteHelper(absDir, finalName, pendingBlob);
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.lastSaveName]: finalName,
+        [STORAGE_KEYS.absDir]: absDir,
+        [STORAGE_KEYS.lastDirName]: basenamePath(absDir),
+      });
+      updateLastSaveHint(finalName, basenamePath(absDir));
+      hideSaveBar();
+      setHelperLine(helper, absDir);
+      setStatus(`已保存（可预览）：${finalName}`);
+      await fitPanelToContent();
+      console.log("[滚动截屏] first helper save", saved);
+      return;
+    }
+
+    // 服务未开：仍可保存，但 Win11 常无法预览
+    let dir = pendingDir || saveDirHandle;
+    if (dir) {
+      dir = await ensureDirPermission(dir);
+      if (!dir) throw new Error("目录写入权限已失效，请 Shift+点「目录」重选");
+      const fileHandle = await dir.getFileHandle(filename, { create: true });
+      await writeJpegBlobToFileHandle(pendingBlob, fileHandle);
+      await rememberDir(dir);
+      await chrome.storage.local.set({ [STORAGE_KEYS.lastSaveName]: filename });
+      updateLastSaveHint(filename, dir.name);
+      hideSaveBar();
+      setStatus("已保存，但无法预览：请先运行扩展目录「启动写入服务.bat」再保存一次", true);
+      await fitPanelToContent();
+      return;
+    }
+
+    await downloadBlobFallback(pendingBlob, filename);
+    await chrome.storage.local.set({ [STORAGE_KEYS.lastSaveName]: filename });
+    hideSaveBar();
+    setStatus("已弹出另存为；若无法预览请运行「启动写入服务.bat」", true);
+    await fitPanelToContent();
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      setStatus("已取消保存。");
+      return;
+    }
+    console.error(err);
+    setStatus(String(err?.message || err), true);
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+/**
+ * 「目录」：打开文件选择窗，能看到目录里已有文件。
+ * 按住 Shift 再点：更换保存目录。
+ */
+async function onBrowseOrChangeDir(ev) {
+  try {
+    if (!saveDirHandle) {
+      try {
+        saveDirHandle = await idbGet("saveDir");
+      } catch (_) {
+        saveDirHandle = null;
+      }
+    }
+
+    // Shift+点击：更换保存目录
+    if (ev?.shiftKey) {
+      if (typeof showDirectoryPicker !== "function") {
+        setStatus("当前浏览器不支持选目录。", true);
+        return;
+      }
+      setStatus("请选择新的保存目录…");
+      let dir = await showDirectoryPicker({
+        id: SAVE_DIR_PICKER_ID,
+        mode: "readwrite",
+      });
+      dir = await ensureDirPermission(dir);
+      if (!dir) {
+        setStatus("未获得目录写入权限。", true);
+        return;
+      }
+      await rememberDir(dir);
+      setStatus(`已更换目录：${dir.name}`);
+      return;
+    }
+
+    let dir = saveDirHandle ? await ensureDirPermission(saveDirHandle) : null;
+    if (!dir) {
+      if (typeof showDirectoryPicker !== "function") {
+        setStatus("请先点「开始」完成一次保存以记住目录。", true);
+        return;
+      }
+      setStatus("请先选择保存目录…");
+      dir = await showDirectoryPicker({
+        id: SAVE_DIR_PICKER_ID,
+        mode: "readwrite",
+      });
+      dir = await ensureDirPermission(dir);
+      if (!dir) {
+        setStatus("未获得目录写入权限。", true);
+        return;
+      }
+      await rememberDir(dir);
+    }
+
+    // 用「打开文件」对话框，才能列出目录中的图片文件
+    if (typeof showOpenFilePicker !== "function") {
+      setStatus(`当前目录：${dir.name}（本机不支持预览文件列表）`);
+      return;
+    }
+    setStatus(`浏览「${dir.name}」…`);
+    try {
+      await showOpenFilePicker({
+        id: "scrollshot-browse-v1",
+        startIn: dir,
+        multiple: true,
+        types: [
+          {
+            description: "图片",
+            accept: {
+              "image/jpeg": [".jpg", ".jpeg"],
+              "image/png": [".png"],
+              "image/webp": [".webp"],
+            },
+          },
+        ],
+      });
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        setStatus(`目录：${dir.name}`);
+        return;
+      }
+      throw err;
+    }
+    setStatus(`目录：${dir.name}`);
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+    setStatus(String(err?.message || err), true);
+  }
+}
+
+/** 目标业务页：优先用点图标时记下的 tab，避免截到面板自己 */
+async function getTargetTab() {
+  try {
+    const { targetTabId } = await chrome.storage.session.get("targetTabId");
+    if (targetTabId != null) {
+      const tab = await chrome.tabs.get(targetTabId);
+      if (tab?.id && tab.url && /^https?:/i.test(tab.url)) return tab;
+    }
+  } catch (_) {}
+
+  const all = await chrome.tabs.query({});
+  const pages = (all || []).filter((t) => t?.id && t.url && /^https?:/i.test(t.url));
+  const prefer =
+    pages.find((t) => /\/GR(?:\?|$)/i.test(t.url || "")) ||
+    pages.find((t) => t.active) ||
+    pages[0];
+  if (!prefer?.id) {
+    throw new Error("找不到可截图的网页（请先打开目标页，再点扩展图标）");
+  }
+  try {
+    await chrome.storage.session.set({ targetTabId: prefer.id });
+  } catch (_) {}
+  return prefer;
+}
+
+async function readPageMetrics(tabId) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const se = document.scrollingElement || document.documentElement;
+      const scrollY = Math.round(se.scrollTop || window.scrollY || 0);
+      const clientHeight = Math.round(window.innerHeight);
+      const clientWidth = Math.round(window.innerWidth);
+      const dpr = window.devicePixelRatio || 1;
+
+      // 滚动范围必须用浏览器真实 scrollHeight，不能用「内容底边估算」——估算容易偏矮裁掉底部按钮
+      const scrollHeight = Math.max(
+        se.scrollHeight || 0,
+        document.documentElement.scrollHeight || 0,
+        document.body?.scrollHeight || 0,
+        clientHeight
+      );
+      const maxScroll = Math.max(0, scrollHeight - clientHeight);
+
+      // 内容底边仅用于展示提示，不参与截断
+      let contentBottom = 0;
+      const bump = (el) => {
+        if (!(el instanceof Element)) return;
+        const r = el.getBoundingClientRect();
+        if (!r || r.height <= 0) return;
+        contentBottom = Math.max(contentBottom, r.bottom + scrollY);
+      };
+      bump(document.body);
+      bump(document.querySelector(".app-shell"));
+      document.querySelectorAll(".bottom-actions, .bottom-toolbar, .tab-content.active").forEach(bump);
+
+      return {
+        scrollY,
+        maxScroll,
+        scrollHeight,
+        contentBottom: Math.ceil(contentBottom),
+        clientHeight,
+        clientWidth,
+        dpr,
+        title: document.title || "screenshot",
+      };
+    },
+  });
+  return result;
+}
+
+async function refreshViewportInfo() {
+  try {
+    const tab = await getTargetTab();
+    const m = await readPageMetrics(tab.id);
+    viewportEl.textContent = `${Math.round(m.clientWidth)}×${Math.round(m.clientHeight)} · 可滚 ${Math.round(m.maxScroll)} · 高 ${Math.round(m.scrollHeight)}`;
+    if (m.clientWidth > 520) {
+      viewportEl.classList.add("warn");
+      viewportEl.textContent += " · 请开 F12 设备预览";
+    } else {
+      viewportEl.classList.remove("warn");
+    }
+  } catch (err) {
+    viewportEl.classList.add("warn");
+    viewportEl.textContent = String(err?.message || err);
+  }
+}
+
+async function scrollToY(tabId, y) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (top) => {
+      const se = document.scrollingElement || document.documentElement;
+      const target = Math.max(0, Math.round(top));
+      se.scrollTop = target;
+      window.scrollTo(0, target);
+      return Math.round(se.scrollTop || window.scrollY || 0);
+    },
+    args: [y],
+  });
+  return result;
+}
+
+async function settlePage(tabId) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      try {
+        const x = Math.floor(window.innerWidth / 2);
+        const y = Math.floor(window.innerHeight / 2);
+        const el = document.elementFromPoint(x, y) || document.body;
+        el.dispatchEvent(
+          new MouseEvent("mousedown", { bubbles: true, clientX: x, clientY: y, view: window })
+        );
+        el.dispatchEvent(
+          new MouseEvent("mouseup", { bubbles: true, clientX: x, clientY: y, view: window })
+        );
+      } catch (_) {}
+    },
+  });
+}
+
+/** 截图期间临时解开 overflow/min-height 限制，避免底部按钮被裁在壳子里滚不到 */
+async function preparePageForCapture(tabId, enable) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (on) => {
+      const ID = "__scrollshot_unlock_style__";
+      const FLAG = "__scrollshot_unlock_on__";
+      if (on) {
+        if (document.getElementById(ID)) return;
+        const style = document.createElement("style");
+        style.id = ID;
+        style.textContent = `
+          html, body {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            min-height: 0 !important;
+          }
+          .app-shell {
+            height: auto !important;
+            max-height: none !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+          }
+          .tab-content, .tab-content.active {
+            overflow: visible !important;
+            height: auto !important;
+            max-height: none !important;
+          }
+          /* 截长图时隐藏固定浮层，避免每一帧都叠进图里 */
+          [class*="membership"][style*="fixed"],
+          .membership-fab,
+          .mp-fab,
+          button[style*="position: fixed"],
+          div[style*="position: fixed"][style*="bottom"] {
+            visibility: hidden !important;
+          }
+          /* 晓色等：关闭态弹层顶边贴视口底时，向上阴影会渗成底部灰雾 */
+          .pigment-modal:not(.active),
+          .backdrop,
+          .share-result-overlay:not(.active),
+          .picker-overlay:not(.active),
+          .about-overlay:not(.active),
+          .gamut-popover {
+            visibility: hidden !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+          }
+        `;
+        document.documentElement.appendChild(style);
+        // 再按计算样式藏一遍 fixed 浮层（权限涂色等）
+        const hidden = [];
+        document.querySelectorAll("body *").forEach((el) => {
+          if (!(el instanceof HTMLElement)) return;
+          const st = getComputedStyle(el);
+          if (st.position !== "fixed" && st.position !== "sticky") return;
+          if (st.display === "none" || st.visibility === "hidden") return;
+          // 保留顶栏级大块不做；只藏右下角小浮层一类
+          const r = el.getBoundingClientRect();
+          if (r.width > window.innerWidth * 0.6 || r.height > window.innerHeight * 0.35) return;
+          hidden.push([el, el.style.getPropertyValue("visibility"), el.style.getPropertyPriority("visibility")]);
+          el.style.setProperty("visibility", "hidden", "important");
+        });
+        window.__scrollshot_hidden_fixed__ = hidden;
+        window[FLAG] = true;
+        window.dispatchEvent(new Event("resize"));
+      } else {
+        document.getElementById(ID)?.remove();
+        const hidden = window.__scrollshot_hidden_fixed__ || [];
+        for (const [el, v, p] of hidden) {
+          if (!el?.isConnected) continue;
+          if (v) el.style.setProperty("visibility", v, p);
+          else el.style.removeProperty("visibility");
+        }
+        delete window.__scrollshot_hidden_fixed__;
+        delete window[FLAG];
+        window.dispatchEvent(new Event("resize"));
+      }
+    },
+    args: [enable],
+  });
+}
+
+function loadImage(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("截图像加载失败"));
+    img.src = dataUrl;
+  });
+}
+
+function imageToCanvas(img) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext("2d", { willReadFrequently: true, alpha: false });
+  ctx.drawImage(img, 0, 0);
+  return c;
+}
+
+/**
+ * 以「滚动距离」算几何重叠为主，像素匹配只在附近微调。
+ * 晓阶这类大片浅色页，纯像素匹配容易选到很小的 overlap → 控件整段重复。
+ */
+function refineOverlapPx(prevCanvas, currCanvas, geometricOv) {
+  const w = Math.min(prevCanvas.width, currCanvas.width);
+  const prevCtx = prevCanvas.getContext("2d", { willReadFrequently: true });
+  const currCtx = currCanvas.getContext("2d", { willReadFrequently: true });
+  const maxAllowed = Math.min(
+    Math.floor(prevCanvas.height * 0.92),
+    Math.floor(currCanvas.height * 0.92)
+  );
+  let center = Math.round(geometricOv);
+  center = Math.max(0, Math.min(maxAllowed, center));
+  const window = Math.min(48, Math.max(12, Math.floor(currCanvas.height * 0.04)));
+  const lo = Math.max(0, center - window);
+  const hi = Math.min(maxAllowed, center + window);
+  if (hi <= lo) return center;
+
+  const sampleW = Math.min(w, 180);
+  const x0 = Math.floor((w - sampleW) / 2);
+  let best = center;
+  let bestScore = Infinity;
+  const step = Math.max(1, Math.floor((hi - lo) / 40));
+
+  for (let ov = lo; ov <= hi; ov += step) {
+    if (ov < 1) continue;
+    if (ov >= prevCanvas.height || ov >= currCanvas.height) continue;
+    const prevData = prevCtx.getImageData(x0, prevCanvas.height - ov, sampleW, Math.min(ov, 64)).data;
+    const currData = currCtx.getImageData(x0, 0, sampleW, Math.min(ov, 64)).data;
+    let diff = 0;
+    const stride = 16;
+    for (let i = 0; i < prevData.length; i += 4 * stride) {
+      diff +=
+        Math.abs(prevData[i] - currData[i]) +
+        Math.abs(prevData[i + 1] - currData[i + 1]) +
+        Math.abs(prevData[i + 2] - currData[i + 2]);
+      if (diff > bestScore) break;
+    }
+    if (diff < bestScore) {
+      bestScore = diff;
+      best = ov;
+    }
+  }
+  return best;
+}
+
+/** 只裁掉末尾大块纯白；有深色像素（按钮）立刻停，避免裁掉底部按钮 */
+function trimBottomWhite(canvas) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const { width: w, height: h } = canvas;
+  if (h < 80) return canvas;
+
+  const nearWhite = 250;
+  const rowStride = Math.max(1, Math.floor(w / 60));
+  let whiteRun = 0;
+  let cutAt = h;
+
+  for (let y = h - 1; y >= Math.floor(h * 0.55); y--) {
+    const row = ctx.getImageData(0, y, w, 1).data;
+    let hasInk = false;
+    for (let x = 0; x < w; x += rowStride) {
+      const i = x * 4;
+      // 稍严：略灰也算有内容，防止裁掉浅色底上的控件区
+      if (row[i] < nearWhite || row[i + 1] < nearWhite || row[i + 2] < nearWhite) {
+        hasInk = true;
+        break;
+      }
+    }
+    if (hasInk) {
+      cutAt = y + 1;
+      break;
+    }
+    whiteRun += 1;
+  }
+
+  // 至少连续 48px 白才裁，且最多裁掉 25%
+  if (whiteRun < 48) return canvas;
+  const keepH = Math.min(h, cutAt + 6);
+  if (keepH >= h - 8) return canvas;
+  if (h - keepH > h * 0.25) return canvas;
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = keepH;
+  out.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0);
+  return out;
+}
+
+async function stitchByOverlap(frames, approxDpr) {
+  if (!frames.length) throw new Error("没有截到任何画面");
+
+  const canvases = frames.map((f) => imageToCanvas(f.img));
+  const outW = canvases[0].width;
+  const slices = [{ canvas: canvases[0], srcY: 0, h: canvases[0].height }];
+
+  for (let i = 1; i < canvases.length; i++) {
+    const prev = canvases[i - 1];
+    const curr = canvases[i];
+    const dyCss = Math.max(0, frames[i].y - frames[i - 1].y);
+    const newPx = Math.max(1, Math.round(dyCss * approxDpr));
+    // 几何重叠：本帧高度 − 相对上一帧滚过的像素
+    let geometricOv = curr.height - newPx;
+    geometricOv = Math.max(0, Math.min(curr.height - 1, geometricOv));
+    const ov = refineOverlapPx(prev, curr, geometricOv);
+    const drawH = curr.height - ov;
+    if (drawH > 0) slices.push({ canvas: curr, srcY: ov, h: drawH });
+  }
+
+  const totalH = slices.reduce((s, p) => s + p.h, 0);
+  const out = document.createElement("canvas");
+  out.width = outW;
+  out.height = Math.max(1, totalH);
+  const ctx = out.getContext("2d", { alpha: false });
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  let writeY = 0;
+  for (const sl of slices) {
+    ctx.drawImage(sl.canvas, 0, sl.srcY, outW, sl.h, 0, writeY, outW, sl.h);
+    writeY += sl.h;
+  }
+
+  const trimmed = trimBottomWhite(out);
+  const blob = await new Promise((resolve, reject) => {
+    trimmed.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("生成 JPG 失败"))),
+      "image/jpeg",
+      JPG_QUALITY
+    );
+  });
+  return { blob, height: trimmed.height, width: trimmed.width };
+}
+
+/** 默认文件名：当前时分秒，如 143852.jpg（短名、无特殊字符，资源管理器可预览） */
+function defaultSaveFilename() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${hh}${mm}${ss}.jpg`;
+}
+
+/** FS 直写兜底（Chrome 写出常带 MotW，Win11 可能无法预览；优先走 write-server） */
+async function writeJpegBlobToFileHandle(blob, fileHandle) {
+  const buf = await blob.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8.length < 4 || u8[0] !== 0xff || u8[1] !== 0xd8) {
+    throw new Error("生成的不是有效 JPEG，已取消写入");
+  }
+  const writable = await fileHandle.createWritable({ keepExistingData: false });
+  try {
+    await writable.write(u8);
+  } finally {
+    await writable.close();
+  }
+}
+
+async function downloadBlobFallback(blob, filename) {
+  // 仅兜底：downloads 会带「来自网络」标记，资源管理器可能无法预览
+  const url = URL.createObjectURL(blob);
+  try {
+    await chrome.downloads.download({ url, filename, saveAs: true });
+    return { mode: "saveAs" };
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+}
+
+async function captureOne(tabId) {
+  // 必须截目标页所在窗口的当前标签；不能截面板窗口
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab?.windowId) throw new Error("无法定位目标窗口");
+  await chrome.tabs.update(tabId, { active: true });
+  await sleep(60);
+  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+  return loadImage(dataUrl);
+}
+
+function framesAlmostSame(a, b) {
+  if (!a || !b || a.width !== b.width || a.height !== b.height) return false;
+  const ca = imageToCanvas(a);
+  const cb = imageToCanvas(b);
+  const ctxA = ca.getContext("2d", { willReadFrequently: true });
+  const ctxB = cb.getContext("2d", { willReadFrequently: true });
+  const y0 = Math.floor(a.height * 0.35);
+  const h = Math.min(32, a.height - y0);
+  const da = ctxA.getImageData(0, y0, a.width, h).data;
+  const db = ctxB.getImageData(0, y0, b.width, h).data;
+  let diff = 0;
+  const step = 24;
+  for (let i = 0; i < da.length; i += 4 * step) {
+    diff += Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]);
+  }
+  const samples = Math.ceil(da.length / (4 * step));
+  return diff / samples < 8;
+}
+
+async function captureLoop(tabId, waitMs, firstWaitMs) {
+  setStatus("准备页面（解开底部裁切）…");
+  await preparePageForCapture(tabId, true);
+  await scrollToY(tabId, 0);
+  await settlePage(tabId);
+  await sleep(Math.max(waitMs, firstWaitMs));
+
+  const metrics = await readPageMetrics(tabId);
+  let { maxScroll, clientHeight, clientWidth, title, scrollHeight } = metrics;
+  if (!clientHeight) throw new Error("无法读取页面高度");
+
+  // 再量一次：解开 overflow 后高度常会变准
+  await sleep(100);
+  const again = await readPageMetrics(tabId);
+  maxScroll = Math.max(maxScroll, again.maxScroll);
+  scrollHeight = Math.max(scrollHeight, again.scrollHeight);
+  clientHeight = again.clientHeight || clientHeight;
+  clientWidth = again.clientWidth || clientWidth;
+
+  const firstImg = await captureOne(tabId);
+  const dpr = firstImg.width / Math.max(1, clientWidth);
+  const overlapCss = Math.min(40, Math.floor(clientHeight * 0.04));
+  const step = Math.max(20, clientHeight - overlapCss);
+  const totalSteps = Math.max(1, Math.ceil(maxScroll / step) + 2);
+
+  progressEl.hidden = false;
+  progressEl.max = totalSteps;
+  progressEl.value = 1;
+
+  const parts = [{ img: firstImg, y: 0 }];
+  setStatus(`截取中 1/${totalSteps}…（可滚 ${maxScroll}px）`);
+
+  if (maxScroll <= 1) {
+    const forced = await scrollToY(tabId, clientHeight);
+    if (forced > 2) {
+      maxScroll = Math.max(maxScroll, forced);
+    } else {
+      setStatus("拼接中…");
+      const stitched = await stitchByOverlap(parts, dpr);
+      return {
+        blob: stitched.blob,
+        title,
+        scrollHeight,
+        clientHeight,
+        clientWidth,
+        dpr,
+        frames: 1,
+        outH: stitched.height,
+      };
+    }
+  }
+
+  // 短页（只多出不到半屏）：只拍顶+底两帧，避免中间帧导致控件重复
+  if (maxScroll < clientHeight * 0.55) {
+    const bottomY = await scrollToY(tabId, maxScroll + 80);
+    await sleep(waitMs);
+    const img = await captureOne(tabId);
+    if (bottomY > 2 && !framesAlmostSame(parts[0].img, img)) {
+      parts.push({ img, y: bottomY });
+      setStatus("截取中 短页贴底…");
+    }
+  } else {
+    let y = 0;
+    let stepIndex = 1;
+    let stuck = 0;
+
+    while (y < maxScroll - 1) {
+      if (cancelled) throw new Error("已取消");
+
+      const target = Math.min(maxScroll, y + step);
+      const actualY = await scrollToY(tabId, target);
+      await sleep(waitMs);
+
+      if (actualY <= y + 1) {
+        stuck += 1;
+        if (stuck >= 2) break;
+        const bottomY = await scrollToY(tabId, maxScroll + 50);
+        await sleep(waitMs);
+        if (bottomY <= y + 1) break;
+        const img = await captureOne(tabId);
+        if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
+          parts.push({ img, y: bottomY });
+        }
+        break;
+      }
+      stuck = 0;
+
+      const img = await captureOne(tabId);
+      parts.push({ img, y: actualY });
+      y = actualY;
+      stepIndex += 1;
+      progressEl.value = Math.min(stepIndex, totalSteps);
+      setStatus(`截取中 ${stepIndex}/${totalSteps}…（y=${actualY}/${maxScroll}）`);
+
+      if (actualY >= maxScroll - 1) break;
+      if (stepIndex > totalSteps + 6) break;
+    }
+
+    const bottomY = await scrollToY(tabId, maxScroll + 100);
+    await sleep(waitMs);
+    if (bottomY >= parts[parts.length - 1].y + 2) {
+      const img = await captureOne(tabId);
+      if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
+        parts.push({ img, y: bottomY });
+        setStatus("截取中 贴底收尾…");
+      }
+    } else if (parts.length === 1 && maxScroll > 1) {
+      const img = await captureOne(tabId);
+      parts.push({ img, y: bottomY });
+    }
+  }
+
+  setStatus("拼接中…");
+  const stitched = await stitchByOverlap(parts, dpr);
+  return {
+    blob: stitched.blob,
+    title,
+    scrollHeight,
+    clientHeight,
+    clientWidth,
+    dpr,
+    frames: parts.length,
+    outH: stitched.height,
+  };
+}
+
+async function cleanupPage(tabId) {
+  try {
+    await preparePageForCapture(tabId, false);
+  } catch (_) {}
+  try {
+    await scrollToY(tabId, 0);
+  } catch (_) {}
+}
+
+async function onStart() {
+  cancelled = false;
+  hideSaveBar();
+  startBtn.disabled = true;
+  refreshBtn.disabled = true;
+  cancelBtn.hidden = false;
+  progressEl.hidden = true;
+  progressEl.value = 0;
+  setStatus("准备中…");
+  await fitPanelToContent();
+
+  const waitSec = clampNum(waitSecEl.value, 0, 10, 3);
+  const firstWaitSec = clampNum(firstWaitSecEl.value, 0, 10, 1.2);
+  const waitMs = Math.round(waitSec * 1000);
+  const firstWaitMs = Math.round(firstWaitSec * 1000);
+
+  let saveDir = null;
+
+  try {
+    // 手势内只锁定目录（首次选文件夹）；绝不在截屏前弹「另存为」
+    try {
+      saveDir = await ensureSaveDirInGesture();
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        setStatus("已取消。");
+        return;
+      }
+      throw err;
+    }
+
+    try {
+      await persistSettings();
+    } catch (_) {}
+
+    const tab = await getTargetTab();
+    activeTabId = tab.id;
+
+    const probe = await readPageMetrics(tab.id);
+    if (probe.clientWidth > 520) {
+      setStatus(`宽度约 ${Math.round(probe.clientWidth)}px，请先开 F12 设备预览。`, true);
+      return;
+    }
+
+    const result = await captureLoop(tab.id, waitMs, firstWaitMs);
+    const filename = defaultSaveFilename();
+    // 截完后再出保存条（可改名）。系统 showSaveFilePicker 此时会被手势拦截，故用目录直写 / 下载另存为。
+    await showSaveBar(result.blob, saveDir || saveDirHandle, filename);
+  } catch (err) {
+    console.error(err);
+    setStatus(String(err?.message || err), true);
+  } finally {
+    if (activeTabId) await cleanupPage(activeTabId);
+    startBtn.disabled = false;
+    refreshBtn.disabled = false;
+    cancelBtn.hidden = true;
+    activeTabId = null;
+    await fitPanelToContent();
+  }
+}
+
+cancelBtn.addEventListener("click", () => {
+  cancelled = true;
+  setStatus("正在取消…");
+});
+startBtn.addEventListener("click", () => onStart());
+if (saveBtn) saveBtn.addEventListener("click", () => savePendingBlob());
+if (saveNameEl) {
+  saveNameEl.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      savePendingBlob();
+    }
+  });
+}
+if (changeDirBtn) changeDirBtn.addEventListener("click", (ev) => onBrowseOrChangeDir(ev));
+refreshBtn.addEventListener("click", () => refreshViewportInfo());
+waitSecEl.addEventListener("change", () => persistSettings());
+firstWaitSecEl.addEventListener("change", () => persistSettings());
+
+(async () => {
+  try {
+    await loadSettings();
+  } catch (err) {
+    console.warn(err);
+  }
+  refreshViewportInfo();
+  await refreshHelperLine();
+  await fitPanelToContent();
+  setInterval(() => {
+    refreshHelperLine().catch(() => {});
+  }, 4000);
+})();
