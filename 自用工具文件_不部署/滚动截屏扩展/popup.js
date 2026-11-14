@@ -14,7 +14,7 @@
   const panelUrl = chrome.runtime.getURL("panel.html");
   // 初始高度盖住基础面板；截完出保存条后由 panel.js fitPanelToContent 再收紧/加高
   const width = 300;
-  const height = 330;
+  const height = 360;
   const gap = 16;
   const left = Math.max(0, Math.round((screen.availLeft || 0) + (screen.availWidth || 1280) - width - gap));
   const top = Math.max(0, Math.round((screen.availTop || 0) + 72));

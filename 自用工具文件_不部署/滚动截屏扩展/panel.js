@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.3.9：PNG/JPG 开关（默认 PNG 无损，记住选择）
+ * 1.4.0：清晰度 1×/1.5×/2×（临时浏览器缩放提分辨率，截完恢复）
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -24,6 +24,9 @@ const saveNameEl = $("saveName");
 const saveBtn = $("saveBtn");
 const fmtPngBtn = $("fmtPng");
 const fmtJpgBtn = $("fmtJpg");
+const scale1Btn = $("scale1");
+const scale15Btn = $("scale15");
+const scale2Btn = $("scale2");
 
 const STORAGE_KEYS = {
   waitSec: "scrollshot_waitSec",
@@ -32,12 +35,15 @@ const STORAGE_KEYS = {
   lastDirName: "scrollshot_lastDirName",
   absDir: "scrollshot_absDir",
   exportFormat: "scrollshot_exportFormat",
+  captureScale: "scrollshot_captureScale",
 };
 /** JPG 备选质量（默认走 PNG 无损） */
 const JPG_QUALITY = 0.97;
 const WRITE_HELPER = "http://127.0.0.1:19528";
 /** @type {"png"|"jpg"} */
 let exportFormat = "png";
+/** 截屏清晰度倍率：临时 setZoom，截完恢复。默认 1 最稳布局 */
+let captureScale = 1;
 
 let cancelled = false;
 let activeTabId = null;
@@ -169,6 +175,60 @@ function syncFormatButtons() {
   if (fmtJpgBtn) fmtJpgBtn.classList.toggle("active", !isPng);
 }
 
+function normalizeCaptureScale(v) {
+  const n = Number(v);
+  if (n === 2 || n === 2.0) return 2;
+  if (n === 1.5) return 1.5;
+  return 1;
+}
+
+function syncScaleButtons() {
+  const s = normalizeCaptureScale(captureScale);
+  if (scale1Btn) scale1Btn.classList.toggle("active", s === 1);
+  if (scale15Btn) scale15Btn.classList.toggle("active", s === 1.5);
+  if (scale2Btn) scale2Btn.classList.toggle("active", s === 2);
+}
+
+async function setCaptureScale(scale, { persist = true } = {}) {
+  captureScale = normalizeCaptureScale(scale);
+  syncScaleButtons();
+  if (persist) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.captureScale]: captureScale });
+  }
+}
+
+/**
+ * 临时提高浏览器缩放 → 同一屏物理像素里装下更少 CSS 内容 → 等价提高内容分辨率。
+ * 截完必须恢复原缩放，避免影响用户继续浏览。
+ */
+async function withCaptureZoom(tabId, scale, fn) {
+  const mul = normalizeCaptureScale(scale);
+  let original = 1;
+  try {
+    original = await chrome.tabs.getZoom(tabId);
+  } catch (_) {
+    original = 1;
+  }
+  const target = Math.min(5, Math.max(0.3, Number((original * mul).toFixed(3))));
+  let changed = false;
+  try {
+    if (mul !== 1 && Math.abs(target - original) > 0.02) {
+      setStatus(`清晰度 ${mul}×，临时放大页面…`);
+      await chrome.tabs.setZoom(tabId, target);
+      changed = true;
+      await sleep(280);
+    }
+    return await fn();
+  } finally {
+    if (changed) {
+      try {
+        await chrome.tabs.setZoom(tabId, original);
+        await sleep(120);
+      } catch (_) {}
+    }
+  }
+}
+
 async function setExportFormat(fmt, { persist = true, reencode = true } = {}) {
   exportFormat = fmt === "jpg" ? "jpg" : "png";
   syncFormatButtons();
@@ -194,12 +254,15 @@ async function loadSettings() {
     STORAGE_KEYS.lastSaveName,
     STORAGE_KEYS.lastDirName,
     STORAGE_KEYS.exportFormat,
+    STORAGE_KEYS.captureScale,
   ]);
   waitSecEl.value = String(clampNum(data[STORAGE_KEYS.waitSec], 0, 10, 3));
   firstWaitSecEl.value = String(clampNum(data[STORAGE_KEYS.firstWaitSec], 0, 10, 1.2));
   // 默认 PNG 无损；仅当明确存过 jpg 才用 jpg
   exportFormat = data[STORAGE_KEYS.exportFormat] === "jpg" ? "jpg" : "png";
   syncFormatButtons();
+  captureScale = normalizeCaptureScale(data[STORAGE_KEYS.captureScale] ?? 1);
+  syncScaleButtons();
   await loadSaveDir();
 }
 
@@ -212,6 +275,7 @@ async function persistSettings() {
     [STORAGE_KEYS.waitSec]: waitSec,
     [STORAGE_KEYS.firstWaitSec]: firstWaitSec,
     [STORAGE_KEYS.exportFormat]: currentExportFormat(),
+    [STORAGE_KEYS.captureScale]: normalizeCaptureScale(captureScale),
   });
 }
 
@@ -1202,7 +1266,10 @@ async function onStart() {
     const tab = await getTargetTab();
     activeTabId = tab.id;
 
-    const result = await captureLoop(tab.id, waitMs, firstWaitMs);
+    const scale = normalizeCaptureScale(captureScale);
+    const result = await withCaptureZoom(tab.id, scale, () =>
+      captureLoop(tab.id, waitMs, firstWaitMs)
+    );
     const filename = defaultSaveFilename();
     // 截完后再出保存条（可改名）。系统 showSaveFilePicker 此时会被手势拦截，故用目录直写 / 下载另存为。
     await showSaveBar(result.blob, saveDir || saveDirHandle, filename, result.canvas);
@@ -1245,6 +1312,21 @@ if (fmtPngBtn) {
 if (fmtJpgBtn) {
   fmtJpgBtn.addEventListener("click", () => {
     setExportFormat("jpg").catch((err) => console.warn(err));
+  });
+}
+if (scale1Btn) {
+  scale1Btn.addEventListener("click", () => {
+    setCaptureScale(1).catch((err) => console.warn(err));
+  });
+}
+if (scale15Btn) {
+  scale15Btn.addEventListener("click", () => {
+    setCaptureScale(1.5).catch((err) => console.warn(err));
+  });
+}
+if (scale2Btn) {
+  scale2Btn.addEventListener("click", () => {
+    setCaptureScale(2).catch((err) => console.warn(err));
   });
 }
 
