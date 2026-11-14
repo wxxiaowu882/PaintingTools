@@ -71,6 +71,24 @@ function isJpeg(buf) {
   return buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8;
 }
 
+function isPng(buf) {
+  return (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  );
+}
+
+function isSupportedImage(buf) {
+  return isJpeg(buf) || isPng(buf);
+}
+
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, {
@@ -135,18 +153,22 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/save") {
       const buf = await readBody(req);
-      if (!isJpeg(buf)) throw new Error("不是有效 JPEG（缺少 FF D8）");
+      if (!isSupportedImage(buf)) throw new Error("不是有效 PNG/JPEG");
 
       let absDir = req.headers["x-save-dir"] ? decodeURIComponent(String(req.headers["x-save-dir"])) : "";
       let name = req.headers["x-save-name"] ? decodeURIComponent(String(req.headers["x-save-name"])) : "";
 
       if (!absDir || !name) {
-        // 也允许 JSON 包装（小文件调试）；默认仍用 header + raw body
         throw new Error("缺少 X-Save-Dir / X-Save-Name");
       }
 
       absDir = assertAbsDir(absDir);
       name = assertSafeFileName(name);
+      const wantPng = /\.png$/i.test(name);
+      const wantJpg = /\.jpe?g$/i.test(name);
+      if (wantPng && !isPng(buf)) throw new Error("文件名是 .png，但内容不是 PNG");
+      if (wantJpg && !isJpeg(buf)) throw new Error("文件名是 .jpg，但内容不是 JPEG");
+
       const fullPath = path.join(absDir, name);
       fs.writeFileSync(fullPath, buf);
       stripMotw(fullPath);
@@ -165,7 +187,8 @@ const server = http.createServer(async (req, res) => {
         path: fullPath,
         size: buf.length,
         hasZone,
-        previewOk: !hasZone && isJpeg(buf),
+        kind: isPng(buf) ? "png" : "jpeg",
+        previewOk: !hasZone && isSupportedImage(buf),
       });
       return;
     }

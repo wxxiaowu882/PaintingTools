@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.3.7：取消「必须 F12 设备预览」宽度拦截，PC 模式可直接滚动截屏
+ * 1.3.9：PNG/JPG 开关（默认 PNG 无损，记住选择）
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -22,6 +22,8 @@ const helperLineEl = $("helperLine");
 const saveBarEl = $("saveBar");
 const saveNameEl = $("saveName");
 const saveBtn = $("saveBtn");
+const fmtPngBtn = $("fmtPng");
+const fmtJpgBtn = $("fmtJpg");
 
 const STORAGE_KEYS = {
   waitSec: "scrollshot_waitSec",
@@ -29,9 +31,13 @@ const STORAGE_KEYS = {
   lastSaveName: "scrollshot_lastSaveName",
   lastDirName: "scrollshot_lastDirName",
   absDir: "scrollshot_absDir",
+  exportFormat: "scrollshot_exportFormat",
 };
-const JPG_QUALITY = 0.92;
+/** JPG 备选质量（默认走 PNG 无损） */
+const JPG_QUALITY = 0.97;
 const WRITE_HELPER = "http://127.0.0.1:19528";
+/** @type {"png"|"jpg"} */
+let exportFormat = "png";
 
 let cancelled = false;
 let activeTabId = null;
@@ -39,6 +45,8 @@ let activeTabId = null;
 let saveDirHandle = null;
 /** @type {Blob | null} */
 let pendingBlob = null;
+/** @type {HTMLCanvasElement | null} */
+let pendingCanvas = null;
 /** @type {FileSystemDirectoryHandle | null} */
 let pendingDir = null;
 
@@ -151,15 +159,47 @@ async function loadSaveDir() {
   }
 }
 
+function currentExportFormat() {
+  return exportFormat === "jpg" ? "jpg" : "png";
+}
+
+function syncFormatButtons() {
+  const isPng = currentExportFormat() === "png";
+  if (fmtPngBtn) fmtPngBtn.classList.toggle("active", isPng);
+  if (fmtJpgBtn) fmtJpgBtn.classList.toggle("active", !isPng);
+}
+
+async function setExportFormat(fmt, { persist = true, reencode = true } = {}) {
+  exportFormat = fmt === "jpg" ? "jpg" : "png";
+  syncFormatButtons();
+  if (persist) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.exportFormat]: exportFormat });
+  }
+  if (saveNameEl && saveNameEl.value) {
+    saveNameEl.value = normalizeSaveName(saveNameEl.value, defaultSaveFilename());
+  }
+  if (reencode && pendingCanvas) {
+    try {
+      pendingBlob = await encodeCanvasBlob(pendingCanvas, exportFormat);
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+}
+
 async function loadSettings() {
   const data = await chrome.storage.local.get([
     STORAGE_KEYS.waitSec,
     STORAGE_KEYS.firstWaitSec,
     STORAGE_KEYS.lastSaveName,
     STORAGE_KEYS.lastDirName,
+    STORAGE_KEYS.exportFormat,
   ]);
   waitSecEl.value = String(clampNum(data[STORAGE_KEYS.waitSec], 0, 10, 3));
   firstWaitSecEl.value = String(clampNum(data[STORAGE_KEYS.firstWaitSec], 0, 10, 1.2));
+  // 默认 PNG 无损；仅当明确存过 jpg 才用 jpg
+  exportFormat = data[STORAGE_KEYS.exportFormat] === "jpg" ? "jpg" : "png";
+  syncFormatButtons();
   await loadSaveDir();
 }
 
@@ -171,6 +211,7 @@ async function persistSettings() {
   await chrome.storage.local.set({
     [STORAGE_KEYS.waitSec]: waitSec,
     [STORAGE_KEYS.firstWaitSec]: firstWaitSec,
+    [STORAGE_KEYS.exportFormat]: currentExportFormat(),
   });
 }
 
@@ -219,28 +260,38 @@ async function fitPanelToContent() {
   } catch (_) {}
 }
 
-function normalizeJpgName(raw, fallback) {
+function extForFormat(fmt = currentExportFormat()) {
+  return fmt === "jpg" ? ".jpg" : ".png";
+}
+
+function normalizeSaveName(raw, fallback) {
+  const ext = extForFormat();
   let name = String(raw || "").trim() || fallback;
   name = name.replace(/[\\/:*?"<>|]+/g, "_");
-  if (!/\.jpe?g$/i.test(name)) {
-    name = `${name.replace(/\.[^.]+$/, "") || fallback.replace(/\.jpe?g$/i, "")}.jpg`;
-  }
-  return name;
+  const stem = name.replace(/\.(jpe?g|png)$/i, "") || fallback.replace(/\.(jpe?g|png)$/i, "");
+  return `${stem}${ext}`;
 }
 
 function hideSaveBar() {
   pendingBlob = null;
+  pendingCanvas = null;
   pendingDir = null;
   if (saveBarEl) saveBarEl.hidden = true;
 }
 
-async function showSaveBar(blob, dir, suggestedName) {
+async function showSaveBar(blob, dir, suggestedName, canvas) {
   pendingBlob = blob;
+  pendingCanvas = canvas || null;
   pendingDir = dir || saveDirHandle;
   if (!saveBarEl || !saveNameEl) return;
   saveNameEl.value = suggestedName;
   saveBarEl.hidden = false;
-  setStatus(pendingDir ? `截完了 · 将保存到「${pendingDir.name}」` : "截完了 · 请确认文件名后保存");
+  const fmtTip = currentExportFormat() === "png" ? "PNG 无损" : "JPG";
+  setStatus(
+    pendingDir
+      ? `截完了 · ${fmtTip} · 将保存到「${pendingDir.name}」`
+      : `截完了 · ${fmtTip} · 请确认文件名后保存`
+  );
   await fitPanelToContent();
   try {
     saveNameEl.focus();
@@ -279,12 +330,23 @@ async function refreshHelperLine() {
   return { helper, absDir };
 }
 
+function assertImageMagic(u8, filename) {
+  const isPng =
+    u8.length >= 8 &&
+    u8[0] === 0x89 &&
+    u8[1] === 0x50 &&
+    u8[2] === 0x4e &&
+    u8[3] === 0x47;
+  const isJpg = u8.length >= 4 && u8[0] === 0xff && u8[1] === 0xd8;
+  if (/\.png$/i.test(filename) && !isPng) throw new Error("生成的不是有效 PNG");
+  if (/\.jpe?g$/i.test(filename) && !isJpg) throw new Error("生成的不是有效 JPEG");
+  if (!isPng && !isJpg) throw new Error("生成的不是有效图片");
+}
+
 async function saveViaWriteHelper(absDir, filename, blob) {
   const buf = await blob.arrayBuffer();
   const u8 = new Uint8Array(buf);
-  if (u8.length < 4 || u8[0] !== 0xff || u8[1] !== 0xd8) {
-    throw new Error("生成的不是有效 JPEG");
-  }
+  assertImageMagic(u8, filename);
   const res = await fetch(`${WRITE_HELPER}/save`, {
     method: "POST",
     headers: {
@@ -358,7 +420,10 @@ async function savePendingBlob() {
     setStatus("没有待保存的截图。", true);
     return;
   }
-  const filename = normalizeJpgName(saveNameEl?.value, defaultSaveFilename());
+  if (pendingCanvas) {
+    pendingBlob = await encodeCanvasBlob(pendingCanvas, currentExportFormat());
+  }
+  const filename = normalizeSaveName(saveNameEl?.value, defaultSaveFilename());
   if (saveNameEl) saveNameEl.value = filename;
   saveBtn.disabled = true;
   setStatus("正在保存…");
@@ -386,7 +451,7 @@ async function savePendingBlob() {
       setStatus("首次保存：请选目录与文件名…");
       const fullPath = await downloadSaveAsAndWaitPath(pendingBlob, filename);
       absDir = dirnamePath(fullPath);
-      const finalName = normalizeJpgName(basenamePath(fullPath), filename);
+      const finalName = normalizeSaveName(basenamePath(fullPath), filename);
       await fetch(`${WRITE_HELPER}/set-dir`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -414,7 +479,7 @@ async function savePendingBlob() {
       dir = await ensureDirPermission(dir);
       if (!dir) throw new Error("目录写入权限已失效，请 Shift+点「目录」重选");
       const fileHandle = await dir.getFileHandle(filename, { create: true });
-      await writeJpegBlobToFileHandle(pendingBlob, fileHandle);
+      await writeImageBlobToFileHandle(pendingBlob, fileHandle, filename);
       await rememberDir(dir);
       await chrome.storage.local.set({ [STORAGE_KEYS.lastSaveName]: filename });
       updateLastSaveHint(filename, dir.name);
@@ -746,6 +811,8 @@ function imageToCanvas(img) {
   c.width = img.width;
   c.height = img.height;
   const ctx = c.getContext("2d", { willReadFrequently: true, alpha: false });
+  // 截图像素原样拷贝，避免浏览器默认平滑把文字抹糊
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(img, 0, 0);
   return c;
 }
@@ -835,7 +902,9 @@ function trimBottomWhite(canvas) {
   const out = document.createElement("canvas");
   out.width = w;
   out.height = keepH;
-  out.getContext("2d", { alpha: false }).drawImage(canvas, 0, 0);
+  const tctx = out.getContext("2d", { alpha: false });
+  tctx.imageSmoothingEnabled = false;
+  tctx.drawImage(canvas, 0, 0);
   return out;
 }
 
@@ -864,6 +933,7 @@ async function stitchByOverlap(frames, approxDpr) {
   out.width = outW;
   out.height = Math.max(1, totalH);
   const ctx = out.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, out.width, out.height);
 
@@ -874,32 +944,42 @@ async function stitchByOverlap(frames, approxDpr) {
   }
 
   const trimmed = trimBottomWhite(out);
-  const blob = await new Promise((resolve, reject) => {
-    trimmed.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("生成 JPG 失败"))),
-      "image/jpeg",
-      JPG_QUALITY
-    );
-  });
-  return { blob, height: trimmed.height, width: trimmed.width };
+  const fmt = currentExportFormat();
+  const blob = await encodeCanvasBlob(trimmed, fmt);
+  return { blob, canvas: trimmed, height: trimmed.height, width: trimmed.width, format: fmt };
 }
 
-/** 默认文件名：当前时分秒，如 143852.jpg（短名、无特殊字符，资源管理器可预览） */
+function encodeCanvasBlob(canvas, fmt = currentExportFormat()) {
+  return new Promise((resolve, reject) => {
+    if (fmt === "jpg") {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("生成 JPG 失败"))),
+        "image/jpeg",
+        JPG_QUALITY
+      );
+      return;
+    }
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("生成 PNG 失败"))),
+      "image/png"
+    );
+  });
+}
+
+/** 默认文件名：时分秒 + 当前格式后缀 */
 function defaultSaveFilename() {
   const d = new Date();
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
   const ss = String(d.getSeconds()).padStart(2, "0");
-  return `${hh}${mm}${ss}.jpg`;
+  return `${hh}${mm}${ss}${extForFormat()}`;
 }
 
-/** FS 直写兜底（Chrome 写出常带 MotW，Win11 可能无法预览；优先走 write-server） */
-async function writeJpegBlobToFileHandle(blob, fileHandle) {
+/** FS 直写兜底（Chrome 写出常带 MotW；优先走 write-server） */
+async function writeImageBlobToFileHandle(blob, fileHandle, filename) {
   const buf = await blob.arrayBuffer();
   const u8 = new Uint8Array(buf);
-  if (u8.length < 4 || u8[0] !== 0xff || u8[1] !== 0xd8) {
-    throw new Error("生成的不是有效 JPEG，已取消写入");
-  }
+  assertImageMagic(u8, filename || fileHandle?.name || "");
   const writable = await fileHandle.createWritable({ keepExistingData: false });
   try {
     await writable.write(u8);
@@ -989,6 +1069,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
       const stitched = await stitchByOverlap(parts, dpr);
       return {
         blob: stitched.blob,
+        canvas: stitched.canvas,
         title,
         scrollHeight,
         clientHeight,
@@ -1064,6 +1145,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
   const stitched = await stitchByOverlap(parts, dpr);
   return {
     blob: stitched.blob,
+    canvas: stitched.canvas,
     title,
     scrollHeight,
     clientHeight,
@@ -1123,7 +1205,7 @@ async function onStart() {
     const result = await captureLoop(tab.id, waitMs, firstWaitMs);
     const filename = defaultSaveFilename();
     // 截完后再出保存条（可改名）。系统 showSaveFilePicker 此时会被手势拦截，故用目录直写 / 下载另存为。
-    await showSaveBar(result.blob, saveDir || saveDirHandle, filename);
+    await showSaveBar(result.blob, saveDir || saveDirHandle, filename, result.canvas);
   } catch (err) {
     console.error(err);
     setStatus(String(err?.message || err), true);
@@ -1155,6 +1237,16 @@ if (changeDirBtn) changeDirBtn.addEventListener("click", (ev) => onBrowseOrChang
 refreshBtn.addEventListener("click", () => refreshViewportInfo());
 waitSecEl.addEventListener("change", () => persistSettings());
 firstWaitSecEl.addEventListener("change", () => persistSettings());
+if (fmtPngBtn) {
+  fmtPngBtn.addEventListener("click", () => {
+    setExportFormat("png").catch((err) => console.warn(err));
+  });
+}
+if (fmtJpgBtn) {
+  fmtJpgBtn.addEventListener("click", () => {
+    setExportFormat("jpg").catch((err) => console.warn(err));
+  });
+}
 
 (async () => {
   try {
