@@ -148,9 +148,11 @@ margin-top: -24px; border-top-left-radius: 32px; border-top-right-radius: 32px; 
 .tab-chip-wrap { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .tab-chip { display: inline-block; padding: 8px 16px; border-radius: 18px; font-size: 13px; font-weight: 600; color: var(--text-secondary); background: #F2F2F7; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
 .tab-chip.active { background: var(--text-primary); color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
-.tab-rename-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #E5E5EA; color: #1C1C1E; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1; flex-shrink: 0; }
-/* 铅笔在 chip 外侧浅底上，勿随 active 改成白字否则看不见 */
+.tab-rename-btn, .tab-delete-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: #E5E5EA; color: #1C1C1E; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1; flex-shrink: 0; }
+.tab-delete-btn { color: #FF3B30; font-size: 18px; font-weight: 600; }
+/* 铅笔/删除在 chip 外侧浅底上，勿随 active 改成白字否则看不见 */
 .tab-chip-wrap.is-active .tab-rename-btn { background: #E5E5EA; color: #1C1C1E; }
+.tab-chip-wrap.is-active .tab-delete-btn { background: #FFE5E5; color: #FF3B30; }
 /* 次级分享操作：权重低于 Tab，放在说明文案下方 */
 .section-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .box-inline-share-btn { display: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(0,0,0,0.08); background: #F2F2F7; color: var(--text-primary); cursor: pointer; white-space: nowrap; position: relative; overflow: visible; }
@@ -753,6 +755,14 @@ function isMyBoxId(id, boxes) {
   const list = boxes || appState.myBoxes;
   return !!(list && list.some(b => b.id === id));
 }
+/** 默认两个自定义盒：可改名，不可整盒删除 */
+function isDefaultMyBoxId(id) {
+  return id === 'my_custom' || id === 'my_custom2';
+}
+/** 仅导入等方式新建的自定义盒可删；默认盒与系统预设不可删 */
+function canDeleteMyBox(id, boxes) {
+  return isMyBoxId(id, boxes) && !isDefaultMyBoxId(id);
+}
 function findBoxById(id, boxes) {
   const list = boxes || appState.myBoxes;
   return list ? list.find(b => b.id === id) : null;
@@ -1120,6 +1130,7 @@ function syncModalTabActiveUI(activeId) {
     if (wrap) {
       wrap.classList.toggle('is-active', on);
       let pen = wrap.querySelector('.tab-rename-btn');
+      let delBtn = wrap.querySelector('.tab-delete-btn');
       const isMy = !!chip.getAttribute('data-box-id');
       if (on && isMy) {
         if (!pen) {
@@ -1133,8 +1144,24 @@ function syncModalTabActiveUI(activeId) {
           pen.onclick = (e) => { e.stopPropagation(); renameMyBox(boxId); };
           wrap.appendChild(pen);
         }
-      } else if (pen) {
-        pen.remove();
+        if (canDeleteMyBox(id, modalState.tempMyBoxes)) {
+          if (!delBtn) {
+            delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'tab-delete-btn';
+            delBtn.title = '删除此颜料盒';
+            delBtn.setAttribute('aria-label', '删除此颜料盒');
+            delBtn.innerText = '×';
+            const boxId = id;
+            delBtn.onclick = (e) => { e.stopPropagation(); deleteImportedMyBox(boxId); };
+            wrap.appendChild(delBtn);
+          }
+        } else if (delBtn) {
+          delBtn.remove();
+        }
+      } else {
+        if (pen) pen.remove();
+        if (delBtn) delBtn.remove();
       }
     }
   }
@@ -1234,6 +1261,29 @@ function resetCustomSet() {
   showToast('已重置为默认色');
 }
 let _renameBoxId = null;
+function deleteImportedMyBox(boxId) {
+  if (!canDeleteMyBox(boxId, modalState.tempMyBoxes)) {
+    showToast('默认自定义盒与系统方案不可删除');
+    return;
+  }
+  const box = findBoxById(boxId, modalState.tempMyBoxes);
+  if (!box) return;
+  showConfirmAction({
+    title: '删除颜料盒',
+    desc: '将删除导入的「' + box.name + '」。点「使用此方案」后才会真正保存。',
+    okText: '删除',
+    danger: true,
+    onOk: function () {
+      modalState.tempMyBoxes = (modalState.tempMyBoxes || []).filter(function (b) { return b.id !== boxId; });
+      if (modalState.viewingTabId === boxId) {
+        modalState.viewingTabId = (modalState.tempMyBoxes[0] && modalState.tempMyBoxes[0].id) || 'my_custom';
+      }
+      markPigmentModalDirty();
+      renderModalContent({ rebuildTabs: true });
+      showToast('已移除「' + box.name + '」，点「使用此方案」后生效');
+    }
+  });
+}
 function renameMyBox(boxId) {
   const box = findBoxById(boxId, modalState.tempMyBoxes);
   if (!box) return;
@@ -1505,6 +1555,16 @@ function rebuildModalTabs() {
       pen.innerText = '✎';
       pen.onclick = (e) => { e.stopPropagation(); renameMyBox(b.id); };
       wrap.appendChild(pen);
+      if (canDeleteMyBox(b.id, modalState.tempMyBoxes)) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'tab-delete-btn';
+        delBtn.title = '删除此颜料盒';
+        delBtn.setAttribute('aria-label', '删除此颜料盒');
+        delBtn.innerText = '×';
+        delBtn.onclick = (e) => { e.stopPropagation(); deleteImportedMyBox(b.id); };
+        wrap.appendChild(delBtn);
+      }
     }
     frag.appendChild(wrap);
   });
@@ -1606,7 +1666,9 @@ function renderModalContent(opts) {
   const isC = isMyBoxId(modalState.viewingTabId, modalState.tempMyBoxes);
   const curT = PRESET_TABS.find(t => t.id === modalState.viewingTabId);
   const desc = isC
-    ? '这是当前颜料盒，可自由增删颜料、改名，并用右侧「分享颜料盒」发给画友。改动需点「使用此方案」后保存。新建盒子请用标题旁的「导入颜料盒」。'
+    ? (canDeleteMyBox(modalState.viewingTabId, modalState.tempMyBoxes)
+      ? '这是导入的颜料盒，可增删颜料、改名，或点标签旁「×」删除整盒；也可用「分享颜料盒」发给画友。改动需点「使用此方案」后保存。'
+      : '这是当前颜料盒，可自由增删颜料、改名，并用右侧「分享颜料盒」发给画友。改动需点「使用此方案」后保存。新建盒子请用标题旁的「导入颜料盒」。')
     : (curT ? curT.desc : '');
   document.getElementById('setDescription').innerText = desc;
   const shareInline = document.getElementById('shareBoxInlineBtn');
