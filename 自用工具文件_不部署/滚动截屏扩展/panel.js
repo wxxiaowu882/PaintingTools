@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.2：截屏隐藏滚动条，并裁掉残留滚动条像素，避免拼进长图
+ * 1.4.3：高缩放（如 175%）下加大重叠、左右多带匹配，避免漏拼半个图标
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -931,7 +931,8 @@ function imageToCanvas(img) {
 
 /**
  * 以「滚动距离」算几何重叠为主，像素匹配只在附近微调。
- * 晓阶这类大片浅色页，纯像素匹配容易选到很小的 overlap → 控件整段重复。
+ * - 大片浅色区只采中路容易误匹配；改为左/中/右多带采样（修 175% 下左侧半个眼睛图标）
+ * - 严禁把重叠抬得比几何值高太多，否则会漏内容
  */
 function refineOverlapPx(prevCanvas, currCanvas, geometricOv) {
   const w = Math.min(prevCanvas.width, currCanvas.width);
@@ -943,36 +944,53 @@ function refineOverlapPx(prevCanvas, currCanvas, geometricOv) {
   );
   let center = Math.round(geometricOv);
   center = Math.max(0, Math.min(maxAllowed, center));
-  const window = Math.min(48, Math.max(12, Math.floor(currCanvas.height * 0.04)));
-  const lo = Math.max(0, center - window);
-  const hi = Math.min(maxAllowed, center + window);
+
+  // 允许略减重叠（多留内容）；严禁大幅增加重叠（会漏成半个图标）
+  const slackDown = Math.max(20, Math.floor(currCanvas.height * 0.04));
+  const slackUp = Math.max(6, Math.floor(currCanvas.height * 0.012));
+  const lo = Math.max(0, center - slackDown);
+  const hi = Math.min(maxAllowed, center + slackUp);
   if (hi <= lo) return center;
 
-  const sampleW = Math.min(w, 180);
-  const x0 = Math.floor((w - sampleW) / 2);
+  const sampleW = Math.min(120, Math.max(48, Math.floor(w * 0.18)));
+  const xBands = [
+    Math.max(0, Math.floor(w * 0.06)),
+    Math.max(0, Math.floor((w - sampleW) / 2)),
+    Math.max(0, Math.min(w - sampleW, Math.floor(w * 0.72))),
+  ];
   let best = center;
   let bestScore = Infinity;
-  const step = Math.max(1, Math.floor((hi - lo) / 40));
+  const step = Math.max(1, Math.floor((hi - lo) / 48));
+  const bandH = Math.min(80, Math.max(24, Math.floor(currCanvas.height * 0.06)));
 
   for (let ov = lo; ov <= hi; ov += step) {
     if (ov < 1) continue;
     if (ov >= prevCanvas.height || ov >= currCanvas.height) continue;
-    const prevData = prevCtx.getImageData(x0, prevCanvas.height - ov, sampleW, Math.min(ov, 64)).data;
-    const currData = currCtx.getImageData(x0, 0, sampleW, Math.min(ov, 64)).data;
+    const h = Math.min(ov, bandH);
     let diff = 0;
-    const stride = 16;
-    for (let i = 0; i < prevData.length; i += 4 * stride) {
-      diff +=
-        Math.abs(prevData[i] - currData[i]) +
-        Math.abs(prevData[i + 1] - currData[i + 1]) +
-        Math.abs(prevData[i + 2] - currData[i + 2]);
-      if (diff > bestScore) break;
+    const stride = 12;
+    for (const x0 of xBands) {
+      const prevData = prevCtx.getImageData(x0, prevCanvas.height - ov, sampleW, h).data;
+      const currData = currCtx.getImageData(x0, 0, sampleW, h).data;
+      for (let i = 0; i < prevData.length; i += 4 * stride) {
+        diff +=
+          Math.abs(prevData[i] - currData[i]) +
+          Math.abs(prevData[i + 1] - currData[i + 1]) +
+          Math.abs(prevData[i + 2] - currData[i + 2]);
+      }
+    }
+    // 比几何重叠更大时加罚，抑制「多裁当前帧 → 漏内容」
+    if (ov > center) {
+      diff += (ov - center) * 40;
     }
     if (diff < bestScore) {
       bestScore = diff;
       best = ov;
     }
   }
+
+  // 浅色面板上分数几乎拉不开时，信几何重叠
+  if (!Number.isFinite(bestScore) || bestScore > 1e12) return center;
   return best;
 }
 
@@ -1224,10 +1242,26 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
   clientWidth = again.clientWidth || clientWidth;
 
   const firstImg = await captureOne(tabId, gutterCrop);
-  const dpr = firstImg.width / Math.max(1, clientWidth);
-  const overlapCss = Math.min(40, Math.floor(clientHeight * 0.04));
+  // 宽高双向估 DPR，减少 125%/150%/175% 缩放时单用宽度导致的步长误差
+  const dprW = firstImg.width / Math.max(1, clientWidth);
+  const dprH = firstImg.height / Math.max(1, clientHeight);
+  const dpr = Math.max(0.5, (dprW + dprH) / 2);
+  // 高缩放下需要更大重叠吸收 scrollTop 取整误差；过小重叠会出现半个图标
+  let pageZoom = 1;
+  try {
+    pageZoom = await chrome.tabs.getZoom(tabId);
+  } catch (_) {
+    pageZoom = 1;
+  }
+  const zoomBoost = pageZoom > 1.2 ? 1.35 : 1;
+  const overlapCss = Math.min(
+    Math.floor(clientHeight * 0.28),
+    Math.max(72, Math.floor(clientHeight * 0.14 * zoomBoost))
+  );
   const step = Math.max(20, clientHeight - overlapCss);
   const totalSteps = Math.max(1, Math.ceil(maxScroll / step) + 2);
+  // 缩放页多等一拍，避免滚完未绘稳就截
+  const settleExtra = pageZoom > 1.15 ? 120 : 0;
 
   progressEl.hidden = false;
   progressEl.max = totalSteps;
@@ -1261,7 +1295,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
   // 短页（只多出不到半屏）：只拍顶+底两帧，避免中间帧导致控件重复
   if (maxScroll < clientHeight * 0.55) {
     const bottomY = await scrollToY(tabId, maxScroll + 80);
-    await sleep(waitMs);
+    await sleep(waitMs + settleExtra);
     const img = await captureOne(tabId, gutterCrop);
     if (bottomY > 2 && !framesAlmostSame(parts[0].img, img)) {
       parts.push({ img, y: bottomY });
@@ -1277,13 +1311,13 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
 
       const target = Math.min(maxScroll, y + step);
       const actualY = await scrollToY(tabId, target);
-      await sleep(waitMs);
+      await sleep(waitMs + settleExtra);
 
       if (actualY <= y + 1) {
         stuck += 1;
         if (stuck >= 2) break;
         const bottomY = await scrollToY(tabId, maxScroll + 50);
-        await sleep(waitMs);
+        await sleep(waitMs + settleExtra);
         if (bottomY <= y + 1) break;
         const img = await captureOne(tabId, gutterCrop);
         if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
@@ -1305,7 +1339,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
     }
 
     const bottomY = await scrollToY(tabId, maxScroll + 100);
-    await sleep(waitMs);
+    await sleep(waitMs + settleExtra);
     if (bottomY >= parts[parts.length - 1].y + 2) {
       const img = await captureOne(tabId, gutterCrop);
       if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
