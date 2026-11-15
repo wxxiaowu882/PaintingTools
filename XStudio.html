@@ -2556,28 +2556,101 @@ fileInput.onchange=(e)=>{
     ['pointerdown', 'touchstart'].forEach(ev => btn.addEventListener(ev, bump, { passive: true }));
   });
 })();
+/** 缩放下限：contain——至少一对对边贴住画布（左右或上下），禁止四面悬空 */
+function getMinImageScale(r) {
+  const box = r || imgWrapper.getBoundingClientRect();
+  const nw = imgElement.naturalWidth, nh = imgElement.naturalHeight;
+  if (!box.width || !box.height || !nw || !nh) return 1;
+  return Math.min(box.width / nw, box.height / nh);
+}
+/** 夹紧缩放与位移：小边居中贴对边；大边不可拖出露双空隙 */
+function clampImageTransform() {
+  const r = imgWrapper.getBoundingClientRect();
+  const nw = imgElement.naturalWidth, nh = imgElement.naturalHeight;
+  if (!r.width || !nw) return;
+  const minS = getMinImageScale(r);
+  if (!(state.scale >= minS)) state.scale = minS;
+  const w = nw * state.scale;
+  const h = nh * state.scale;
+  if (w <= r.width + 0.5) state.x = (r.width - w) / 2;
+  else state.x = Math.min(0, Math.max(r.width - w, state.x));
+  if (h <= r.height + 0.5) state.y = (r.height - h) / 2;
+  else state.y = Math.min(0, Math.max(r.height - h, state.y));
+}
 function resetV(){
   const r = imgWrapper.getBoundingClientRect();
   if (r.width === 0 || !imgElement.naturalWidth) return;
-  // 左右顶足画布（fit width）；上下可留白或裁切
+  // 初始：左右顶足画布（fit width）；上下可留白或裁切
   state.scale = r.width / imgElement.naturalWidth;
   state.x = 0;
   state.y = (r.height - imgElement.naturalHeight * state.scale) / 2;
   crossPos = { x: 0, y: 0 };
+  clampImageTransform();
   upC(); upT();
 }
-function upT(){imgElement.style.transform=`translate3d(${state.x}px,${state.y}px,0) scale(${state.scale})`}
+function upT(){ clampImageTransform(); imgElement.style.transform=`translate3d(${state.x}px,${state.y}px,0) scale(${state.scale})`}
 function upC(){crosshair.style.transform=`translate(calc(-50% + ${crossPos.x}px),calc(-50% + ${crossPos.y}px))`}
 let isD=false,sX=0,sY=0,iX=0,iY=0,iDist=0,iScale=1,pX=0,pY=0,isDC=false;
+/** PC 开 F12「手机模式」：UA 像手机，但平台仍是桌面 OS。真机（iOS/Android）不会命中。 */
+function isDesktopMobileEmulation() {
+  try {
+    const uad = navigator.userAgentData;
+    if (uad && uad.mobile) {
+      const p = String(uad.platform || '');
+      if (/Windows|macOS|Linux|Chrome OS/i.test(p)) return true;
+    }
+  } catch (_e) {}
+  const ua = navigator.userAgent || '';
+  const plat = navigator.platform || '';
+  const uaMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(ua);
+  const platDesktop = /Win32|Win64|MacIntel|Linux x86_64|Linux i686/i.test(plat);
+  return uaMobile && platDesktop;
+}
 crosshair.ontouchstart=(e)=>{ e.preventDefault(); crosshair.classList.remove('guide-active'); if(e.touches.length===1){isDC=true;isD=false;sX=e.touches[0].clientX;sY=e.touches[0].clientY;iX=crossPos.x;iY=crossPos.y;e.stopPropagation()} };
 crosshair.onmousedown=(e)=>{ e.preventDefault(); crosshair.classList.remove('guide-active'); isDC=true;isD=false;sX=e.clientX;sY=e.clientY;iX=crossPos.x;iY=crossPos.y;e.stopPropagation() };
 function hGM(cx,cy){if(isDC){const r=imgWrapper.getBoundingClientRect(),w=r.width/2-20,h=r.height/2-20;let nx=iX+(cx-sX),ny=iY+(cy-sY);crossPos.x=Math.max(-w,Math.min(w,nx));crossPos.y=Math.max(-h,Math.min(h,ny));upC();return true}return false}
-imgWrapper.ontouchstart=(e)=>{if(e.touches.length===2){isDC=false;e.preventDefault();iDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);iScale=state.scale;const r=imgWrapper.getBoundingClientRect(),cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;pX=(cx-state.x)/state.scale;pY=(cy-state.y)/state.scale;iX=state.x;iY=state.y}};
-imgWrapper.ontouchmove=(e)=>{if(isDC){hGM(e.touches[0].clientX,e.touches[0].clientY);upRP();return}if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(iDist>0){state.scale=iScale*(d/iDist);const r=imgWrapper.getBoundingClientRect(),cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;state.x=cx-pX*state.scale;state.y=cy-pY*state.scale;upT();upRP()}}};
+imgWrapper.ontouchstart=(e)=>{
+  if (imgElement.style.display === 'none') return;
+  if (e.touches.length === 2) {
+    isDC = false; isD = false; e.preventDefault();
+    iDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    iScale = state.scale;
+    const r = imgWrapper.getBoundingClientRect();
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    pX = (cx - state.x) / state.scale; pY = (cy - state.y) / state.scale;
+    iX = state.x; iY = state.y;
+  } else if (e.touches.length === 1 && !isDC && isDesktopMobileEmulation()) {
+    // 仅桌面 DevTools 手机模式：鼠标合成的单指可拖图；真机仍禁止单指拖图
+    isD = true; isDC = false;
+    sX = e.touches[0].clientX; sY = e.touches[0].clientY;
+    iX = state.x; iY = state.y;
+  }
+};
+imgWrapper.ontouchmove=(e)=>{
+  if (isDC) { hGM(e.touches[0].clientX, e.touches[0].clientY); upRP(); return; }
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (iDist > 0) {
+      state.scale = iScale * (d / iDist);
+      const r = imgWrapper.getBoundingClientRect();
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+      const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+      state.x = cx - pX * state.scale; state.y = cy - pY * state.scale;
+      upT(); upRP();
+    }
+  } else if (isD && e.touches.length === 1 && isDesktopMobileEmulation()) {
+    e.preventDefault();
+    state.x = iX + (e.touches[0].clientX - sX);
+    state.y = iY + (e.touches[0].clientY - sY);
+    upT(); upRP();
+  }
+};
 imgWrapper.onmousedown=(e)=>{if(imgElement.style.display==='none')return;isD=true;sX=e.clientX;sY=e.clientY;iX=state.x;iY=state.y};
 window.onmousemove=(e)=>{if(isDC){hGM(e.clientX,e.clientY);upRP()}else if(isD){state.x=iX+(e.clientX-sX);state.y=iY+(e.clientY-sY);upT();upRP()}};
 window.onmouseup=()=>{isDC=isD=false}; window.ontouchend=()=>{isDC=isD=false}; window.ontouchcancel=()=>isDC=isD=false;
-imgWrapper.onwheel=(e)=>{e.preventDefault();const d=e.deltaY>0?0.9:1.1;state.scale*=d;const r=imgWrapper.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;state.x=mx-(mx-state.x)*d;state.y=my-(my-state.y)*d;upT();upRP()};
+imgWrapper.onwheel=(e)=>{e.preventDefault();const d=e.deltaY>0?0.9:1.1;const prev=state.scale;state.scale*=d;const r=imgWrapper.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;state.x=mx-(mx-state.x)*(state.scale/prev);state.y=my-(my-state.y)*(state.scale/prev);upT();upRP()};
 // === 取色与计算逻辑 ===
 function upRP(){
   if(!imgElement.src||imgElement.style.display==='none')return;
