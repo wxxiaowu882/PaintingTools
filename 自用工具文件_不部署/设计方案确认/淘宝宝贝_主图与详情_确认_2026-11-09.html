@@ -2512,14 +2512,47 @@
     .collage-layer {
       position: absolute;
       box-sizing: border-box;
-      overflow: hidden;
+      /* 外层可见：投影可探出图层；真正裁图靠内部 .collage-layer-clip */
+      overflow: visible;
       cursor: move;
       /* 不用 outline：部分内核 outline 不随父级 overflow 裁切，会像「超出画布还显示」 */
       outline: none;
-      box-shadow: inset 0 0 0 1px transparent;
+      --col-proj: none;
+      box-shadow: var(--col-proj);
+    }
+    .collage-layer[data-col-shadow="soft"] {
+      /* 轻：近距软影，略浮起 */
+      --col-proj:
+        0 2px 6px rgba(0, 0, 0, 0.18),
+        0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+    .collage-layer[data-col-shadow="mid"] {
+      /* 标准：接近弹窗层级 */
+      --col-proj:
+        0 4px 12px rgba(0, 0, 0, 0.22),
+        0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+    .collage-layer[data-col-shadow="deep"] {
+      /* 重：更强纵深，仍偏克制 */
+      --col-proj:
+        0 6px 16px rgba(0, 0, 0, 0.26),
+        0 22px 56px rgba(0, 0, 0, 0.55);
     }
     .collage-layer.is-sel {
       z-index: 3;
+    }
+    .collage-layer-clip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px transparent;
+      /* 须可点：若 none，点击会穿到下层，图层拖不动 */
+    }
+    .collage-layer.is-sel .collage-layer-clip {
       box-shadow: inset 0 0 0 1px rgba(203,184,146,0.85);
     }
     .collage-layer img {
@@ -2527,6 +2560,11 @@
       max-width: none;
       pointer-events: none;
       -webkit-user-drag: none;
+    }
+    .collage-side .btn-row .btn.is-on {
+      border-color: rgba(203,184,146,0.65);
+      color: #f3f1ec;
+      background: rgba(203,184,146,0.14);
     }
     /* 角=等比缩放；边=虚拟剪裁（在大画布上直接拖） */
     .collage-handle {
@@ -2789,7 +2827,13 @@
             <button type="button" class="btn" id="btnColDown" title="与下一层对调">下沉1</button>
           </div>
           <div class="row"><span>圆角</span><input type="range" id="colRadius" min="0" max="50" step="1" value="0" /><span class="val" id="colRadiusVal">0%</span></div>
-          <p class="tip">圆角按图层短边百分比（0 直角，50 接近圆角胶囊）。拖图层中间可移动；方向键微调（Shift 加大）；拖<strong>边</strong>剪裁；拖<strong>角</strong>缩放。选中后 Delete 删除。</p>
+          <div class="btn-row" id="colShadowBtns" style="margin-top:4px">
+            <button type="button" class="btn" data-col-shadow="off" title="无投影">无</button>
+            <button type="button" class="btn" data-col-shadow="soft" title="轻投影">轻</button>
+            <button type="button" class="btn" data-col-shadow="mid" title="标准投影（推荐）">标准</button>
+            <button type="button" class="btn" data-col-shadow="deep" title="重投影">重</button>
+          </div>
+          <p class="tip">投影按<strong>选中图层</strong>单独记；四档预设（无/轻/标准/重），保存拼图时烤进图。圆角按图层短边百分比（0 直角，50 接近圆角胶囊）。拖图层中间可移动；方向键微调（Shift 加大）；拖<strong>边</strong>剪裁；拖<strong>角</strong>缩放。选中后 Delete 删除。</p>
         </aside>
       </div>
     </div>
@@ -8108,6 +8152,35 @@
       if (B - T < 0.04) B = Math.min(1, T + 0.04);
       return { L, T, R, B };
     }
+    function normalizeCollageShadow(raw) {
+      const s = String(raw == null ? 'off' : raw).toLowerCase();
+      if (s === 'soft' || s === 'light') return 'soft';
+      if (s === 'mid' || s === 'std' || s === 'standard') return 'mid';
+      if (s === 'deep' || s === 'heavy') return 'deep';
+      return 'off';
+    }
+    /** 导出 canvas 用：多层软影（近似 CSS 双层 box-shadow），按图层短边略缩放 */
+    function collageShadowDrawSpecs(level, boxW, boxH) {
+      const key = normalizeCollageShadow(level);
+      if (key === 'off') return [];
+      const short = Math.max(24, Math.min(Number(boxW) || 0, Number(boxH) || 0) || 120);
+      const s = Math.max(0.55, Math.min(2.4, short / 160));
+      const packs = {
+        soft: [
+          { ox: 0, oy: 2 * s, blur: 6 * s, color: 'rgba(0,0,0,0.18)' },
+          { ox: 0, oy: 7 * s, blur: 18 * s, color: 'rgba(0,0,0,0.28)' }
+        ],
+        mid: [
+          { ox: 0, oy: 3.5 * s, blur: 10 * s, color: 'rgba(0,0,0,0.22)' },
+          { ox: 0, oy: 12 * s, blur: 30 * s, color: 'rgba(0,0,0,0.42)' }
+        ],
+        deep: [
+          { ox: 0, oy: 5 * s, blur: 14 * s, color: 'rgba(0,0,0,0.26)' },
+          { ox: 0, oy: 18 * s, blur: 46 * s, color: 'rgba(0,0,0,0.55)' }
+        ]
+      };
+      return packs[key] || [];
+    }
     function normalizeCollageLayer(raw) {
       const o = raw && typeof raw === 'object' ? raw : {};
       const natW = Math.max(0, Math.round(Number(o.natW) || 0));
@@ -8121,6 +8194,8 @@
         w: clampPct(o.w != null ? Number(o.w) : 42, 6, 120),
         /* 圆角：相对图层短边的百分比 0–50（导出与预览同一口径） */
         radius: Math.max(0, Math.min(50, Math.round(Number(o.radius) || 0))),
+        /* 投影：off / soft / mid / deep（分图层；保存时烤进图） */
+        shadow: normalizeCollageShadow(o.shadow),
         crop: normalizeCollageCrop(o.crop)
       };
       /* 源图像素：显示框比例必须按「剪裁后真实像素」算，不能用裁切分数比（整图分数比恒为 1→假方） */
@@ -8328,6 +8403,7 @@
       el.style.width = boxW + 'px';
       el.style.height = boxH + 'px';
       el.style.borderRadius = collageLayerRadiusPx(layer, boxW, boxH) + 'px';
+      el.setAttribute('data-col-shadow', normalizeCollageShadow(layer.shadow));
       const img = el.querySelector('img');
       if (img && img.naturalWidth) applyCollageImgCropCss(img, layer, boxW, boxH);
     }
@@ -8366,6 +8442,9 @@
         const el = document.createElement('div');
         el.className = 'collage-layer' + (layer.id === keepSel ? ' is-sel' : '');
         el.setAttribute('data-col-id', layer.id);
+        el.setAttribute('data-col-shadow', normalizeCollageShadow(layer.shadow));
+        const clip = document.createElement('div');
+        clip.className = 'collage-layer-clip';
         const img = document.createElement('img');
         img.alt = '';
         img.draggable = false;
@@ -8378,7 +8457,8 @@
           layoutCollageLayerEl(el, layer, sz.sw, sz.sh);
         };
         img.src = layer.src;
-        el.appendChild(img);
+        clip.appendChild(img);
+        el.appendChild(clip);
         appendCollageLayerChrome(el);
         layoutCollageLayerEl(el, layer, sw, sh);
         stage.appendChild(el);
@@ -8440,6 +8520,26 @@
       }
       if (val) val.textContent = r + '%';
     }
+    function syncCollageShadowControl() {
+      const layer = selectedCollageLayer();
+      const cur = layer ? normalizeCollageShadow(layer.shadow) : 'off';
+      document.querySelectorAll('#colShadowBtns [data-col-shadow]').forEach((btn) => {
+        const key = normalizeCollageShadow(btn.getAttribute('data-col-shadow'));
+        btn.classList.toggle('is-on', !!layer && key === cur);
+        btn.disabled = !layer;
+      });
+    }
+    function setSelectedCollageShadow(level) {
+      const layer = selectedCollageLayer();
+      if (!layer) return;
+      layer.shadow = normalizeCollageShadow(level);
+      const stage = document.getElementById('collageStage');
+      const el = stage && stage.querySelector('.collage-layer[data-col-id="' + layer.id + '"]');
+      if (el) el.setAttribute('data-col-shadow', layer.shadow);
+      syncCollageShadowControl();
+      pulseCollageGuides();
+      setSaveHint('图层投影：' + ({ off: '无', soft: '轻', mid: '标准', deep: '重' }[layer.shadow] || layer.shadow) + '（保存拼图后写入本槽）');
+    }
     function selectCollageLayer(id) {
       collageSelId = id || '';
       const stage = document.getElementById('collageStage');
@@ -8449,6 +8549,7 @@
         });
       }
       syncCollageRadiusControl();
+      syncCollageShadowControl();
       if (collageSelId) pulseCollageGuides();
       else hideCollageGuides();
     }
@@ -8521,6 +8622,7 @@
         requestAnimationFrame(() => {
           renderCollageStage();
           syncCollageRadiusControl();
+          syncCollageShadowControl();
           pulseCollageGuides();
           const stage = document.getElementById('collageStage');
           if (stage) {
@@ -8659,8 +8761,52 @@
         const sw = Math.max(1, sw0 * (u1 - u0));
         const sh = Math.max(1, sh0 * (v1 - v0));
         const rad = collageLayerRadiusPx(layer, dw0, dh0);
+        /* 投影：离屏打软影再合成，避免 destination-out 抠穿下层；实体抠掉后只留影 */
+        const shadowSpecs = collageShadowDrawSpecs(layer.shadow, dw0, dh0);
+        if (shadowSpecs.length) {
+          const shC = document.createElement('canvas');
+          shC.width = baseW;
+          shC.height = baseH;
+          const sctx = shC.getContext('2d');
+          if (sctx) {
+            function pathRoundOn(c, x, y, w, h, r0) {
+              const r = Math.max(0, Math.min(r0, Math.min(w, h) / 2));
+              c.beginPath();
+              if (r <= 0.5) {
+                c.rect(x, y, w, h);
+                return;
+              }
+              c.moveTo(x + r, y);
+              c.arcTo(x + w, y, x + w, y + h, r);
+              c.arcTo(x + w, y + h, x, y + h, r);
+              c.arcTo(x, y + h, x, y, r);
+              c.arcTo(x, y, x + w, y, r);
+              c.closePath();
+            }
+            for (let si = 0; si < shadowSpecs.length; si++) {
+              const sp = shadowSpecs[si];
+              sctx.save();
+              sctx.shadowOffsetX = sp.ox;
+              sctx.shadowOffsetY = sp.oy;
+              sctx.shadowBlur = sp.blur;
+              sctx.shadowColor = sp.color;
+              pathRoundOn(sctx, dx0, dy0, dw0, dh0, rad);
+              sctx.fillStyle = '#000';
+              sctx.fill();
+              sctx.shadowColor = 'rgba(0,0,0,0)';
+              sctx.shadowBlur = 0;
+              sctx.shadowOffsetX = 0;
+              sctx.shadowOffsetY = 0;
+              sctx.globalCompositeOperation = 'destination-out';
+              pathRoundOn(sctx, dx0, dy0, dw0, dh0, rad);
+              sctx.fill();
+              sctx.restore();
+            }
+            ctx.drawImage(shC, 0, 0);
+          }
+        }
         ctx.save();
-        /* 先限制在画布内，再按整层圆角裁（与舞台 overflow + border-radius 一致） */
+        /* 先限制在画布内，再按整层圆角裁（与舞台 clip + border-radius 一致） */
         ctx.beginPath();
         ctx.rect(0, 0, baseW, baseH);
         ctx.clip();
@@ -8878,6 +9024,11 @@
       if (val) val.textContent = layer.radius + '%';
       refreshCollageLayerEl(layer.id);
       pulseCollageGuides();
+    });
+    document.querySelectorAll('#colShadowBtns [data-col-shadow]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setSelectedCollageShadow(btn.getAttribute('data-col-shadow'));
+      });
     });
 
     /* 点画布周围空白 / 顶栏空白：熄灭选中与辅助线 */
