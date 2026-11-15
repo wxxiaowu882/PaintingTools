@@ -3066,7 +3066,6 @@
       series: { h3: '还可以搭配' },
       overviewBoard: {
         h3: '',
-        hint: '【编辑提示】与上方淘宝主图无共用贴图、无共用文案：此处为详情通览初版（字稍长、字号按详情阅读），请单独贴图。',
         foot: '场景与功能'
       }
     };
@@ -3117,7 +3116,6 @@
       series: { h3: '还可以搭配' },
       overviewBoard: {
         h3: '',
-        hint: '【编辑提示】与上方淘宝主图无共用贴图、无共用文案：此处为详情通览初版（字稍长、字号按详情阅读），请单独贴图。',
         foot: '色阶与网格'
       },
       region_scene: {
@@ -3178,7 +3176,6 @@
       series: { h3: '还可以搭配' },
       overviewBoard: {
         h3: '',
-        hint: '【编辑提示】总览 5 屏：①总起 ②配方 ③练习 ④颜料盒 ⑤开通。与主图无共用贴图；请单独贴图。',
         foot: '配方 · 练习 · 颜料盒 · 分享'
       },
       region_mix: {
@@ -3324,8 +3321,6 @@
       },
       overviewBoard: {
         h3: '',
-        /* 仅编辑态可见；预览详情必须藏掉（见 .editor-only / .dyn-hint） */
-        hint: '【编辑提示】与上方淘宝主图无共用贴图、无共用文案：此处为详情通览初版（字稍长、字号按详情阅读），请单独贴图。',
         /* 过桥短标；旧草稿「—— 下面…」渲染时会归一到此 */
         foot: '场景与功能'
       }
@@ -3335,6 +3330,7 @@
     let draft = null;
     let store = loadStore();
     migrateBelowOverviewShadeStarts();
+    migrateStripEditorTipHints();
     let detailView = 'phone'; // phone | pc
     let hideDraftCopy = false;
     let previewDetail = false;
@@ -3903,6 +3899,7 @@
       if (fillMissing) fillMissingImagesFromStore(next);
       else store = mergeStores(next, {});
       migrateBelowOverviewShadeStarts();
+      migrateStripEditorTipHints();
       saveStore();
       /* 必须 skipLiveFlush：否则旧 DOM 文案会经 flushLiveCopyFields 盖掉刚导入的稿 */
       render(currentId, { skipLiveFlush: true });
@@ -4374,6 +4371,14 @@
         applyOvCopyBoxStyle(copy, readOvLayout(key, mode));
       });
     }
+    /** 旧稿里误把「仅给自己看的编辑提示」写进可编辑 hint；买家详情不应出现 */
+    function isEditorTipText(s) {
+      return /^【编辑提示】/.test(String(s == null ? '' : s).trim());
+    }
+    function sanitizeBuyerHint(s) {
+      const t = String(s == null ? '' : s);
+      return isEditorTipText(t) ? '' : t;
+    }
     function resolveDetailBlock(pid, blockId) {
       const defs = detailDefaultsFor(pid);
       const def = defs[blockId] || {};
@@ -4383,6 +4388,9 @@
         if (Array.isArray(over[arrKey])) out[arrKey] = over[arrKey].slice();
         else if (Array.isArray(def[arrKey])) out[arrKey] = def[arrKey].slice();
       });
+      if (Object.prototype.hasOwnProperty.call(out, 'hint')) {
+        out.hint = sanitizeBuyerHint(out.hint);
+      }
       return out;
     }
     function blankClass(s) {
@@ -4478,6 +4486,33 @@
             bag.detail[k] = next;
           });
         }
+      });
+      if (changed) {
+        try { saveStore(); } catch (_e) {}
+      }
+      return changed;
+    }
+    /** 草稿迁移：清掉误存进 detailText 的「【编辑提示】…」（非买家正文） */
+    function migrateStripEditorTipHints() {
+      if (!store || typeof store !== 'object') return 0;
+      let changed = 0;
+      Object.keys(store).forEach((pid) => {
+        if (pid === '_meta') return;
+        const bag = store[pid];
+        if (!bag || !bag.detailText || typeof bag.detailText !== 'object') return;
+        Object.keys(bag.detailText).forEach((blockId) => {
+          const block = bag.detailText[blockId];
+          if (!block || typeof block !== 'object') return;
+          if (isEditorTipText(block.hint)) {
+            block.hint = '';
+            changed += 1;
+          }
+          /* 总览板不再承载 hint 字段 */
+          if (blockId === 'overviewBoard' && Object.prototype.hasOwnProperty.call(block, 'hint')) {
+            delete block.hint;
+            changed += 1;
+          }
+        });
       });
       if (changed) {
         try { saveStore(); } catch (_e) {}
@@ -4606,9 +4641,12 @@
           arr[idx] = val;
           bag.detailText[blockId][field] = arr;
           n += 1;
-        } else if (bag.detailText[blockId][field] !== val) {
-          bag.detailText[blockId][field] = val;
-          n += 1;
+        } else {
+          const nextVal = field === 'hint' ? sanitizeBuyerHint(val) : val;
+          if (bag.detailText[blockId][field] !== nextVal) {
+            bag.detailText[blockId][field] = nextVal;
+            n += 1;
+          }
         }
       });
       scope.querySelectorAll('.ov-slot[data-ov-edit="1"] [data-ov-field]').forEach((el) => {
@@ -5126,7 +5164,7 @@
         root[blockId] = {
           bh: region.bh,
           h3: region.title,
-          hint: '【编辑提示】区域内可添加多图：上方写「图片说明」；两图之间可「在此插入」；按住「拖动排序」可插队；底边拖条调可见高度。',
+          hint: '',
           foot: region.foot || ''
         };
       } else if (region.foot && root[blockId].foot == null) {
@@ -5136,6 +5174,7 @@
       /* 写生台宝贝：规模区勿写「课/课表」（旧草稿若带词则回落到预设） */
       let bhShow = txt.bh || region.bh;
       let h3Show = txt.h3 || region.title;
+      let hintShow = sanitizeBuyerHint(txt.hint || '');
       let footText = (txt.foot != null && txt.foot !== '') ? txt.foot : (region.foot || '');
       if (region.id === 'scale') {
         if (/课表|课程/.test(String(bhShow || ''))) bhShow = region.bh;
@@ -5144,7 +5183,7 @@
       }
       let listHtml = '';
       if (!items.length) {
-        listHtml = '<p class="dyn-hint" style="margin:0">暂无图片，点下方添加。</p>';
+        listHtml = '<p class="dyn-hint editor-only" style="margin:0">暂无图片，点下方添加。</p>';
       } else {
         items.forEach((it, i) => {
           listHtml += insertGapHtml(region.id, i);
@@ -5155,7 +5194,7 @@
         <div class="block visual" data-region-block="${esc(region.id)}">
           ${edDetail(blockId, 'bh', bhShow, { tag: 'div', extraClass: 'bh' })}
           ${edDetail(blockId, 'h3', h3Show, { tag: 'h3' })}
-          ${edDetail(blockId, 'hint', txt.hint || '', { tag: 'p', extraClass: 'dyn-hint editor-only' })}
+          ${edDetail(blockId, 'hint', hintShow, { tag: 'p', ph: '点此写图外说明（买家可见）' })}
           <div class="dyn-list" data-dyn-list="${esc(region.id)}">
             ${listHtml}
           </div>
@@ -5193,7 +5232,6 @@
         <div class="block visual" data-overview-board="1">
           <div class="bh">详情 · 总览（${n} 屏）</div>
           ${h3Show ? edDetail('overviewBoard', 'h3', h3Show, { tag: 'h3' }) : ''}
-          ${edDetail('overviewBoard', 'hint', board.hint, { tag: 'p', extraClass: 'dyn-hint editor-only' })}
           <div class="overview-stack">
           ${cards.map((_base, i) => {
             const c = resolveOverviewCard(p, i);
@@ -6743,7 +6781,7 @@
             arr[idx] = val;
             bag.detailText[blockId][field] = arr;
           } else {
-            bag.detailText[blockId][field] = val;
+            bag.detailText[blockId][field] = field === 'hint' ? sanitizeBuyerHint(val) : val;
           }
         };
         /* 富文本：不能走 wireEditableField 的 textContent 路径，否则粗体会被抹掉 */
