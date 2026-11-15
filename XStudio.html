@@ -60,7 +60,21 @@ display: flex; flex-direction: column; align-items: center; justify-content: cen
 50% { transform: translate(-50%, -50%) scale(1.4); box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 0 10px rgba(var(--crosshair-guide-rgb), 0); }
 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 0 1px rgba(28,28,30,0.55), 0 0 0 0 rgba(var(--crosshair-guide-rgb), 0); } }
 .stage-hint { position: absolute; top: 16px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 40; opacity: 0; transition: opacity 0.35s ease; } .stage-hint.visible { opacity: 1; }
-.stage-hint-pill { background: rgba(255,255,255,0.6); backdrop-filter: blur(6px); padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; color: var(--text-secondary); box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.2); }
+/* 叠在参考图上时仍可读：底更实、字更深、轻描边，双端共用 */
+.stage-hint-pill {
+  background: rgba(255,255,255,0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1C1C1E;
+  letter-spacing: 0.2px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.06);
+  border: 1px solid rgba(255,255,255,0.85);
+  text-shadow: none;
+}
 .palette-tray { flex: 1; background: var(--surface-panel); position: relative; display: flex; flex-direction: column; align-items: center;
 margin-top: -24px; border-top-left-radius: 32px; border-top-right-radius: 32px; z-index: 10; padding-bottom: 60px; box-shadow: 0 -4px 20px rgba(0,0,0,0.02); }
 .tray-handle { width: 40px; height: 4px; background: #D1D1D6; border-radius: 2px; margin: 12px auto; opacity: 0.6; } .tray-header-bar { width: 100%; height: 60px; position: absolute; top: 0; left: 0; z-index: 20; pointer-events: none; }
@@ -254,6 +268,131 @@ body.capture-mode .manual-adjust-bar { overflow: visible; flex-wrap: wrap; paddi
   .xstudio-img-nav { width: 48px; min-height: 56px; }
   .xstudio-img-nav-chevron { font-size: 26px; }
 }
+/* === PC 宽屏主页（≥900px）：不影响手机默认路径；分享出图强制 windowWidth:480，此段不会进调色卡 === */
+.stage-hint-pointer { display: none; }
+.tray-hint-pointer { display: none; }
+.tray-hint-msg { color: var(--text-secondary); font-size: 13px; font-weight: 500; margin-top: 16px; opacity: 0.8; text-align: center; line-height: 1.5; max-width: 280px; }
+@media (min-width: 900px) {
+  .stage-hint-touch { display: none; }
+  .stage-hint-pointer { display: inline-block; }
+  .tray-hint-touch { display: none; }
+  .tray-hint-pointer { display: inline; }
+  .tray-hint-msg { max-width: 360px; }
+  /* B：结果区略加宽；弱化手机托盘手感 */
+  .focus-blob-wrapper { max-width: 480px; }
+  .section-header { max-width: 480px; }
+  .manual-adjust-bar { max-width: 480px; }
+  .tray-handle { display: none; }
+  .palette-tray {
+    margin-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    box-shadow: none;
+    border-left: 1px solid rgba(0,0,0,0.06);
+  }
+  /* C：左图右结果，一屏对照 */
+  .app-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 460px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .brand-bar { grid-column: 1 / -1; grid-row: 1; }
+  .app-header { grid-column: 1 / -1; grid-row: 2; }
+  .palette-stage {
+    grid-column: 1;
+    grid-row: 3;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    align-self: stretch;
+  }
+  .palette-tray {
+    grid-column: 2;
+    grid-row: 3;
+    flex: none;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-top: 4px;
+    padding-bottom: 28px;
+    align-self: stretch;
+    justify-content: flex-start;
+  }
+  /* 顶栏改回流：色域胶囊 / 自动调色不再被 overflow 裁切 */
+  .tray-header-bar {
+    position: relative;
+    height: 56px;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .status-badge-container { top: 12px; left: 14px; }
+  .action-group { top: 12px; right: 14px; }
+  #focusContainer {
+    min-height: 220px;
+    margin-top: 4px;
+    justify-content: flex-start;
+    /* 给 ΔE 徽章留出上探空间，避免被裁 */
+    padding-top: 34px;
+  }
+  .delta-e-badge { top: -28px; }
+  /* 颜料名略放大，但颜色弱一档，不抢配方主视觉 */
+  .adjust-chip-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #8E8E93;
+    width: 68px;
+    margin-top: 4px;
+    letter-spacing: 0.2px;
+  }
+  .adjust-chip { width: 48px; height: 40px; }
+  .app-footer { top: 0; margin-bottom: 0; padding: 16px 20px 8px; }
+  /* 分享预览：整图缩放入视口，不要滚动条 */
+  .share-result-overlay {
+    padding: 16px 24px 12px;
+    box-sizing: border-box;
+    justify-content: center;
+    gap: 10px;
+  }
+  .share-img-wrapper {
+    max-width: min(380px, 40vw);
+    /* 预留提示 + 关闭按钮高度，避免图底被挤出 */
+    max-height: calc(100vh - 150px);
+    max-height: calc(100dvh - 150px);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 auto;
+  }
+  .share-img-wrapper img {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+    max-height: calc(100vh - 150px);
+    max-height: calc(100dvh - 150px);
+    object-fit: contain;
+  }
+  .share-hint-text { margin-top: 0; flex-shrink: 0; }
+  .share-close-btn { margin-top: 0; flex-shrink: 0; }
+  /* 分享出图瞬间：避免 capture-mode 与网格抢高度 */
+  body.capture-mode .app-container {
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
 </style> <style> /* === [新增] 统一导航系统样式 (XStudio 修复版) === */
 .nav-font-hairline{font-weight:100!important;font-family:'Inter',sans-serif!important} .nav-font-thin{font-weight:200!important;font-family:'Inter',sans-serif!important}
 /* [新增] 顶部品牌栏样式：关键修复点 */ .brand-bar { width: 100%; padding: 10px 16px; background: #fff; display: flex; justify-content: space-between; align-items: center;
@@ -292,11 +431,11 @@ border-radius: 8px; border: 1px solid rgba(0,0,0,0.03); padding-right: 8px; /* �
 </div>
 <button type="button" id="xstudio-img-nav-prev" class="xstudio-img-nav" aria-label="上一张图片" title="上一张"><span class="xstudio-img-nav-chevron" aria-hidden="true">‹</span></button>
 <button type="button" id="xstudio-img-nav-next" class="xstudio-img-nav" aria-label="下一张图片" title="下一张"><span class="xstudio-img-nav-chevron" aria-hidden="true">›</span></button>
-<div id="stageHint" class="stage-hint"><div class="stage-hint-pill">双指移动图片，单指拖动十字准心</div></div> </div>
+<div id="stageHint" class="stage-hint"><div class="stage-hint-pill stage-hint-touch">双指移动图片，单指拖动十字准心</div><div class="stage-hint-pill stage-hint-pointer">滚轮缩放或拖拽移动图片，拖动准心取色</div></div> </div>
 <div class="palette-tray" id="tray"> <div class="tray-handle"></div> <div class="tray-header-bar">
 <div id="statusBadgeContainer" class="status-badge-container"></div>
 <div class="action-group" id="mainActionGroup" style="display: none;"><button class="pick-btn primary" id="pickBtn" onclick="triggerAutoMix()" ontouchstart="event.stopPropagation()">自动调色</button></div>
-</div> <div id="focusContainer"><div id="trayHint">点击上方打开图片选色</div></div> <div class="section-header" id="manualBarHeader" style="display:none; align-items: center; justify-content: space-between;">
+</div> <div id="focusContainer"><div id="trayHint" class="tray-hint-msg"><span class="tray-hint-touch">点击上方打开图片选色</span><span class="tray-hint-pointer">在左侧打开图片选色</span></div></div> <div class="section-header" id="manualBarHeader" style="display:none; align-items: center; justify-content: space-between;">
 <div style="display:flex; align-items:center; gap:10px;"><span>当前颜料盒</span></div> <button class="pick-btn" id="practiceBtn" style="height: 28px; font-size: 12px; padding: 0 12px;" onclick="triggerPractice()">调色练习</button>
 </div> <div class="manual-adjust-bar" id="manualBar" style="display:none;"></div> <div class="app-footer">晓色 · 调色助手</div> </div> </div>
 <input type="file" id="fileInput" accept="image/*" style="display:none">
@@ -2236,7 +2375,7 @@ function applyImageFromSrc(src, opts) {
     document.getElementById('uploadContainer').style.display = 'none';
     imgElement.style.display = 'block';
     const trayContainer = document.getElementById('focusContainer');
-    trayContainer.innerHTML = '<div id="trayHint" style="color:var(--text-secondary);font-size:13px;font-weight:500;margin-top:16px;opacity:0.8;text-align:center;line-height:1.5;max-width:280px;">拖动准心或双指移动取色</div>';
+    trayContainer.innerHTML = '<div id="trayHint" class="tray-hint-msg"><span class="tray-hint-touch">拖动准心或双指移动取色</span><span class="tray-hint-pointer">拖动准心取色；滚轮缩放，拖拽移动图片</span></div>';
     document.getElementById('mainActionGroup').style.display = 'flex';
     document.getElementById('stageHint').classList.add('visible');
     offC.width = imgElement.naturalWidth; offC.height = imgElement.naturalHeight;
