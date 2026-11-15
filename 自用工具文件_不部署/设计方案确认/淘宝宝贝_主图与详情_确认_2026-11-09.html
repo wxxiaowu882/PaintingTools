@@ -146,6 +146,85 @@
       color: #d7e8c8;
       background: rgba(12,18,14,0.94);
     }
+    /* 叠字字段工具：贴在视口底部单行横滑，不挡画面文案 */
+    .float-dock-field {
+      left: 50%;
+      right: auto;
+      top: auto;
+      bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      justify-content: flex-start;
+      align-items: center;
+      flex-wrap: nowrap;
+      max-width: min(560px, calc(100vw - 16px));
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      z-index: 10070;
+      pointer-events: auto;
+      padding: 6px 8px;
+      border-radius: 14px;
+      background: rgba(10, 8, 6, 0.96);
+      border: 1px solid rgba(203,184,146,0.42);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .float-dock-field[hidden] {
+      display: none !important;
+    }
+    .float-dock-field .ov-dock-label {
+      pointer-events: none;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: rgba(245,234,210,0.9);
+      padding: 0 4px 0 2px;
+      white-space: nowrap;
+    }
+    .float-dock-field button[data-dock] {
+      min-width: 40px;
+      padding: 8px 12px;
+    }
+    .float-dock-field .ov-dock-del {
+      border-color: rgba(203,140,120,0.55);
+      color: rgba(245,210,190,0.98);
+      background: rgba(70,24,18,0.92);
+    }
+    .float-dock-field .ov-field-color-btn {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0;
+      border-radius: 8px;
+    }
+    .float-dock-field .ov-field-color-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.28);
+      display: block;
+      pointer-events: none;
+    }
+    .float-dock-field .ov-field-color {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #btnSaveDraft {
+      border-color: rgba(143,175,122,0.65);
+      color: #e8f5d8;
+      background: rgba(28,48,30,0.95);
+      font-weight: 600;
+    }
+    #btnSaveDraft.is-dirty {
+      box-shadow: 0 0 0 1px rgba(143,175,122,0.45), 0 8px 24px rgba(0,0,0,0.45);
+    }
+    body.preview-detail #ovFieldDock,
+    body.preview-detail #btnSaveDraft {
+      display: none !important;
+    }
     /* —— 预览详情：只留买家在宝贝详情里会看到的图与字 —— */
     body.preview-detail .intro,
     body.preview-detail .reply,
@@ -170,7 +249,9 @@
     body.preview-detail .dyn-sort,
     body.preview-detail .ov-copy-chrome,
     body.preview-detail .ov-field-drag,
+    body.preview-detail .ov-field-tools,
     body.preview-detail .ov-field-size,
+    body.preview-detail .ov-field-lh,
     body.preview-detail .mod-bar,
     body.preview-detail .ov-field-del,
     body.preview-detail .ov-add-fields,
@@ -1149,7 +1230,9 @@
       box-sizing: border-box;
       text-align: center;
       max-width: 100%;
+      overflow: visible;
       --ov-f-scale: 1;
+      --ov-f-lh: 1;
     }
     /* 点选后抬到整框 chrome 之上，避免 A± / 拖柄点不中 */
     .ov-field-wrap.is-ov-field-selected {
@@ -1165,108 +1248,50 @@
       max-width: none;
       width: 100%;
     }
-    /* 拖动锚点：平时隐藏，点选 .is-ov-selected / .is-ov-field-selected 后才出现 */
+    /* 字段拖柄：仅角落小标，调字号/行距/字色改走底部停靠条 */
     .ov-field-drag {
       position: absolute;
       left: 2px;
-      top: -15px;
-      z-index: 7;
+      top: -16px;
+      z-index: 8;
+      display: none;
       pointer-events: auto;
       cursor: move;
-      font-size: 9px;
+      font-size: 10px;
       letter-spacing: 0.06em;
-      color: rgba(245,234,210,0.92);
-      background: rgba(14,12,10,0.78);
-      border: 1px solid rgba(203,184,146,0.42);
+      color: rgba(245,234,210,0.95);
+      background: rgba(14,12,10,0.9);
+      border: 1px solid rgba(203,184,146,0.5);
       border-radius: 999px;
-      padding: 1px 7px;
+      padding: 2px 8px;
+      box-sizing: border-box;
       user-select: none;
       touch-action: none;
-      line-height: 1.35;
+      line-height: 1.25;
       white-space: nowrap;
-      display: none;
     }
     .ov-field-wrap.is-ov-field-selected .ov-field-drag {
       display: inline-block;
-    }
-    .ov-field-size {
-      position: absolute;
-      right: 2px;
-      top: -16px;
-      z-index: 7;
-      display: none;
-      gap: 3px;
-      align-items: center;
-    }
-    .ov-field-wrap.is-ov-field-selected .ov-field-size {
-      display: inline-flex;
-    }
-    .ov-field-size button {
-      appearance: none;
-      pointer-events: auto;
-      cursor: pointer;
-      font-size: 10px;
-      letter-spacing: 0.04em;
-      color: rgba(245,234,210,0.95);
-      background: rgba(14,12,10,0.82);
-      border: 1px solid rgba(203,184,146,0.45);
-      border-radius: 999px;
-      padding: 1px 7px;
-      font-family: inherit;
-      line-height: 1.35;
-      user-select: none;
-    }
-    .ov-field-size button:hover {
-      border-color: rgba(203,184,146,0.7);
-      color: #fff8e8;
     }
     .ov-field-wrap.is-ov-field-selected {
       outline: 1px dashed rgba(203,184,146,0.45);
       outline-offset: 2px;
     }
-    .ov-field-del {
-      position: absolute;
-      right: 52px;
-      top: -16px;
-      z-index: 7;
-      display: none;
-      appearance: none;
-      pointer-events: auto;
-      cursor: pointer;
-      font-size: 10px;
-      color: rgba(245,210,190,0.95);
-      background: rgba(60,20,16,0.88);
-      border: 1px solid rgba(203,140,120,0.5);
-      border-radius: 999px;
-      padding: 1px 7px;
-      font-family: inherit;
-      line-height: 1.35;
-      user-select: none;
+    /* 旧版字段内工具条已废弃（改底部 #ovFieldDock） */
+    .ov-slot .ov-field-tools,
+    .ov-slot .ov-field-size,
+    .ov-slot .ov-field-lh,
+    .ov-slot .ov-field-del,
+    .ov-slot .ov-field-color-btn,
+    .ov-slot .ov-field-color {
+      display: none !important;
     }
-    .ov-field-wrap.is-ov-field-selected .ov-field-del { display: inline-block; }
-    .ov-field-del:hover { border-color: rgba(255,180,150,0.75); color: #fff; }
-    /* 字段字色：点选字段后出现（与删除/A± 同一条工具带） */
-    .ov-field-color {
-      position: absolute;
-      right: 100px;
-      top: -16px;
-      z-index: 7;
-      display: none;
-      width: 22px;
-      height: 18px;
-      padding: 0;
-      border: 1px solid rgba(203,184,146,0.45);
-      border-radius: 4px;
-      background: transparent;
-      cursor: pointer;
-      pointer-events: auto;
-      vertical-align: middle;
+    body.preview-detail .ov-field-drag { display: none !important; }
+    .float-dock-field .ov-field-color-btn {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
     }
-    .ov-field-wrap.is-ov-field-selected .ov-field-color { display: block; }
-    .ov-field-color::-webkit-color-swatch-wrapper { padding: 1px; }
-    .ov-field-color::-webkit-color-swatch { border: none; border-radius: 2px; }
-    body.preview-detail .ov-field-color,
-    .preview-overlay .ov-field-color { display: none !important; }
     .mod-bar {
       margin: 0 0 12px;
       padding: 10px 12px;
@@ -1416,6 +1441,10 @@
       display: flex;
       pointer-events: auto;
     }
+    /* 选中字段时仍保留整框上缘黄手柄（上下移/拉高）；只把「+字段」略让开 */
+    .ov-slot .copy:has(.ov-field-wrap.is-ov-field-selected) .ov-add-fields {
+      opacity: 0.35;
+    }
     .ov-add-fields button {
       appearance: none;
       pointer-events: auto;
@@ -1435,11 +1464,20 @@
     }
     /* 整框 --ov-scale × 字段 --ov-f-scale；列表须写到 li，否则看不出变大 */
     .ov-slot .copy.is-laid .ov-field-wrap .k { font-size: calc(10px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
-    .ov-slot .copy.is-laid .ov-field-wrap .t { font-size: calc(18px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
-    .ov-slot .copy.is-laid .ov-field-wrap .s { font-size: calc(12px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); max-width: none; width: 100%; }
+    .ov-slot .copy.is-laid .ov-field-wrap .t {
+      font-size: calc(18px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.35 * var(--ov-f-lh, 1));
+    }
+    .ov-slot .copy.is-laid .ov-field-wrap .s {
+      font-size: calc(12px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.6 * var(--ov-f-lh, 1));
+      max-width: none;
+      width: 100%;
+    }
     .ov-slot .copy.is-laid .ov-field-wrap .bul,
     .ov-slot .copy.is-laid .ov-field-wrap .bul li {
       font-size: calc(11px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.7 * var(--ov-f-lh, 1));
     }
     .ov-slot .copy.is-laid .ov-field-wrap .tag { font-size: calc(10px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
     .ov-slot .no {
@@ -1476,19 +1514,42 @@
     }
     .ov-slot .s {
       font-size: 12px;
-      line-height: 1.6;
+      line-height: calc(1.6 * var(--ov-f-lh, 1));
       color: rgba(243,241,236,0.86);
       max-width: 22em;
       white-space: pre-line;
+    }
+    /* 行距用 flex+gap：contenteditable 的 line-height 会被字号撑住，压不紧 */
+    .ov-slot .t.ov-lh-stack,
+    .ov-slot .s.ov-lh-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: inherit;
+      white-space: normal;
+      line-height: 1.15;
+    }
+    .ov-slot .ov-lh-line {
+      margin: 0;
+      padding: 0;
+      line-height: 1.15;
+      min-height: 0;
     }
     .ov-slot .bul {
       margin: 4px 0 0;
       padding: 0;
       list-style: none;
       font-size: 11px;
-      line-height: 1.7;
+      line-height: calc(1.7 * var(--ov-f-lh, 1));
       color: rgba(243,241,236,0.78);
       text-align: left;
+    }
+    .ov-slot .bul.ov-lh-stack {
+      display: flex;
+      flex-direction: column;
+    }
+    .ov-slot .bul.ov-lh-stack li {
+      margin: 0;
+      line-height: 1.15;
     }
     .ov-slot .tag {
       margin-top: 8px;
@@ -1516,12 +1577,12 @@
     }
     .phone:not(.is-pc) .ov-slot .copy:not(.is-laid) .s {
       font-size: 11px;
-      line-height: 1.55;
+      line-height: calc(1.55 * var(--ov-f-lh, 1));
     }
     .phone:not(.is-pc) .ov-slot .copy:not(.is-laid) .bul {
       margin-top: 3px;
       font-size: 10px;
-      line-height: 1.65;
+      line-height: calc(1.65 * var(--ov-f-lh, 1));
     }
     .phone:not(.is-pc) .ov-slot .copy:not(.is-laid) .tag {
       margin-top: 6px;
@@ -1530,11 +1591,18 @@
       padding: 4px 9px;
     }
     .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .k { font-size: calc(9px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
-    .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .t { font-size: calc(16px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
-    .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .s { font-size: calc(11px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
+    .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .t {
+      font-size: calc(16px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.4 * var(--ov-f-lh, 1));
+    }
+    .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .s {
+      font-size: calc(11px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.55 * var(--ov-f-lh, 1));
+    }
     .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .bul,
     .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .bul li {
       font-size: calc(10px * var(--ov-scale, 1) * var(--ov-f-scale, 1));
+      line-height: calc(1.65 * var(--ov-f-lh, 1));
     }
     .phone:not(.is-pc) .ov-slot .copy.is-laid .ov-field-wrap .tag { font-size: calc(9px * var(--ov-scale, 1) * var(--ov-f-scale, 1)); }
     .ov-slot .edit-hit {
@@ -2159,6 +2227,16 @@
       pointer-events: none;
       z-index: 1;
     }
+    /* 拼图：强制铺满+贴顶，避免被 cover/居中裁出顶白边（拉高画布后尤甚） */
+    .preview-frame.is-collage {
+      border-radius: 0;
+      background: #000;
+    }
+    .preview-frame.is-collage img#previewImg {
+      object-fit: fill !important;
+      object-position: 50% 0% !important;
+      transform: none !important;
+    }
     .preview-frame .shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     /* 编辑贴图：叠字所见即所得（主图标题/角标/文本框、总览叠字） */
     .preview-overlay {
@@ -2194,8 +2272,11 @@
     .preview-overlay .ov-copy-chrome,
     .preview-overlay .ov-field-drag,
     .preview-overlay .ov-field-del,
+    .preview-overlay .ov-field-tools,
     .preview-overlay .ov-field-size,
+    .preview-overlay .ov-field-lh,
     .preview-overlay .ov-field-color,
+    .preview-overlay .ov-field-color-btn,
     .preview-overlay .mb-chrome,
     .preview-overlay .mb-add {
       display: none !important;
@@ -2333,7 +2414,8 @@
       min-width: 0;
       min-height: 0;
       display: flex;
-      align-items: center;
+      /* 勿用 center：画布高于视口时 flex 居中会把顶边顶出 scrollport，图层像「漏」到标题栏下 */
+      align-items: flex-start;
       justify-content: center;
       padding: 20px;
       background: #0a0908;
@@ -2344,6 +2426,19 @@
       display: inline-block;
       max-width: 100%;
       flex: 0 0 auto;
+      /* 热区可探出；真正裁图层靠内部 .collage-stage-clip */
+    }
+    /* 专裁图层：与 overflow:hidden 双保险，防止顶出画布的图「漏」到深色衬底上 */
+    .collage-stage-clip {
+      position: relative;
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      contain: paint;
+      isolation: isolate;
+      clip-path: inset(0);
+      -webkit-clip-path: inset(0);
+      border-radius: 0;
     }
     .collage-stage {
       position: relative;
@@ -2352,6 +2447,10 @@
       background: #1a1612;
       box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
       overflow: hidden;
+      contain: paint;
+      isolation: isolate;
+      clip-path: inset(0);
+      -webkit-clip-path: inset(0);
       touch-action: none;
       user-select: none;
       outline: none;
@@ -2415,9 +2514,14 @@
       box-sizing: border-box;
       overflow: hidden;
       cursor: move;
-      outline: 1px solid transparent;
+      /* 不用 outline：部分内核 outline 不随父级 overflow 裁切，会像「超出画布还显示」 */
+      outline: none;
+      box-shadow: inset 0 0 0 1px transparent;
     }
-    .collage-layer.is-sel { outline: 1px solid rgba(203,184,146,0.85); z-index: 3; }
+    .collage-layer.is-sel {
+      z-index: 3;
+      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.85);
+    }
     .collage-layer img {
       position: absolute;
       max-width: none;
@@ -2495,7 +2599,7 @@
       当前编辑：<b style="color:#cbb892;font-weight:400" id="leadCurrent">—</b>
       （各标签草稿<strong style="font-weight:400;color:#f3f1ec">互不串改</strong>；详情模块可上移/隐藏/删除）。
       上方主图 = 淘宝轮播<strong style="font-weight:400;color:#f3f1ec">极短版</strong>（只留大标题；字体对齐官网「手绘工坊」；点字可改）。
-      详情 = <strong style="font-weight:400;color:#f3f1ec">配图 + 图外真文字</strong>（总览卡等<strong>叠在图上</strong>的字仍跟图走，可烤 Inter；品牌/说明/列表/图上说明等<strong>图外文案用文字</strong>，按淘宝可达的苹方/雅黑常规字重预览；均可点改，草稿自动存）。
+      详情 = <strong style="font-weight:400;color:#f3f1ec">配图 + 图外真文字</strong>（总览卡等<strong>叠在图上</strong>的字仍跟图走，可烤 Inter；品牌/说明/列表/图上说明等<strong>图外文案用文字</strong>，按淘宝可达的苹方/雅黑常规字重预览；均可点改，改完点右上角<strong>保存草稿</strong>）。
       主图 / 详情<strong style="font-weight:400;color:#f3f1ec">不印官网域名</strong>（域名在拍后发货消息里）。
       口吻：老师聊天、有人情味；对外勿写「永久」；痛点勿用虚飘套话。
     </p>
@@ -2521,15 +2625,28 @@
       <button type="button" data-view="pc" title="电脑端详情宽度预览">电脑详情</button>
     </div>
     <div class="float-dock float-dock-right" id="floatDock" aria-label="常用操作">
+      <button type="button" id="btnSaveDraft" title="把当前改动写入本机草稿（不自动落盘）">保存草稿</button>
       <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览详情</button>
       <button type="button" id="btnExportDraft" title="随时导出当前草稿 JSON">导出草稿</button>
+    </div>
+    <div class="float-dock float-dock-field" id="ovFieldDock" hidden aria-label="叠字字段工具">
+      <span class="ov-dock-label" id="ovFieldDockLabel">说明</span>
+      <button type="button" data-dock="fsize" data-dir="-1" title="缩小字号">A−</button>
+      <button type="button" data-dock="fsize" data-dir="1" title="放大字号">A+</button>
+      <button type="button" data-dock="flh" data-dir="-1" title="减小行距">行−</button>
+      <button type="button" data-dock="flh" data-dir="1" title="加大行距">行+</button>
+      <button type="button" data-dock="del" class="ov-dock-del" title="删除此叠字字段">删除</button>
+      <button type="button" data-dock="color" class="ov-field-color-btn" id="ovFieldDockColorBtn" title="字色" aria-label="字色">
+        <span class="ov-field-color-swatch" id="ovFieldDockSwatch"></span>
+      </button>
+      <input type="color" id="ovFieldDockColor" class="ov-field-color" tabindex="-1" aria-hidden="true" />
     </div>
     <div class="toolbar">
       <button type="button" id="btnToggleCopy">隐藏示意文案</button>
       <button type="button" id="btnImportDraft">导入草稿（整份替换）</button>
       <button type="button" id="btnRestoreBackup">从备份只补空图</button>
       <button type="button" id="btnFillScaleCatalog" title="把本品场景列表长图填进详情「规模」区（只改当前标签）">填入场景列表长图</button>
-      <span class="hint" id="saveHint">草稿自动保存</span>
+      <span class="hint" id="saveHint">改完点右上角「保存草稿」</span>
     </div>
     <input type="file" id="filePick" accept="image/*" />
     <input type="file" id="collageFilePick" accept="image/*" multiple style="display:none" />
@@ -2638,7 +2755,9 @@
       <div class="collage-body">
         <div class="collage-stage-wrap">
           <div class="collage-stage-shell" id="collageStageShell">
-            <div class="collage-stage" id="collageStage" aria-label="拼图画布"></div>
+            <div class="collage-stage-clip" id="collageStageClip">
+              <div class="collage-stage" id="collageStage" aria-label="拼图画布"></div>
+            </div>
             <div class="collage-canvas-handles" id="collageCanvasHandles" aria-hidden="true">
               <div class="collage-canvas-handle" data-canvas-handle="n"></div>
               <div class="collage-canvas-handle" data-canvas-handle="s"></div>
@@ -3539,10 +3658,10 @@
         }
         /* 叠字版式：手机/电脑分端合并，勿整对象盖掉另一端；fields 按字段合并 */
         if (aa.layoutPhone || ba.layoutPhone) {
-          out.overviewCopy[k].layoutPhone = mergeOvLayoutBag(ba.layoutPhone, aa.layoutPhone);
+          out.overviewCopy[k].layoutPhone = mergeOvLayoutBag(ba.layoutPhone, aa.layoutPhone, 'phone');
         }
         if (aa.layoutPc || ba.layoutPc) {
-          out.overviewCopy[k].layoutPc = mergeOvLayoutBag(ba.layoutPc, aa.layoutPc);
+          out.overviewCopy[k].layoutPc = mergeOvLayoutBag(ba.layoutPc, aa.layoutPc, 'pc');
         }
         if (aa.nl || ba.nl) {
           out.overviewCopy[k].nl = mergeOvNlBag(ba.nl, aa.nl);
@@ -3596,9 +3715,23 @@
       }
       return merged && typeof merged === 'object' ? merged : {};
     }
-    /* 草稿含贴图 dataURL，整份常数 MB；打字时勿每键 JSON.stringify + localStorage */
+    /* 草稿含贴图 dataURL，整份常数 MB。
+       文案/字号/行距/字色：只改内存 + dirty；点右上角「保存草稿」才 JSON.stringify + localStorage。
+       换图、加删模块等结构性操作仍可立刻 saveStore。关页若仍 dirty 会静默补写一次防丢。 */
     let saveStoreTimer = null;
-    const SAVE_DEBOUNCE_MS = 450;
+    let storeDirty = false;
+    function syncSaveDraftBtn() {
+      const btn = document.getElementById('btnSaveDraft');
+      if (btn) btn.classList.toggle('is-dirty', !!storeDirty);
+    }
+    function markStoreDirty() {
+      storeDirty = true;
+      syncSaveDraftBtn();
+      const el = document.getElementById('saveHint');
+      if (el && el.textContent.indexOf('保存失败') < 0 && el.textContent.indexOf('已保存') < 0) {
+        el.textContent = '有未保存改动 · 点右上角「保存草稿」';
+      }
+    }
     function saveStoreNow(opts) {
       const quiet = !!(opts && opts.quiet);
       try {
@@ -3607,6 +3740,8 @@
           updatedAt: new Date().toISOString()
         });
         localStorage.setItem(STORE_KEY, JSON.stringify(store));
+        storeDirty = false;
+        syncSaveDraftBtn();
         if (!quiet) {
           const el = document.getElementById('saveHint');
           if (el) el.textContent = '已保存 ' + new Date().toLocaleTimeString();
@@ -3623,20 +3758,28 @@
       }
       saveStoreNow();
     }
+    /** 兼容旧调用：不再防抖写盘，只标脏 */
     function scheduleSaveStore() {
-      const el = document.getElementById('saveHint');
-      if (el && el.textContent.indexOf('保存失败') < 0) el.textContent = '草稿自动保存中…';
-      if (saveStoreTimer) clearTimeout(saveStoreTimer);
-      saveStoreTimer = setTimeout(() => {
-        saveStoreTimer = null;
-        saveStoreNow();
-      }, SAVE_DEBOUNCE_MS);
+      markStoreDirty();
     }
     function flushScheduledSaveStore() {
-      if (!saveStoreTimer) return;
-      clearTimeout(saveStoreTimer);
-      saveStoreTimer = null;
-      saveStoreNow({ quiet: true });
+      if (saveStoreTimer) {
+        clearTimeout(saveStoreTimer);
+        saveStoreTimer = null;
+      }
+      if (storeDirty) saveStoreNow({ quiet: true });
+    }
+    /** 仅「保存草稿」按钮 / 关页兜底：冲内存后写盘 */
+    function persistStoreIfNeeded() {
+      try { flushCaptionFields(); } catch (_e) { /* ignore */ }
+      try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
+      flushScheduledSaveStore();
+    }
+    function saveDraftByButton() {
+      try { flushCaptionFields(); } catch (_e) { /* ignore */ }
+      try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
+      saveStoreNow();
+      setSaveHint('已保存草稿 ' + new Date().toLocaleTimeString());
     }
     function exportDraftFile(opts) {
       const reason = (opts && opts.reason) ? String(opts.reason) : '';
@@ -3975,12 +4118,13 @@
       };
     }
     function defaultOvFields() {
+      /* lh：行距倍率，仅说明/列表有意义；其它字段保留默认 1 兼容草稿 */
       return {
-        kicker: { left: 4, top: 8, width: 92, scale: 1 },
-        title: { left: 4, top: 22, width: 92, scale: 1 },
-        body: { left: 4, top: 42, width: 92, scale: 1 },
-        bullets: { left: 4, top: 40, width: 92, scale: 1 },
-        tag: { left: 4, top: 78, width: 92, scale: 1 }
+        kicker: { left: 4, top: 8, width: 92, scale: 1, lh: 1 },
+        title: { left: 4, top: 22, width: 92, scale: 1, lh: 1 },
+        body: { left: 4, top: 42, width: 92, scale: 1, lh: 1 },
+        bullets: { left: 4, top: 40, width: 92, scale: 1, lh: 1 },
+        tag: { left: 4, top: 78, width: 92, scale: 1, lh: 1 }
       };
     }
     function defaultOvLayout(mode) {
@@ -4003,47 +4147,64 @@
       if (!Number.isFinite(v)) return lo;
       return Math.max(lo, Math.min(hi, Math.round(v * 10) / 10));
     }
-    function normalizeOvFieldPos(raw, fieldKey) {
-      const d = defaultOvFields()[fieldKey] || { left: 6, top: 20, width: 88, scale: 1 };
+    /** 行距用两位小数：否则 0.05 会被 clampPct 四舍五入成 0.1 */
+    function clampLh(n, lo, hi) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return lo;
+      return Math.max(lo, Math.min(hi, Math.round(v * 100) / 100));
+    }
+    /** 行距倍率：手机端几乎不设下限（可一直调紧）；电脑略保留下限防糊成一团。两端各记各的 */
+    function ovFieldLhBounds(mode) {
+      if (mode === 'pc') return { lo: 0.65, hi: 2.0 };
+      /* 手机：技术底 0.05；须走 clampLh，勿用 clampPct */
+      return { lo: 0.05, hi: 2.0 };
+    }
+    function normalizeOvFieldPos(raw, fieldKey, mode) {
+      const d = defaultOvFields()[fieldKey] || { left: 6, top: 20, width: 88, scale: 1, lh: 1 };
       const o = raw && typeof raw === 'object' ? raw : {};
       let left = clampPct(o.left != null ? o.left : d.left, 0, 100);
       let top = clampPct(o.top != null ? o.top : d.top, 0, 96);
       let width = clampPct(o.width != null ? o.width : d.width, 20, 100);
       if (left + width > 100) left = Math.max(0, 100 - width);
       const scale = clampPct(o.scale != null ? o.scale : (d.scale != null ? d.scale : 1), 0.55, 2.2);
-      return { left, top, width, scale };
+      const lhB = ovFieldLhBounds(mode === 'pc' ? 'pc' : 'phone');
+      const lh = clampLh(o.lh != null ? o.lh : (d.lh != null ? d.lh : 1), lhB.lo, lhB.hi);
+      return { left, top, width, scale, lh };
     }
-    function normalizeOvFields(rawFields) {
+    function normalizeOvFields(rawFields, mode) {
       const src = rawFields && typeof rawFields === 'object' ? rawFields : {};
       const out = {};
       OV_FIELD_KEYS.forEach((fk) => {
-        out[fk] = normalizeOvFieldPos(src[fk], fk);
+        out[fk] = normalizeOvFieldPos(src[fk], fk, mode);
       });
       return out;
     }
-    function mergeOvLayoutBag(fallback, preferred) {
+    function mergeOvLayoutBag(fallback, preferred, mode) {
       const a = preferred && typeof preferred === 'object' ? preferred : {};
       const b = fallback && typeof fallback === 'object' ? fallback : {};
+      const m = mode === 'pc' ? 'pc' : 'phone';
       const merged = Object.assign({}, b, a);
-      merged.fields = normalizeOvFields(Object.assign({}, b.fields || {}, a.fields || {}));
+      merged.fields = normalizeOvFields(Object.assign({}, b.fields || {}, a.fields || {}), m);
       /* 各字段再 deep 一次，避免 preferred 缺字段时丢掉 fallback */
       OV_FIELD_KEYS.forEach((fk) => {
         merged.fields[fk] = normalizeOvFieldPos(
           Object.assign({}, (b.fields && b.fields[fk]) || {}, (a.fields && a.fields[fk]) || {}),
-          fk
+          fk,
+          m
         );
       });
       return merged;
     }
     function normalizeOvLayout(raw, mode) {
-      const d = defaultOvLayout(mode);
+      const m = mode === 'pc' ? 'pc' : 'phone';
+      const d = defaultOvLayout(m);
       const o = raw && typeof raw === 'object' ? raw : {};
       /* 宽始终 100%、贴左边；只保留 top/height（及 fields）可调 */
       let top = clampPct(o.top != null ? o.top : d.top, 0, 100);
       let height = clampPct(o.height != null ? o.height : d.height, 12, 100);
       if (top + height > 100) top = Math.max(0, 100 - height);
       const scale = clampPct(o.scale != null ? o.scale : d.scale, 0.7, 1.5);
-      const fields = normalizeOvFields(o.fields || d.fields);
+      const fields = normalizeOvFields(o.fields || d.fields, m);
       return { left: 0, top, width: 100, height, scale, fields };
     }
     function readOvLayout(key, mode) {
@@ -4051,22 +4212,89 @@
       const raw = mode === 'pc' ? over.layoutPc : over.layoutPhone;
       return normalizeOvLayout(raw, mode || detailView);
     }
-    function writeOvLayout(key, mode, layout) {
+    function writeOvLayout(key, mode, layout, opts) {
       const bag = productBag(currentId);
       const k = String(key);
       if (!bag.overviewCopy[k]) bag.overviewCopy[k] = {};
       const norm = normalizeOvLayout(layout, mode);
       if (mode === 'pc') bag.overviewCopy[k].layoutPc = norm;
       else bag.overviewCopy[k].layoutPhone = norm;
-      saveStore();
+      /* 字号/行距连点传 skipSave，避免每次 stringify 数 MB 草稿卡死点击 */
+      if (!(opts && opts.skipSave)) saveStore();
+      else markStoreDirty();
       return norm;
+    }
+    /** 把标题/说明拆成行块，才能用 gap 真正压紧（单靠 line-height 在 CE 里压不动） */
+    function ensureOvLhStack(node) {
+      if (!node) return;
+      const text = String(node.innerText || '').replace(/\r/g, '');
+      const lines = text.split('\n');
+      const existing = node.querySelectorAll(':scope > .ov-lh-line');
+      if (node.classList.contains('ov-lh-stack') && existing.length === lines.length) {
+        let same = true;
+        for (let i = 0; i < lines.length; i++) {
+          const got = String(existing[i].innerText || '').replace(/\r/g, '').replace(/\n$/, '');
+          if (got !== lines[i]) { same = false; break; }
+        }
+        if (same) return;
+      }
+      node.classList.add('ov-lh-stack');
+      if (!lines.length) {
+        node.innerHTML = '<div class="ov-lh-line"><br></div>';
+        return;
+      }
+      node.innerHTML = lines.map((l) => {
+        const t = esc(l);
+        return '<div class="ov-lh-line">' + (t ? t : '<br>') + '</div>';
+      }).join('');
     }
     function applyOvFieldWrapStyle(wrap, pos) {
       if (!wrap || !pos) return;
+      const lh = pos.lh != null ? Number(pos.lh) : 1;
+      const scale = pos.scale != null ? Number(pos.scale) : 1;
       wrap.style.left = pos.left + '%';
       wrap.style.top = pos.top + '%';
       wrap.style.width = pos.width + '%';
-      wrap.style.setProperty('--ov-f-scale', String(pos.scale != null ? pos.scale : 1));
+      wrap.style.setProperty('--ov-f-scale', String(Number.isFinite(scale) ? scale : 1));
+      wrap.style.setProperty('--ov-f-lh', String(Number.isFinite(lh) ? lh : 1));
+      const fk = wrap.getAttribute('data-ov-fwrap') || '';
+      const baseLh = fk === 'title' ? 1.35 : (fk === 'bullets' ? 1.7 : 1.55);
+      const mul = Number.isFinite(lh) && lh > 0 ? lh : 1;
+      /* 标题/说明：行块 + margin（可为负）。flex gap 负值会被浏览器丢掉，压不紧 */
+      wrap.querySelectorAll('.t, .s').forEach((node) => {
+        ensureOvLhStack(node);
+        const fs = parseFloat(getComputedStyle(node).fontSize) || 12;
+        const lineBox = fs * 1.05;
+        const target = fs * baseLh * mul;
+        const gap = Math.max(-fs * 0.55, Math.round((target - lineBox) * 10) / 10);
+        node.style.display = 'flex';
+        node.style.flexDirection = 'column';
+        node.style.gap = '0px';
+        node.style.lineHeight = '1.05';
+        const lines = node.querySelectorAll(':scope > .ov-lh-line');
+        lines.forEach((line, i) => {
+          line.style.lineHeight = '1.05';
+          line.style.margin = '0';
+          line.style.marginTop = i === 0 ? '0px' : gap + 'px';
+        });
+      });
+      /* 列表：li 之间用 margin（可负） */
+      wrap.querySelectorAll('.bul').forEach((ul) => {
+        ul.classList.add('ov-lh-stack');
+        const fs = parseFloat(getComputedStyle(ul).fontSize) || 11;
+        const lineBox = fs * 1.05;
+        const target = fs * baseLh * mul;
+        const gap = Math.max(-fs * 0.55, Math.round((target - lineBox) * 10) / 10);
+        ul.style.display = 'flex';
+        ul.style.flexDirection = 'column';
+        ul.style.gap = '0px';
+        const items = ul.querySelectorAll(':scope > li');
+        items.forEach((li, i) => {
+          li.style.lineHeight = '1.05';
+          li.style.margin = '0';
+          li.style.marginTop = i === 0 ? '0px' : gap + 'px';
+        });
+      });
     }
     function applyOvCopyBoxStyle(copyEl, layout) {
       if (!copyEl || !layout) return;
@@ -4079,7 +4307,7 @@
       copyEl.style.right = 'auto';
       copyEl.style.bottom = 'auto';
       copyEl.style.setProperty('--ov-scale', String(layout.scale));
-      const fields = layout.fields || normalizeOvFields(null);
+      const fields = layout.fields || normalizeOvFields(null, detailView === 'pc' ? 'pc' : 'phone');
       copyEl.querySelectorAll('.ov-field-wrap[data-ov-fwrap]').forEach((wrap) => {
         const fk = wrap.getAttribute('data-ov-fwrap');
         if (!fk || !fields[fk]) return;
@@ -4304,10 +4532,10 @@
         }
         if (changed) n += 1;
       });
-      if (n) saveStore();
+      if (n) markStoreDirty();
       return n;
     }
-    /** 重绘前把详情/总览/主图可编辑字冲回草稿，避免未失焦内容被默认稿盖掉 */
+    /** 重绘前把详情/总览/主图可编辑字冲回内存，避免未落盘内容被默认稿盖掉 */
     function flushLiveCopyFields(root) {
       const scope = root || document.getElementById('stage') || document;
       if (!scope || !currentId) return 0;
@@ -4370,7 +4598,7 @@
         bag.mainCopy[key][field] = val;
         n += 1;
       });
-      if (n) saveStore();
+      if (n) markStoreDirty();
       return n;
     }
     function bindCaptionAutosave(stage) {
@@ -4402,22 +4630,13 @@
         };
         const persist = (why) => {
           writeCapMemory(true);
-          if (why === 'resize') {
-            saveStore();
-            setSaveHint('说明框高度已保存');
-            return;
-          }
-          if (why === 'blur' || why === 'change') {
-            saveStore();
-            if (why === 'blur') setSaveHint('图片说明已保存');
-            return;
-          }
-          scheduleSaveStore();
+          markStoreDirty();
+          if (why === 'resize') setSaveHint('说明框高度已改 · 点「保存草稿」写入');
+          else if (why === 'blur') setSaveHint('图片说明已改 · 点「保存草稿」写入');
         };
         ta.addEventListener('input', () => {
-          /* 打字：只改内存 + 轻量空白态；不消毒、不每键 stringify */
           writeCapMemory(false);
-          scheduleSaveStore();
+          markStoreDirty();
         });
         ta.addEventListener('keydown', (e) => {
           if (!isBelowOverviewRichTarget(ta)) return;
@@ -4428,7 +4647,7 @@
         });
         ta.addEventListener('change', () => persist('change'));
         ta.addEventListener('blur', () => persist('blur'));
-        /* 右下角拖高后记住高度（每张各自） */
+        /* 右下角拖高后记住高度（每张各自；不立刻写盘） */
         if (typeof ResizeObserver !== 'undefined') {
           const ro = new ResizeObserver(() => {
             if (hTimer) clearTimeout(hTimer);
@@ -4440,8 +4659,8 @@
               const nextH = readCaptionBoxH(ta);
               if (clampCaptionH(item.captionH) === nextH) return;
               item.captionH = nextH;
-              saveStore();
-              setSaveHint('说明框高度已保存');
+              markStoreDirty();
+              setSaveHint('说明框高度已改 · 点「保存草稿」写入');
             }, 120);
           });
           ro.observe(ta);
@@ -4671,14 +4890,66 @@
       if (s.src) img.src = s.src;
       const z = Number(s.zoom) || 1;
       const x = clampPan(s.x);
-      const y = clampPan(s.y);
-      /* 拼图导出已是整幅构图：用 fill 避免 cover 再裁一刀造成「保存后错位/露边」观感 */
+      let y = clampPan(s.y);
+      /* 拼图导出已是整幅构图：用 fill 避免 cover 再裁一刀造成「保存后错位/露边」观感。
+       * 前提：宿主画布比例须与拼图一致（见 slotCollageAspect / applyHostCollageAspect），否则会压扁。
+       * 拉高画布后禁止 y=50 居中，否则顶边易裁出白线。 */
       const isCollage = !!(s.collage && typeof s.collage === 'object');
+      if (isCollage) y = 0;
       img.style.objectFit = isCollage ? 'fill' : 'cover';
-      img.style.objectPosition = x + '% ' + y + '%';
-      img.style.transformOrigin = x + '% ' + y + '%';
-      img.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
+      img.style.objectPosition = isCollage ? '50% 0%' : (x + '% ' + y + '%');
+      img.style.transformOrigin = isCollage ? '50% 0%' : (x + '% ' + y + '%');
+      img.style.transform = (isCollage || z === 1) ? 'none' : 'scale(' + z + ')';
       img.style.filter = 'saturate(' + s.saturate + ') contrast(' + s.contrast + ') brightness(' + s.bright + ')';
+      const frame = img.closest && img.closest('#previewFrame');
+      if (frame) {
+        frame.classList.toggle('is-collage', isCollage);
+        if (isCollage && s.collage && s.collage.bg) frame.style.background = s.collage.bg;
+        else if (!isCollage) frame.style.background = '';
+      }
+    }
+    /** 拼图输出/预览统一用的宽高比（优先 Ctrl 拉过的 stage 像素，与编辑器所见一致） */
+    function collageOutputRatio(c) {
+      if (!c || typeof c !== 'object') return 1;
+      const sw = Math.round(Number(c.stageW) || 0);
+      const sh = Math.round(Number(c.stageH) || 0);
+      if (sw >= 120 && sh >= 120) return sw / sh;
+      const aw = Math.max(1, Number(c.aspectW) || 1);
+      const ah = Math.max(1, Number(c.aspectH) || 1);
+      return aw / ah;
+    }
+    /** 从槽/草稿的 collage 取宽高比；无拼图返回 null（不改已有方图观感） */
+    function slotCollageAspect(s) {
+      if (!s || !s.collage || typeof s.collage !== 'object') return null;
+      const c = s.collage;
+      const sw = Math.round(Number(c.stageW) || 0);
+      const sh = Math.round(Number(c.stageH) || 0);
+      if (sw >= 120 && sh >= 120) return { aw: sw, ah: sh };
+      const aw = Math.max(1, Math.round(Number(c.aspectW) || 1));
+      const ah = Math.max(1, Math.round(Number(c.aspectH) || 1));
+      if (!(aw > 0 && ah > 0)) return null;
+      return { aw, ah };
+    }
+    /** 主图/总览格：有拼图则跟拼图画布比例；无拼图清掉覆写，回到 CSS 默认 1:1 */
+    function applyHostCollageAspect(el, data, kind) {
+      if (!el) return;
+      if (kind !== 'main' && kind !== 'overview') return;
+      const asp = slotCollageAspect(data);
+      if (asp) {
+        el.style.aspectRatio = asp.aw + ' / ' + asp.ah;
+        el.style.minHeight = '0';
+      } else {
+        el.style.aspectRatio = '';
+        el.style.minHeight = '';
+      }
+    }
+    /** 详情区图槽：按拼图比例重算手机/电脑可见高（不改无拼图槽） */
+    function syncRegionViewHFromCollage(data) {
+      if (!data) return;
+      const asp = slotCollageAspect(data);
+      if (!asp) return;
+      data.viewH = naturalViewHForWidth(asp.aw, asp.ah, 360);
+      data.viewHPc = naturalViewHForWidth(asp.aw, asp.ah, 790);
     }
     /* 总览贴图取景只走 applyImg（与编辑预览同一套 zoom/x/y）。
      * 曾用「检测灰脚 + 贴顶放大」只改舞台、不改预览 → 所见即所得断裂；已撤。灰脚靠出图去掉。 */
@@ -5111,20 +5382,11 @@
         bullets: bulletsKeep.length > 0 || !!show.bullets,
         tag: ovFieldHasText(c.tag) || !!show.tag
       };
-      const wrap = (fk, label, inner) => {
-        const hex = colors[fk] || OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff';
-        return `
+      const wrap = (fk, label, inner) => `
           <div class="ov-field-wrap" data-ov-fwrap="${esc(fk)}">
             <span class="ov-field-drag" data-ov-fdrag="${esc(fk)}" title="拖「${esc(label)}」（只在大框内；只记当前端）">${esc(label)}</span>
-            <input type="color" class="ov-field-color" data-ov-color="${esc(fk)}" value="${esc(hex)}" title="${esc(label)}字色" aria-label="${esc(label)}字色" />
-            <button type="button" class="ov-field-del" data-ov-del="${esc(fk)}" title="删除此叠字字段">删除</button>
-            <span class="ov-field-size" title="本字段字号（只记当前端）">
-              <button type="button" data-ov-fsize="${esc(fk)}" data-ov-fdir="-1" aria-label="缩小">A−</button>
-              <button type="button" data-ov-fsize="${esc(fk)}" data-ov-fdir="1" aria-label="放大">A+</button>
-            </span>
             ${inner}
           </div>`;
-      };
       const tint = (fk) => {
         const hex = colors[fk] || OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff';
         return ' style="color:' + hex + ';text-shadow:' + ovTextShadowCss(hex) + '"';
@@ -5308,6 +5570,9 @@
         else data = slotData(currentId, 'detail', key);
         if (!data) return;
         const img = el.querySelector('img.fg');
+        if (kind === 'main' || kind === 'overview') {
+          applyHostCollageAspect(el, data, kind);
+        }
         if (kind === 'region') {
           const hh = readViewH(data);
           el.style.height = hh + 'px';
@@ -5364,15 +5629,17 @@
       document.querySelectorAll('#stage .main-row').forEach((row) => {
         const large = row.querySelector('.main-slot:not([data-sync])');
         if (!large) return;
-        const ref = Math.max(240, Math.round(large.getBoundingClientRect().width)) || 480;
+        const br = large.getBoundingClientRect();
+        const refW = Math.max(240, Math.round(br.width)) || 480;
+        const refH = Math.max(120, Math.round(br.height) || refW);
         row.querySelectorAll('.sync-thumb').forEach((thumb) => {
           const canvas = thumb.querySelector('.sync-canvas');
           const slot = canvas && canvas.querySelector('.main-slot');
           if (!canvas || !slot) return;
           const target = thumb.classList.contains('feed') ? 120 : 168;
-          canvas.style.width = ref + 'px';
-          canvas.style.height = ref + 'px';
-          canvas.style.transform = 'scale(' + (target / ref) + ')';
+          canvas.style.width = refW + 'px';
+          canvas.style.height = refH + 'px';
+          canvas.style.transform = 'scale(' + (target / refW) + ')';
         });
       });
       fitAllMainTitles();
@@ -5667,8 +5934,8 @@
       el.addEventListener('blur', () => {
         el.classList.remove('is-editing');
         syncBlankClass(el);
-        /* 内存已随 input 更新；blur 时立刻落盘，避免切页丢最后几字 */
-        saveStore();
+        /* 失焦不写盘；点「保存草稿」再落盘 */
+        markStoreDirty();
       });
       el.addEventListener('keydown', (e) => {
         const field = el.getAttribute('data-copy-field')
@@ -5682,7 +5949,7 @@
       el.addEventListener('input', () => {
         onSave(readCopyFieldText(el));
         syncBlankClass(el);
-        scheduleSaveStore();
+        markStoreDirty();
       });
     }
 
@@ -6016,6 +6283,8 @@
       targets.forEach((node) => applyOvTextFace(node, color));
       const inp = wrap.querySelector('.ov-field-color[data-ov-color]');
       if (inp) inp.value = color;
+      const sw = wrap.querySelector('.ov-field-color-swatch');
+      if (sw) sw.style.background = color;
     }
     function bindOverviewCopyEditors(stage) {
       stage.querySelectorAll('.ov-slot[data-ov-edit="1"] [data-ov-field]').forEach((el) => {
@@ -6049,27 +6318,38 @@
           setTimeout(() => pruneEmptyOverviewField(key, pruneField), 0);
         });
       });
-      stage.querySelectorAll('.ov-slot[data-ov-edit="1"] .ov-field-color[data-ov-color]').forEach((inp) => {
-        const applyOvColor = (persist) => {
-          const wrap = inp.closest('.ov-field-wrap');
-          const host = inp.closest('.ov-slot');
-          if (!wrap || !host) return;
-          const key = host.getAttribute('data-key');
-          const fk = inp.getAttribute('data-ov-color');
-          if (!fk) return;
-          const hex = writeOvFieldColor(key, fk, inp.value, persist ? null : { skipSave: true });
-          applyOvFieldColorToWrap(wrap, hex);
-        };
-        inp.addEventListener('input', () => applyOvColor(false));
-        inp.addEventListener('change', () => applyOvColor(true));
-        inp.addEventListener('blur', () => applyOvColor(true));
-        inp.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          const wrap = inp.closest('.ov-field-wrap');
-          const copy = inp.closest('.copy');
-          if (copy && wrap) selectOvCopy(copy, wrap);
-        });
+      /* 字色改走底部 #ovFieldDock，不再绑字段内 color input */
+    }
+    const OV_FIELD_LABELS = { kicker: '眉题', title: '标题', body: '说明', bullets: '列表', tag: '角标' };
+    function hideOvFieldDock() {
+      const dock = document.getElementById('ovFieldDock');
+      if (dock) dock.hidden = true;
+    }
+    function syncOvFieldDock(fieldWrap) {
+      const dock = document.getElementById('ovFieldDock');
+      if (!dock) return;
+      if (!fieldWrap || previewDetail) {
+        dock.hidden = true;
+        return;
+      }
+      const fk = fieldWrap.getAttribute('data-ov-fwrap') || '';
+      const labelEl = document.getElementById('ovFieldDockLabel');
+      if (labelEl) labelEl.textContent = OV_FIELD_LABELS[fk] || fk || '字段';
+      const canLh = fk === 'title' || fk === 'body' || fk === 'bullets';
+      dock.querySelectorAll('[data-dock="flh"]').forEach((b) => {
+        b.hidden = !canLh;
+        b.disabled = !canLh;
       });
+      const slot = fieldWrap.closest('.ov-slot');
+      const key = slot ? slot.getAttribute('data-key') : null;
+      const over = key != null ? ((productBag(currentId).overviewCopy || {})[String(key)] || {}) : {};
+      const colors = normalizeOvColors(over.colors);
+      const hex = colors[fk] || OV_FIELD_COLOR_DEFAULTS[fk] || '#ffffff';
+      const colorInp = document.getElementById('ovFieldDockColor');
+      const sw = document.getElementById('ovFieldDockSwatch');
+      if (colorInp) colorInp.value = hex;
+      if (sw) sw.style.background = hex;
+      dock.hidden = false;
     }
     function clearOvLayoutSelection(exceptCopy) {
       document.querySelectorAll('#stage .copy.is-ov-selected').forEach((el) => {
@@ -6079,12 +6359,167 @@
       document.querySelectorAll('#stage .ov-field-wrap.is-ov-field-selected').forEach((el) => {
         el.classList.remove('is-ov-field-selected');
       });
+      if (!exceptCopy || !exceptCopy.querySelector('.ov-field-wrap.is-ov-field-selected')) {
+        hideOvFieldDock();
+      }
     }
     function selectOvCopy(copy, fieldWrap) {
       if (!copy || previewDetail) return;
       clearOvLayoutSelection(copy);
       copy.classList.add('is-ov-selected');
-      if (fieldWrap) fieldWrap.classList.add('is-ov-field-selected');
+      if (fieldWrap) {
+        fieldWrap.classList.add('is-ov-field-selected');
+        syncOvFieldDock(fieldWrap);
+      } else {
+        hideOvFieldDock();
+      }
+    }
+    function getSelectedOvFieldContext() {
+      const wrap = document.querySelector('#stage .ov-field-wrap.is-ov-field-selected');
+      if (!wrap) return null;
+      const copy = wrap.closest('.copy[data-ov-copy="1"]');
+      const slot = wrap.closest('.ov-slot');
+      if (!copy || !slot) return null;
+      const key = slot.getAttribute('data-key');
+      const fk = wrap.getAttribute('data-ov-fwrap');
+      if (key == null || !fk) return null;
+      return { wrap, copy, slot, key, fk };
+    }
+    function bindOvFieldDockOnce() {
+      const dock = document.getElementById('ovFieldDock');
+      if (!dock || dock.dataset.bound === '1') return;
+      dock.dataset.bound = '1';
+      const modeNow = () => (detailView === 'pc' ? 'pc' : 'phone');
+      dock.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+      const bumpDockScale = (btn, e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (previewDetail) return;
+        const ctx = getSelectedOvFieldContext();
+        if (!ctx) return;
+        const dir = Number(btn.getAttribute('data-dir') || 0);
+        if (!dir) return;
+        const mode = modeNow();
+        const start = readOvLayout(ctx.key, mode);
+        const f0 = (start.fields && start.fields[ctx.fk]) || normalizeOvFieldPos(null, ctx.fk, mode);
+        const cur = clampPct(Number(f0.scale) || 1, 0.55, 2.2);
+        const nextScale = clampPct(cur + dir * 0.1, 0.55, 2.2);
+        if (nextScale === cur) {
+          setSaveHint(dir < 0 ? '字号已到最小' : '字号已到最大');
+          return;
+        }
+        const fields = Object.assign({}, start.fields || normalizeOvFields(null, mode));
+        fields[ctx.fk] = normalizeOvFieldPos(Object.assign({}, f0, { scale: nextScale }), ctx.fk, mode);
+        writeOvLayout(ctx.key, mode, Object.assign({}, start, { fields }), { skipSave: true });
+        applyOvFieldWrapStyle(ctx.wrap, fields[ctx.fk]);
+        setSaveHint((mode === 'pc' ? '电脑端·' : '手机端·') + (OV_FIELD_LABELS[ctx.fk] || ctx.fk) + ' 字号 ' + fields[ctx.fk].scale.toFixed(2));
+      };
+      const bumpDockLh = (btn, e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (previewDetail) return;
+        const ctx = getSelectedOvFieldContext();
+        if (!ctx) return;
+        const dir = Number(btn.getAttribute('data-dir') || 0);
+        if (!dir || (ctx.fk !== 'title' && ctx.fk !== 'body' && ctx.fk !== 'bullets')) return;
+        const mode = modeNow();
+        const start = readOvLayout(ctx.key, mode);
+        const f0 = (start.fields && start.fields[ctx.fk]) || normalizeOvFieldPos(null, ctx.fk, mode);
+        const lhB = ovFieldLhBounds(mode);
+        const cur = clampLh(Number(f0.lh) || 1, lhB.lo, lhB.hi);
+        /* 手机端步长 0.1，便于压到很小；电脑仍 0.2 */
+        const step = mode === 'pc' ? 0.2 : 0.1;
+        const nextLh = clampLh(cur + dir * step, lhB.lo, lhB.hi);
+        if (nextLh === cur) {
+          setSaveHint(dir < 0 ? '行距已到最小' : '行距已到最大');
+          return;
+        }
+        const fields = Object.assign({}, start.fields || normalizeOvFields(null, mode));
+        fields[ctx.fk] = normalizeOvFieldPos(Object.assign({}, f0, { lh: nextLh }), ctx.fk, mode);
+        writeOvLayout(ctx.key, mode, Object.assign({}, start, { fields }), { skipSave: true });
+        applyOvFieldWrapStyle(ctx.wrap, fields[ctx.fk]);
+        /* 改行距后保持选中 + 停靠条，避免连点中途丢选中 */
+        selectOvCopy(ctx.copy, ctx.wrap);
+        setSaveHint((mode === 'pc' ? '电脑端·' : '手机端·') + (OV_FIELD_LABELS[ctx.fk] || ctx.fk) + ' 行距 ' + fields[ctx.fk].lh.toFixed(2));
+      };
+      dock.querySelectorAll('[data-dock="fsize"]').forEach((btn) => {
+        let armed = false;
+        btn.addEventListener('pointerdown', (e) => {
+          armed = true;
+          bumpDockScale(btn, e);
+        });
+        btn.addEventListener('click', (e) => {
+          if (armed) { armed = false; e.preventDefault(); return; }
+          bumpDockScale(btn, e);
+        });
+      });
+      dock.querySelectorAll('[data-dock="flh"]').forEach((btn) => {
+        let armed = false;
+        btn.addEventListener('pointerdown', (e) => {
+          armed = true;
+          bumpDockLh(btn, e);
+        });
+        btn.addEventListener('click', (e) => {
+          /* pointerdown 已处理则跳过，避免双倍步进；仅 click 到达时（部分自动化）仍生效 */
+          if (armed) { armed = false; e.preventDefault(); return; }
+          bumpDockLh(btn, e);
+        });
+      });
+      const delBtn = dock.querySelector('[data-dock="del"]');
+      if (delBtn) {
+        delBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (previewDetail) return;
+          const ctx = getSelectedOvFieldContext();
+          if (!ctx || OV_FIELD_KEYS.indexOf(ctx.fk) < 0) return;
+          if (!confirm('删除叠字字段「' + (OV_FIELD_LABELS[ctx.fk] || ctx.fk) + '」？空字段可再点 + 加回。')) return;
+          const bag = productBag(currentId);
+          if (!bag.overviewCopy[ctx.key]) bag.overviewCopy[ctx.key] = {};
+          const over = bag.overviewCopy[ctx.key];
+          if (!over.show) over.show = {};
+          if (ctx.fk === 'bullets') {
+            over.bullets = [];
+            delete over.show.bullets;
+          } else {
+            over[ctx.fk] = '';
+            delete over.show[ctx.fk];
+            if (over.nl && Object.prototype.hasOwnProperty.call(over.nl, ctx.fk)) delete over.nl[ctx.fk];
+          }
+          hideOvFieldDock();
+          saveStore();
+          render(currentId);
+          setSaveHint('已删除叠字字段「' + (OV_FIELD_LABELS[ctx.fk] || ctx.fk) + '」');
+        });
+      }
+      const colorBtn = document.getElementById('ovFieldDockColorBtn');
+      const colorInp = document.getElementById('ovFieldDockColor');
+      if (colorBtn && colorInp) {
+        colorBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (previewDetail) return;
+          if (!getSelectedOvFieldContext()) return;
+          try { colorInp.click(); } catch (_err) { /* ignore */ }
+        });
+        const applyDockColor = () => {
+          const ctx = getSelectedOvFieldContext();
+          if (!ctx) return;
+          const hex = writeOvFieldColor(ctx.key, ctx.fk, colorInp.value, { skipSave: true });
+          applyOvFieldColorToWrap(ctx.wrap, hex);
+          const sw = document.getElementById('ovFieldDockSwatch');
+          if (sw) sw.style.background = hex;
+          setSaveHint((OV_FIELD_LABELS[ctx.fk] || ctx.fk) + '字色已改 · 点「保存草稿」写入');
+        };
+        colorInp.addEventListener('input', applyDockColor);
+        colorInp.addEventListener('change', applyDockColor);
+      }
     }
     /** 总览叠字框：上下移 / 底边拉高（宽固定 100%）/ 拖小字段；只写当前端 */
     function bindOverviewCopyLayout(stage) {
@@ -6098,7 +6533,7 @@
         /* 点击叠字区才露出锚点；点字段则露出该字段拖柄 */
         copy.addEventListener('pointerdown', (e) => {
           if (previewDetail) return;
-          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-size, .ov-field-del, .ov-field-color, .ov-add-fields')) return;
+          if (e.target.closest('.ov-copy-drag, .ov-copy-resize, .ov-field-drag, .ov-field-tools, .ov-field-size, .ov-field-lh, .ov-field-del, .ov-field-color, .ov-field-color-btn, .ov-add-fields')) return;
           const wrap = e.target.closest('.ov-field-wrap');
           selectOvCopy(copy, wrap || null);
         });
@@ -6139,11 +6574,11 @@
               handle.removeEventListener('pointermove', onMove);
               handle.removeEventListener('pointerup', onUp);
               handle.removeEventListener('pointercancel', onUp);
-              writeOvLayout(key, mode, buildNext(ev));
+              writeOvLayout(key, mode, buildNext(ev), { skipSave: true });
               applyOvCopyBoxStyle(copy, readOvLayout(key, mode));
               setSaveHint(mode === 'pc'
-                ? (kind === 'drag' ? '电脑端外框上下位置已存' : '电脑端外框高度已存')
-                : (kind === 'drag' ? '手机端外框上下位置已存' : '手机端外框高度已存'));
+                ? (kind === 'drag' ? '电脑端外框位置已改 · 点「保存草稿」' : '电脑端外框高度已改 · 点「保存草稿」')
+                : (kind === 'drag' ? '手机端外框位置已改 · 点「保存草稿」' : '手机端外框高度已改 · 点「保存草稿」'));
             };
             handle.addEventListener('pointermove', onMove);
             handle.addEventListener('pointerup', onUp);
@@ -6164,7 +6599,7 @@
             if (!fk || OV_FIELD_KEYS.indexOf(fk) < 0) return;
             const mode = modeNow();
             const start = readOvLayout(key, mode);
-            const f0 = (start.fields && start.fields[fk]) || normalizeOvFieldPos(null, fk);
+            const f0 = (start.fields && start.fields[fk]) || normalizeOvFieldPos(null, fk, mode);
             const rect = copy.getBoundingClientRect();
             const cw = Math.max(1, rect.width);
             const ch = Math.max(1, rect.height);
@@ -6179,8 +6614,9 @@
                 left: f0.left + dx,
                 top: f0.top + dy,
                 width: f0.width,
-                scale: f0.scale
-              }, fk);
+                scale: f0.scale,
+                lh: f0.lh
+              }, fk, mode);
             };
             const onMove = (ev) => {
               const pos = buildField(ev);
@@ -6194,42 +6630,16 @@
               const pos = buildField(ev);
               const fields = Object.assign({}, start.fields || {});
               fields[fk] = pos;
-              writeOvLayout(key, mode, Object.assign({}, start, { fields }));
+              writeOvLayout(key, mode, Object.assign({}, start, { fields }), { skipSave: true });
               applyOvCopyBoxStyle(copy, readOvLayout(key, mode));
-              setSaveHint((mode === 'pc' ? '电脑端·' : '手机端·') + '字段「' + (handle.textContent || fk) + '」位置已存');
+              setSaveHint((mode === 'pc' ? '电脑端·' : '手机端·') + '字段「' + (handle.textContent || fk) + '」位置已改 · 点「保存草稿」');
             };
             handle.addEventListener('pointermove', onMove);
             handle.addEventListener('pointerup', onUp);
             handle.addEventListener('pointercancel', onUp);
           });
         });
-        /* 字段字号 A− / A+（点选字段后出现；只记当前端） */
-        copy.querySelectorAll('[data-ov-fsize]').forEach((btn) => {
-          const bumpFieldScale = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (previewDetail) return;
-            const fk = btn.getAttribute('data-ov-fsize');
-            const dir = Number(btn.getAttribute('data-ov-fdir') || 0);
-            if (!fk || OV_FIELD_KEYS.indexOf(fk) < 0 || !dir) return;
-            const wrap = btn.closest('.ov-field-wrap');
-            selectOvCopy(copy, wrap || null);
-            const mode = modeNow();
-            const start = readOvLayout(key, mode);
-            const f0 = (start.fields && start.fields[fk]) || normalizeOvFieldPos(null, fk);
-            const step = 0.1;
-            const nextScale = clampPct((Number(f0.scale) || 1) + dir * step, 0.55, 2.2);
-            const fields = Object.assign({}, start.fields || normalizeOvFields(null));
-            fields[fk] = normalizeOvFieldPos(Object.assign({}, f0, { scale: nextScale }), fk);
-            writeOvLayout(key, mode, Object.assign({}, start, { fields }));
-            applyOvCopyBoxStyle(copy, readOvLayout(key, mode));
-            /* 再写一次变量，防止重绘间隙看不出变化 */
-            if (wrap) applyOvFieldWrapStyle(wrap, fields[fk]);
-            setSaveHint((mode === 'pc' ? '电脑端·' : '手机端·') + fk + ' 字号 ' + fields[fk].scale.toFixed(2));
-          };
-          /* pointerdown：避免被整框拖层/选区逻辑吃掉 click */
-          btn.addEventListener('pointerdown', bumpFieldScale);
-        });
+        /* 字号/行距/删除/字色：走底部 #ovFieldDock */
         /* 加回被删的空字段 */
         copy.querySelectorAll('[data-ov-add]').forEach((btn) => {
           btn.addEventListener('pointerdown', (e) => {
@@ -6263,31 +6673,6 @@
                 ed.focus();
               }
             });
-          });
-        });
-        copy.querySelectorAll('[data-ov-del]').forEach((btn) => {
-          btn.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (previewDetail) return;
-            const fk = btn.getAttribute('data-ov-del');
-            if (!fk || OV_FIELD_KEYS.indexOf(fk) < 0) return;
-            if (!confirm('删除叠字字段「' + fk + '」？空字段可再点 + 加回。')) return;
-            const bag = productBag(currentId);
-            if (!bag.overviewCopy[key]) bag.overviewCopy[key] = {};
-            const over = bag.overviewCopy[key];
-            if (!over.show) over.show = {};
-            if (fk === 'bullets') {
-              over.bullets = [];
-              delete over.show.bullets;
-            } else {
-              over[fk] = '';
-              delete over.show[fk];
-              if (over.nl && Object.prototype.hasOwnProperty.call(over.nl, fk)) delete over.nl[fk];
-            }
-            saveStore();
-            render(currentId);
-            setSaveHint('已删除叠字字段「' + fk + '」');
           });
         });
       });
@@ -6326,10 +6711,10 @@
           });
           el.addEventListener('blur', () => {
             el.classList.remove('is-editing');
-            /* 失焦再消毒+粗体着色，避免每键扫 DOM / stringify */
+            /* 失焦只改内存；点「保存草稿」再写盘 */
             saveDetail(commitRichFieldHtml(el));
             syncBlank();
-            saveStore();
+            markStoreDirty();
           });
           el.addEventListener('keydown', (e) => {
             const field = el.getAttribute('data-detail-field');
@@ -6344,7 +6729,7 @@
           el.addEventListener('input', () => {
             saveDetail(readRichFieldHtmlLite(el));
             syncBlank();
-            scheduleSaveStore();
+            markStoreDirty();
           });
           return;
         }
@@ -6536,6 +6921,20 @@
           srcH = Math.max(120, Math.min(520, readViewH(draft)));
         }
       }
+      /* 有拼图：编辑画布跟导出图真实比例走（优先已加载的 src 像素；否则 stage/aspect） */
+      if (draft.collage) {
+        const imgEl = document.getElementById('previewImg');
+        const nw = imgEl && imgEl.naturalWidth > 0 ? imgEl.naturalWidth : 0;
+        const nh = imgEl && imgEl.naturalHeight > 0 ? imgEl.naturalHeight : 0;
+        if (nw > 0 && nh > 0 && srcW > 40) {
+          srcH = Math.max(80, Math.round(srcW * nh / nw));
+        } else {
+          const colAsp = slotCollageAspect(draft);
+          if (colAsp && srcW > 40) {
+            srcH = Math.max(80, Math.round(srcW * colAsp.ah / colAsp.aw));
+          }
+        }
+      }
       frame.style.aspectRatio = 'auto';
       frame.style.width = srcW + 'px';
       frame.style.height = srcH + 'px';
@@ -6634,6 +7033,8 @@
         frame.style.width = '';
         frame.style.transform = '';
         frame.style.aspectRatio = '';
+        frame.style.background = '';
+        frame.classList.remove('is-collage');
       }
       if (wrap) {
         wrap.style.width = '';
@@ -6666,7 +7067,7 @@
 
     function sanitizePreviewClone(root) {
       if (!root) return;
-      root.querySelectorAll('.ov-copy-chrome, .ov-field-drag, .ov-field-del, .ov-field-size, .mb-chrome, .mb-add, .t-color, .edit-hit, .no').forEach((el) => el.remove());
+      root.querySelectorAll('.ov-copy-chrome, .ov-field-drag, .ov-field-tools, .ov-field-del, .ov-field-size, .ov-field-lh, .ov-field-color-btn, .mb-chrome, .mb-add, .t-color, .edit-hit, .no').forEach((el) => el.remove());
       root.querySelectorAll('[contenteditable]').forEach((el) => {
         el.removeAttribute('contenteditable');
         el.classList.remove('is-editing');
@@ -6902,6 +7303,19 @@
       if (draft.src) {
         applyImg(img, draft);
         img.style.display = 'block';
+        /* 拼图：src 解码后按真实像素再量一次画布，避免拉高后 stage/aspect 差一截顶空 */
+        if (draft.collage) {
+          const syncOnce = () => {
+            if (!draft || !draft.collage) return;
+            sizePreviewToSourceSlot();
+            paintPreviewOverlay({ rebuild: true });
+          };
+          if (img.complete && img.naturalWidth > 0) {
+            requestAnimationFrame(syncOnce);
+          } else {
+            img.addEventListener('load', syncOnce, { once: true });
+          }
+        }
       } else {
         img.removeAttribute('src');
         img.style.display = 'none';
@@ -7162,6 +7576,7 @@
       flushCaptionFields();
       /* 程序刚写完 store 再重绘时传 { skipLiveFlush: true }，避免旧 DOM 把新稿盖回去 */
       if (!(opts && opts.skipLiveFlush)) flushLiveCopyFields();
+      /* 切品/重绘只冲内存，不 stringify；写盘靠「保存草稿」或关页兜底 */
       currentId = id;
       const p = PRODUCTS.find((x) => x.id === id) || PRODUCTS[0];
       rememberActiveTab(p.id);
@@ -7349,6 +7764,7 @@
           }
           draft.src = dataUrl;
           delete draft.collage; /* 单张换图后旧拼图层作废，避免误续编 */
+          sizePreviewToSourceSlot();
           paintPreview();
           rememberPickMeta(file, via);
           setSaveHint('已换成本机图片（未点「应用」前可再调取景）');
@@ -7651,6 +8067,24 @@
     let collageCanvasDrag = null; /* Ctrl+拖画布边框改长宽 */
     let collageGuidesOn = false;
     let collageGuidesTimer = 0;
+    /* 自动化冒烟入口：不参与产品 UI */
+    try {
+      window.__TB_COLLAGE__ = {
+        getState: () => (collageState ? JSON.parse(JSON.stringify(collageState)) : null),
+        patchSelected: (patch) => {
+          if (!collageState || !patch) return false;
+          const id = collageSelId || (collageState.layers[0] && collageState.layers[0].id);
+          const layer = collageState.layers.find((L) => L.id === id);
+          if (!layer) return false;
+          if (patch.y != null) layer.y = clampPct(Number(patch.y), -200, 120);
+          if (patch.x != null) layer.x = clampPct(Number(patch.x), -200, 120);
+          if (patch.w != null) layer.w = clampPct(Number(patch.w), 6, 120);
+          if (patch.crop) layer.crop = normalizeCollageCrop(Object.assign({}, layer.crop || {}, patch.crop));
+          renderCollageStage();
+          return true;
+        }
+      };
+    } catch (_eHook) { /* ignore */ }
 
     function clamp01(n) {
       const v = Number(n);
@@ -8117,25 +8551,58 @@
         im.src = src;
       });
     }
+    /**
+     * 若所有图层都在画布顶边以下（minY>0），整体上移贴顶，去掉顶上大块底色留白。
+     * 负 y（顶出画布遮白边）不动。返回上移了多少百分点。
+     */
+    function flushCollageLayersToTop(st) {
+      if (!st || !Array.isArray(st.layers) || !st.layers.length) return 0;
+      let minY = Infinity;
+      st.layers.forEach((L) => {
+        if (!L || !L.src) return;
+        const y = Number(L.y);
+        if (Number.isFinite(y)) minY = Math.min(minY, y);
+      });
+      if (!(minY > 0.05) || !Number.isFinite(minY)) return 0;
+      st.layers.forEach((L) => {
+        if (!L || !L.src) return;
+        L.y = clampPct((Number(L.y) || 0) - minY, -200, 120);
+      });
+      return minY;
+    }
     async function exportCollageDataUrl(state) {
       const st = normalizeCollageState(state);
-      const ratio = st.aspectW / st.aspectH;
-      let W;
-      let H;
-      if (ratio >= 1) {
-        W = st.exportSide;
-        H = Math.max(1, Math.round(st.exportSide / ratio));
+      flushCollageLayersToTop(st);
+      /* 先按编辑器实像素构图（与所见同宽高），再放大到导出边——拉高后不再因简化 aspect 错位顶白边 */
+      let baseW;
+      let baseH;
+      const stageEl = document.getElementById('collageStage');
+      if (stageEl && collageState) {
+        const sz = collageStageSizePx(stageEl, st);
+        baseW = sz.sw;
+        baseH = sz.sh;
+      } else if (st.stageW >= 120 && st.stageH >= 120) {
+        baseW = st.stageW;
+        baseH = st.stageH;
       } else {
-        H = st.exportSide;
-        W = Math.max(1, Math.round(st.exportSide * ratio));
+        const ratio0 = Math.max(0.04, collageOutputRatio(st));
+        if (ratio0 >= 1) {
+          baseW = st.exportSide;
+          baseH = Math.max(1, Math.round(st.exportSide / ratio0));
+        } else {
+          baseH = st.exportSide;
+          baseW = Math.max(1, Math.round(st.exportSide * ratio0));
+        }
       }
+      baseW = Math.max(120, Math.round(baseW));
+      baseH = Math.max(120, Math.round(baseH));
       const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
+      canvas.width = baseW;
+      canvas.height = baseH;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('no-2d');
       ctx.fillStyle = st.bg;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, baseW, baseH);
       function pathRoundRect(x, y, w, h, rad) {
         const r = Math.max(0, Math.min(rad, Math.min(w, h) / 2));
         ctx.beginPath();
@@ -8158,37 +8625,90 @@
         const nw = im.naturalWidth || im.width || 0;
         const nh = im.naturalHeight || im.height || 0;
         if (!nw || !nh) continue;
-        const c = layer.crop;
-        const sx = c.L * nw;
-        const sy = c.T * nh;
-        const sw = Math.max(1, (c.R - c.L) * nw);
-        const sh = Math.max(1, (c.B - c.T) * nh);
-        const dw = (layer.w / 100) * W;
-        const dh = dw * (sh / sw);
-        const dx = (layer.x / 100) * W;
-        const dy = (layer.y / 100) * H;
-        const rad = collageLayerRadiusPx(layer, dw, dh);
+        const c = layer.crop || normalizeCollageCrop(null);
+        const sx0 = c.L * nw;
+        const sy0 = c.T * nh;
+        const sw0 = Math.max(1, (c.R - c.L) * nw);
+        const sh0 = Math.max(1, (c.B - c.T) * nh);
+        const dw0 = (layer.w / 100) * baseW;
+        const dh0 = dw0 * (sh0 / sw0);
+        const dx0 = (Number(layer.x) || 0) / 100 * baseW;
+        /* 禁止把负 y 钉成 0：顶出画布遮白边必须原样导出裁掉 */
+        const dy0 = (Number(layer.y) || 0) / 100 * baseH;
+        /* 与编辑器 overflow:hidden 一致：只烤「画布内可见」的那一段源像素 */
+        const destL = Math.max(0, dx0);
+        const destT = Math.max(0, dy0);
+        const destR = Math.min(baseW, dx0 + dw0);
+        const destB = Math.min(baseH, dy0 + dh0);
+        const visW = destR - destL;
+        const visH = destB - destT;
+        if (!(visW > 0.5 && visH > 0.5)) continue;
+        const u0 = (destL - dx0) / dw0;
+        const v0 = (destT - dy0) / dh0;
+        const u1 = (destR - dx0) / dw0;
+        const v1 = (destB - dy0) / dh0;
+        const sx = sx0 + sw0 * u0;
+        const sy = sy0 + sh0 * v0;
+        const sw = Math.max(1, sw0 * (u1 - u0));
+        const sh = Math.max(1, sh0 * (v1 - v0));
+        const rad = collageLayerRadiusPx(layer, dw0, dh0);
         ctx.save();
-        pathRoundRect(dx, dy, dw, dh, rad);
+        /* 先限制在画布内，再按整层圆角裁（与舞台 overflow + border-radius 一致） */
+        ctx.beginPath();
+        ctx.rect(0, 0, baseW, baseH);
         ctx.clip();
-        ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+        pathRoundRect(dx0, dy0, dw0, dh0, rad);
+        ctx.clip();
+        ctx.drawImage(im, sx, sy, sw, sh, destL, destT, visW, visH);
         ctx.restore();
       }
-      return canvas.toDataURL('image/jpeg', 0.92);
+      const ratio = baseW / Math.max(1, baseH);
+      let W;
+      let H;
+      if (ratio >= 1) {
+        W = st.exportSide;
+        H = Math.max(1, Math.round(st.exportSide / ratio));
+      } else {
+        H = st.exportSide;
+        W = Math.max(1, Math.round(st.exportSide * ratio));
+      }
+      if (W === baseW && H === baseH) {
+        return canvas.toDataURL('image/jpeg', 0.92);
+      }
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const octx = out.getContext('2d');
+      if (!octx) throw new Error('no-2d-out');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(canvas, 0, 0, W, H);
+      return out.toDataURL('image/jpeg', 0.92);
     }
     async function saveCollageToDraft() {
       if (!draft || !collageState) return;
       setSaveHint('正在写入拼图…');
       try {
+        /* 先贴顶去掉顶空带，再导出；状态一并写回便于再开续编 */
+        flushCollageLayersToTop(collageState);
         const dataUrl = await exportCollageDataUrl(collageState);
         draft.collage = normalizeCollageState(collageState);
         draft.src = dataUrl;
-        /* 拼图已是整幅构图：取景归中，避免旧 zoom/pan 裁切拼图 */
+        /* 拼图已是整幅构图：水平居中、垂直贴顶（勿 y=50，拉高画布后 cover/比例差会顶空） */
         draft.zoom = 1;
         draft.x = 50;
-        draft.y = 50;
-        paintPreview();
+        draft.y = 0;
+        if (editing && editing.kind === 'region') {
+          syncRegionViewHFromCollage(draft);
+        }
         closeCollageEditor();
+        /* 先按拼图比例拉高/拉宽编辑画布，再画图，避免仍按方框 fill 压扁 */
+        sizePreviewToSourceSlot();
+        paintPreview();
+        requestAnimationFrame(() => {
+          sizePreviewToSourceSlot();
+          paintPreviewOverlay({ rebuild: true });
+        });
         setSaveHint('拼图已写入本槽预览（再点「完成」写入草稿）');
       } catch (e) {
         setSaveHint('拼图写入失败，请重试');
@@ -8734,19 +9254,20 @@
       if (!draft) return;
       draft.src = '';
       delete draft.collage;
+      sizePreviewToSourceSlot();
       paintPreview();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         flushCaptionFields();
         flushLiveCopyFields();
-        flushScheduledSaveStore();
+        persistStoreIfNeeded();
       }
     });
     window.addEventListener('pagehide', () => {
       flushCaptionFields();
       flushLiveCopyFields();
-      flushScheduledSaveStore();
+      persistStoreIfNeeded();
     });
     function fitPreviewCaptions(on) {
       document.querySelectorAll('[data-region-caption]').forEach((ta) => {
@@ -8787,25 +9308,34 @@
         setSaveHint('已退出预览');
       }
     });
-    /* 点叠字区外：收起拖动锚点 */
+    /* 点叠字区外：收起拖动锚点（底部字段停靠条 / 右上保存除外） */
     document.addEventListener('pointerdown', (e) => {
       if (previewDetail) return;
-      if (e.target.closest && e.target.closest('.copy[data-ov-copy="1"]')) return;
+      if (e.target.closest && (
+        e.target.closest('.copy[data-ov-copy="1"]') ||
+        e.target.closest('#ovFieldDock') ||
+        e.target.closest('#floatDock') ||
+        e.target.closest('#floatDockView')
+      )) return;
       clearOvLayoutSelection();
     }, true);
     document.querySelectorAll('#floatDockView [data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        /* 先把当前端正在编辑的叠字（含换行）写入对应端，再切另一端 */
+        /* 先把当前端叠字冲进内存（不立刻 stringify），再切另一端 */
         flushLiveCopyFields();
-        flushScheduledSaveStore();
         detailView = btn.getAttribute('data-view') === 'pc' ? 'pc' : 'phone';
         applyDetailView();
         clearOvLayoutSelection();
         setSaveHint(detailView === 'pc'
-          ? '电脑详情：叠字换行只影响电脑'
-          : '手机详情：叠字换行只影响手机');
+          ? '电脑详情：叠字换行只影响电脑（改完点保存草稿）'
+          : '手机详情：叠字换行只影响手机（改完点保存草稿）');
       });
     });
+    const btnSaveDraft = document.getElementById('btnSaveDraft');
+    if (btnSaveDraft) {
+      btnSaveDraft.addEventListener('click', () => saveDraftByButton());
+    }
+    bindOvFieldDockOnce();
     document.getElementById('btnToggleCopy').addEventListener('click', () => {
       hideDraftCopy = !hideDraftCopy;
       render(currentId);
