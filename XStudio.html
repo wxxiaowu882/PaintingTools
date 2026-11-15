@@ -85,9 +85,12 @@ margin-top: -24px; border-top-left-radius: 32px; border-top-right-radius: 32px; 
 #focusContainer { width: 100%; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; margin-top: 20px; }
 #trayHint { color: var(--text-secondary); font-size: 13px; font-weight: 500; margin-top: 16px; opacity: 0.8; text-align: center; line-height: 1.5; max-width: 280px; }
 .focus-blob-wrapper { position: relative; width: 100%; max-width: 360px; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.focus-blob { width: 144px; height: 144px; border-radius: 50%; box-shadow: 0 10px 30px -5px rgba(0,0,0,0.15), inset 0 -4px 8px rgba(0,0,0,0.05); border: 4px solid #fff; position: relative; z-index: 20; display: flex; align-items: center; justify-content: center; background-color: var(--sim-color); flex-shrink: 0; cursor: pointer; transition: background-color 0.4s ease-out, box-shadow 0.4s ease-out, border-color 0.4s; }
-.focus-blob::after { content: ''; position: absolute; width: 62px; height: 62px; border-radius: 50%; background: var(--target-color); border: 1px solid rgba(255,255,255,0.4); z-index: 21; transition: border-color 0.1s; }
-.focus-blob:active::after { border-color: transparent; } .focus-blob.preview-mode { background-color: transparent; box-shadow: none; border: 4px solid #E5E5EA; }
+/* 外投影只做浮起感，不进填色；禁止 inset（会染深外环，主界面/分享都会「假色差」） */
+.focus-blob { width: 144px; height: 144px; border-radius: 50%; box-shadow: 0 10px 30px -5px rgba(0,0,0,0.15); border: 4px solid #fff; position: relative; z-index: 20; display: flex; align-items: center; justify-content: center; background-color: var(--sim-color); flex-shrink: 0; cursor: pointer; transition: background-color 0.4s ease-out, box-shadow 0.4s ease-out, border-color 0.4s; }
+/* 内圆用真实节点（勿再用 ::after+CSS变量）：html2canvas 分享图才能稳定画对目标色 */
+.focus-blob-target { position: absolute; width: 62px; height: 62px; border-radius: 50%; background: #ccc; border: 1px solid rgba(255,255,255,0.4); z-index: 21; pointer-events: none; transition: border-color 0.1s, background-color 0.1s; }
+.focus-blob:active .focus-blob-target { border-color: transparent; }
+.focus-blob.preview-mode { background-color: transparent; box-shadow: none; border: 4px solid #E5E5EA; }
 .status-badge-container { position: absolute; top: 20px; left: 16px; z-index: 50; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0; }
 .status-badge { background: rgba(255,255,255,0.98); color: var(--text-primary); height: 36px; padding: 0 16px; border-radius: 18px; font-family: -apple-system, sans-serif; cursor: pointer; box-shadow: var(--shadow-sm); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(0,0,0,0.05); white-space: nowrap; min-width: 96px; }
 .status-badge:active { transform: scale(0.98); background: #f9f9f9; } .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
@@ -2276,7 +2279,9 @@ function showFocusBlob(tCol, res, animate = false) { const con = document.getEle
 const w = document.createElement('div'); w.className = animate ? 'focus-blob-wrapper' : 'focus-blob-wrapper active'; if (isGuideVisible) { w.classList.add('show-guides'); }
 if (globalSession.minError !== null) updateStatusBadge(globalSession.minError);
 const deltaBadge = document.createElement('div'); deltaBadge.className = 'delta-e-badge'; deltaBadge.innerText = 'ΔE: ' + res.deviation.toFixed(2); deltaBadge.onclick = (e) => { e.stopPropagation(); showDeltaPopover(); }; w.appendChild(deltaBadge);
-const blo = document.createElement('div'); blo.className = 'focus-blob'; blo.style.backgroundColor = res.simHex; blo.style.setProperty('--target-color', tCol); w.appendChild(blo);
+const blo = document.createElement('div'); blo.className = 'focus-blob';
+setFocusBlobColors(blo, res.simHex, tCol);
+w.appendChild(blo);
 createGuideLabel("目标(图片)色", -10, 0, -100, -35, w); createGuideLabel("调合色", 45, -28, 130, -75, w); res.ingredients.forEach((x, i) => {
 const s = document.createElement('div'); s.className = 'focus-ingredient'; s.style.backgroundColor = x.hex;
 const fS = Math.max(9, Math.sqrt(x.amount) * 6.0 + 4); s.style.width = fS + 'px'; s.style.height = fS + 'px';
@@ -2732,7 +2737,7 @@ function upRP(){
     if(col){
       globalSession.targetRGB=[col.r,col.g,col.b]; globalSession.targetHex=`rgb(${col.r},${col.g},${col.b})`; globalSession.currentRecipe=[];
       const existingBlob = document.querySelector('.focus-blob');
-      if(existingBlob) existingBlob.style.setProperty('--target-color', globalSession.targetHex); else renderPM(globalSession.targetHex, null);
+      if(existingBlob) setFocusBlobColors(existingBlob, null, globalSession.targetHex); else renderPM(globalSession.targetHex, null);
       showAnalyzingState();
       if(moveDebounceTimer) clearTimeout(moveDebounceTimer);
       moveDebounceTimer = setTimeout(()=>{ const lim=solveRecipe(col.r,col.g,col.b,true); globalSession.minError = lim.minError; renderPM(globalSession.targetHex,lim.minError); }, 20);
@@ -2745,9 +2750,23 @@ function getAvgC(c){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(Math.pow((sx+x)-c.x,2)+Math.pow((sy+y)-c.y,2)<=rad*rad){const i=(y*w+x)*4;rsum+=dat[i];gsum+=dat[i+1];bsum+=dat[i+2];cnt++}}
   return cnt===0?null:{r:Math.round(rsum/cnt),g:Math.round(gsum/cnt),b:Math.round(bsum/cnt)};
 }
+/** 外环=调合色，内圆=目标色；如实写入，绝不因 ΔE 强制同色。 */
+function setFocusBlobColors(blobEl, simColor, targetColor) {
+  if (!blobEl) return;
+  let inner = blobEl.querySelector('.focus-blob-target');
+  if (!inner) {
+    inner = document.createElement('div');
+    inner.className = 'focus-blob-target';
+    blobEl.appendChild(inner);
+  }
+  if (simColor != null && simColor !== '') blobEl.style.backgroundColor = simColor;
+  if (targetColor != null && targetColor !== '') inner.style.backgroundColor = targetColor;
+}
 function renderPM(tCol,minE){
   const con=document.getElementById('focusContainer');con.innerHTML=''; const w=document.createElement('div');w.className='focus-blob-wrapper active'; updateStatusBadge(minE);
-  const b=document.createElement('div');b.className='focus-blob preview-mode';b.style.setProperty('--target-color',tCol);w.appendChild(b);con.appendChild(w);
+  const b=document.createElement('div');b.className='focus-blob preview-mode';
+  setFocusBlobColors(b, null, tCol);
+  w.appendChild(b);con.appendChild(w);
   document.getElementById('manualBar').style.display='flex';document.getElementById('manualBarHeader').style.display='flex';
 }
 function showInfo(){
@@ -2813,6 +2832,27 @@ function triggerShare() {
         tray.style.boxShadow = 'none';
         tray.style.borderRadius = '0';
         tray.style.flex = 'none';
+        // 分享图：钉真实内外色；去掉可能残留的 inset，避免 html2canvas 把外环染深（假色差）
+        try {
+          const liveBlob = document.querySelector('.focus-blob');
+          const cloneBlob = clonedDoc.querySelector('.focus-blob');
+          if (liveBlob && cloneBlob) {
+            const liveInner = liveBlob.querySelector('.focus-blob-target');
+            let cloneInner = cloneBlob.querySelector('.focus-blob-target');
+            if (!cloneInner) {
+              cloneInner = clonedDoc.createElement('div');
+              cloneInner.className = 'focus-blob-target';
+              cloneBlob.appendChild(cloneInner);
+            }
+            const sim = liveBlob.style.backgroundColor || window.getComputedStyle(liveBlob).backgroundColor;
+            const tgt = liveInner
+              ? (liveInner.style.backgroundColor || window.getComputedStyle(liveInner).backgroundColor)
+              : '';
+            if (sim) cloneBlob.style.backgroundColor = sim;
+            if (tgt) cloneInner.style.backgroundColor = tgt;
+            cloneBlob.style.boxShadow = '0 10px 30px -5px rgba(0,0,0,0.15)';
+          }
+        } catch (_eBlobShare) {}
         if (manualBar) {
             manualBar.style.paddingBottom = '10px';
             manualBar.style.marginBottom = '0';
