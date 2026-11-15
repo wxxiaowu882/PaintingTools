@@ -2818,8 +2818,8 @@
             <button type="button" class="btn" data-col-ratio="4:3">4:3</button>
             <button type="button" class="btn" data-col-ratio="9:16">9:16</button>
           </div>
-          <div class="row"><span>导出边</span><input type="range" id="colExport" min="720" max="2400" step="40" value="1440" /><span class="val" id="colExportVal">1440</span></div>
-          <p class="tip">比例改画布形状；也可按住 <strong>Ctrl</strong> 拖画布边框改长宽。「导出边」是保存/导出时较长边像素。</p>
+          <div class="row"><span>导出边</span><input type="range" id="colExport" min="720" max="3200" step="40" value="2000" /><span class="val" id="colExportVal">2000</span></div>
+          <p class="tip">比例改画布形状；也可按住 <strong>Ctrl</strong> 拖画布边框改长宽。「导出边」是较长边目标像素；保存时会按图层原图自动抬到够用（上限 3200），避免先缩后放大发糊。</p>
           <h4>选中图层</h4>
           <div class="btn-row">
             <button type="button" class="btn" id="btnColUp" title="与上一层对调">上浮1</button>
@@ -7820,7 +7820,7 @@
         if (!ctx) throw new Error('no-2d');
         ctx.drawImage(im, 0, 0, dw, dh);
         const mime = (file.type && String(file.type).indexOf('png') >= 0) ? 'image/png' : 'image/jpeg';
-        return mime === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.92);
+        return mime === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.96);
       } finally {
         try { URL.revokeObjectURL(blobUrl); } catch (_e) {}
       }
@@ -8247,8 +8247,8 @@
       let aspectH = Math.max(1, Math.round(Number(o.aspectH) || 1));
       aspectW = Math.min(40, aspectW);
       aspectH = Math.min(40, aspectH);
-      let exportSide = Math.round(Number(o.exportSide) || 1440);
-      exportSide = Math.max(720, Math.min(2400, exportSide));
+      let exportSide = Math.round(Number(o.exportSide) || 2000);
+      exportSide = Math.max(720, Math.min(3200, exportSide));
       let stageW = Math.round(Number(o.stageW) || 0);
       let stageH = Math.round(Number(o.stageH) || 0);
       if (stageW > 0 || stageH > 0) {
@@ -8291,7 +8291,50 @@
           }
         }
       } catch (_e) { /* ignore */ }
-      return normalizeCollageState({ bg: '#1a1612', aspectW, aspectH, exportSide: 1440, layers: [] });
+      return normalizeCollageState({ bg: '#1a1612', aspectW, aspectH, exportSide: 2000, layers: [] });
+    }
+    /** 拼图 JPEG 质量：UI 截图忌二次狠压 */
+    const COLLAGE_JPEG_QUALITY = 0.96;
+    const COLLAGE_EXPORT_MAX = 3200;
+    /**
+     * 按图层原图像素估算「画布较长边」至少要多少，才不至于把截图先缩进小舞台再放大。
+     * layer.w% 对应剪裁后源宽 → 反推整幅画布宽度，再取与高度的较长边。
+     */
+    function estimateCollageNeededLongSide(st) {
+      const ratio = Math.max(0.04, collageOutputRatio(st));
+      let needW = 0;
+      const layers = (st && st.layers) || [];
+      for (let i = 0; i < layers.length; i++) {
+        const layer = layers[i];
+        if (!layer || !layer.src) continue;
+        const natW = Number(layer.natW) || 0;
+        const natH = Number(layer.natH) || 0;
+        if (!(natW > 0 && natH > 0)) continue;
+        const c = layer.crop || normalizeCollageCrop(null);
+        const cropW = Math.max(1, (c.R - c.L) * natW);
+        const lw = Math.max(1, Number(layer.w) || 42);
+        needW = Math.max(needW, cropW * (100 / lw));
+      }
+      if (!(needW > 40)) return 0;
+      const needH = needW / ratio;
+      return Math.round(Math.max(needW, needH));
+    }
+    /** 最终导出宽高：直接按高分辨率构图（禁止「舞台 CSS 像素合成再放大」） */
+    function collageExportPixelSize(st) {
+      const ratio = Math.max(0.04, collageOutputRatio(st));
+      const fromUi = Math.max(720, Math.min(COLLAGE_EXPORT_MAX, Math.round(Number(st.exportSide) || 2000)));
+      const fromSrc = estimateCollageNeededLongSide(st);
+      const longSide = Math.max(fromUi, Math.min(COLLAGE_EXPORT_MAX, fromSrc || 0));
+      let W;
+      let H;
+      if (ratio >= 1) {
+        W = longSide;
+        H = Math.max(1, Math.round(longSide / ratio));
+      } else {
+        H = longSide;
+        W = Math.max(1, Math.round(longSide * ratio));
+      }
+      return { W, H, longSide, fromUi, fromSrc: fromSrc || 0, ratio };
     }
     function gcdInt(a, b) {
       let x = Math.abs(a) || 1;
@@ -8718,34 +8761,40 @@
     async function exportCollageDataUrl(state) {
       const st = normalizeCollageState(state);
       flushCollageLayersToTop(st);
-      /* 先按编辑器实像素构图（与所见同宽高），再放大到导出边——拉高后不再因简化 aspect 错位顶白边 */
-      let baseW;
-      let baseH;
-      const stageEl = document.getElementById('collageStage');
-      if (stageEl && collageState) {
-        const sz = collageStageSizePx(stageEl, st);
-        baseW = sz.sw;
-        baseH = sz.sh;
-      } else if (st.stageW >= 120 && st.stageH >= 120) {
-        baseW = st.stageW;
-        baseH = st.stageH;
-      } else {
-        const ratio0 = Math.max(0.04, collageOutputRatio(st));
-        if (ratio0 >= 1) {
-          baseW = st.exportSide;
-          baseH = Math.max(1, Math.round(st.exportSide / ratio0));
-        } else {
-          baseH = st.exportSide;
-          baseW = Math.max(1, Math.round(st.exportSide * ratio0));
+      /* 先加载图层、记下原图像素，再定导出边——才能按截图像素抬清晰度 */
+      const loaded = [];
+      for (let i = 0; i < st.layers.length; i++) {
+        const layer = st.layers[i];
+        if (!layer || !layer.src) continue;
+        let im;
+        try { im = await loadImgPromise(layer.src); } catch (_e) { continue; }
+        const nw = im.naturalWidth || im.width || 0;
+        const nh = im.naturalHeight || im.height || 0;
+        if (!nw || !nh) continue;
+        layer.natW = nw;
+        layer.natH = nh;
+        /* 写回调用方图层（normalize 是拷贝），便于保存后估算/续编 */
+        if (state && Array.isArray(state.layers)) {
+          const orig = state.layers.find((L) => L && L.id === layer.id);
+          if (orig) {
+            orig.natW = nw;
+            orig.natH = nh;
+          }
         }
+        loaded.push({ layer, im, nw, nh });
       }
-      baseW = Math.max(120, Math.round(baseW));
-      baseH = Math.max(120, Math.round(baseH));
+      /* 直接按导出分辨率构图：图层 x/y/w 是画布百分比，与舞台 CSS 像素无关。
+       * 旧逻辑「先按舞台几百像素合成再放大到导出边」会把浏览器截图先糊再拉大。 */
+      const size = collageExportPixelSize(st);
+      const baseW = Math.max(120, size.W);
+      const baseH = Math.max(120, size.H);
       const canvas = document.createElement('canvas');
       canvas.width = baseW;
       canvas.height = baseH;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('no-2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = st.bg;
       ctx.fillRect(0, 0, baseW, baseH);
       function pathRoundRect(x, y, w, h, rad) {
@@ -8762,14 +8811,8 @@
         ctx.arcTo(x, y, x + w, y, r);
         ctx.closePath();
       }
-      for (let i = 0; i < st.layers.length; i++) {
-        const layer = st.layers[i];
-        if (!layer.src) continue;
-        let im;
-        try { im = await loadImgPromise(layer.src); } catch (_e) { continue; }
-        const nw = im.naturalWidth || im.width || 0;
-        const nh = im.naturalHeight || im.height || 0;
-        if (!nw || !nh) continue;
+      for (let i = 0; i < loaded.length; i++) {
+        const { layer, im, nw, nh } = loaded[i];
         const c = layer.crop || normalizeCollageCrop(null);
         const sx0 = c.L * nw;
         const sy0 = c.T * nh;
@@ -8805,19 +8848,19 @@
           shC.height = baseH;
           const sctx = shC.getContext('2d');
           if (sctx) {
-            function pathRoundOn(c, x, y, w, h, r0) {
+            function pathRoundOn(c2, x, y, w, h, r0) {
               const r = Math.max(0, Math.min(r0, Math.min(w, h) / 2));
-              c.beginPath();
+              c2.beginPath();
               if (r <= 0.5) {
-                c.rect(x, y, w, h);
+                c2.rect(x, y, w, h);
                 return;
               }
-              c.moveTo(x + r, y);
-              c.arcTo(x + w, y, x + w, y + h, r);
-              c.arcTo(x + w, y + h, x, y + h, r);
-              c.arcTo(x, y + h, x, y, r);
-              c.arcTo(x, y, x + w, y, r);
-              c.closePath();
+              c2.moveTo(x + r, y);
+              c2.arcTo(x + w, y, x + w, y + h, r);
+              c2.arcTo(x + w, y + h, x, y + h, r);
+              c2.arcTo(x, y + h, x, y, r);
+              c2.arcTo(x, y, x + w, y, r);
+              c2.closePath();
             }
             for (let si = 0; si < shadowSpecs.length; si++) {
               const sp = shadowSpecs[si];
@@ -8851,28 +8894,7 @@
         ctx.drawImage(im, sx, sy, sw, sh, destL, destT, visW, visH);
         ctx.restore();
       }
-      const ratio = baseW / Math.max(1, baseH);
-      let W;
-      let H;
-      if (ratio >= 1) {
-        W = st.exportSide;
-        H = Math.max(1, Math.round(st.exportSide / ratio));
-      } else {
-        H = st.exportSide;
-        W = Math.max(1, Math.round(st.exportSide * ratio));
-      }
-      if (W === baseW && H === baseH) {
-        return canvas.toDataURL('image/jpeg', 0.92);
-      }
-      const out = document.createElement('canvas');
-      out.width = W;
-      out.height = H;
-      const octx = out.getContext('2d');
-      if (!octx) throw new Error('no-2d-out');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-      octx.drawImage(canvas, 0, 0, W, H);
-      return out.toDataURL('image/jpeg', 0.92);
+      return canvas.toDataURL('image/jpeg', COLLAGE_JPEG_QUALITY);
     }
     async function saveCollageToDraft() {
       if (!draft || !collageState) return;
@@ -8881,6 +8903,7 @@
         /* 先贴顶去掉顶空带，再导出；状态一并写回便于再开续编 */
         flushCollageLayersToTop(collageState);
         const dataUrl = await exportCollageDataUrl(collageState);
+        const exportSize = collageExportPixelSize(collageState);
         draft.collage = normalizeCollageState(collageState);
         draft.src = dataUrl;
         /* 拼图已是整幅构图：水平居中、垂直贴顶（勿 y=50，拉高画布后 cover/比例差会顶空） */
@@ -8898,7 +8921,11 @@
           sizePreviewToSourceSlot();
           paintPreviewOverlay({ rebuild: true });
         });
-        setSaveHint('拼图已写入本槽预览（再点「完成」写入草稿）');
+        let hint = '拼图已写入本槽预览（' + exportSize.W + '×' + exportSize.H + ' · 再点「完成」写入草稿）';
+        if (exportSize.fromSrc > exportSize.fromUi) {
+          hint = '拼图已写入（' + exportSize.W + '×' + exportSize.H + '，已按图层原图抬清晰度 · 再点「完成」写入草稿）';
+        }
+        setSaveHint(hint);
       } catch (e) {
         setSaveHint('拼图写入失败，请重试');
       }
@@ -9034,7 +9061,7 @@
     document.getElementById('colAspectH').addEventListener('input', onCollageAspectInput);
     document.getElementById('colExport').addEventListener('input', () => {
       if (!collageState) return;
-      collageState.exportSide = Math.max(720, Math.min(2400, Math.round(Number(document.getElementById('colExport').value) || 1440)));
+      collageState.exportSide = Math.max(720, Math.min(COLLAGE_EXPORT_MAX, Math.round(Number(document.getElementById('colExport').value) || 2000)));
       const v = document.getElementById('colExportVal');
       if (v) v.textContent = String(collageState.exportSide);
     });
