@@ -2227,15 +2227,14 @@
       pointer-events: none;
       z-index: 1;
     }
-    /* 拼图：强制铺满+贴顶，避免被 cover/居中裁出顶白边（拉高画布后尤甚） */
+    /* 拼图：贴顶 + cover（与非拼图同口径，拖可见高不压扁）；宿主比例对齐时几乎不裁 */
     .preview-frame.is-collage {
       border-radius: 0;
       background: #000;
     }
     .preview-frame.is-collage img#previewImg {
-      object-fit: fill !important;
+      object-fit: cover !important;
       object-position: 50% 0% !important;
-      transform: none !important;
     }
     .preview-frame .shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     /* 编辑贴图：叠字所见即所得（主图标题/角标/文本框、总览叠字） */
@@ -4980,15 +4979,14 @@
       const z = Number(s.zoom) || 1;
       const x = clampPan(s.x);
       let y = clampPan(s.y);
-      /* 拼图导出已是整幅构图：用 fill 避免 cover 再裁一刀造成「保存后错位/露边」观感。
-       * 前提：宿主画布比例须与拼图一致（见 slotCollageAspect / applyHostCollageAspect），否则会压扁。
-       * 拉高画布后禁止 y=50 居中，否则顶边易裁出白线。 */
+      /* 拼图与非拼图统一 cover：拖详情可见高只裁切、不压扁。
+       * 拼图默认贴顶（y=0），避免居中裁出顶白边；主图/总览宿主比例仍由 applyHostCollageAspect 对齐。 */
       const isCollage = !!(s.collage && typeof s.collage === 'object');
       if (isCollage) y = 0;
-      img.style.objectFit = isCollage ? 'fill' : 'cover';
+      img.style.objectFit = 'cover';
       img.style.objectPosition = isCollage ? '50% 0%' : (x + '% ' + y + '%');
       img.style.transformOrigin = isCollage ? '50% 0%' : (x + '% ' + y + '%');
-      img.style.transform = (isCollage || z === 1) ? 'none' : 'scale(' + z + ')';
+      img.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
       img.style.filter = 'saturate(' + s.saturate + ') contrast(' + s.contrast + ') brightness(' + s.bright + ')';
       const frame = img.closest && img.closest('#previewFrame');
       if (frame) {
