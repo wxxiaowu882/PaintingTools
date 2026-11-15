@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.1：清晰度用 per-tab setZoom 并校验；状态显示输出像素
+ * 1.4.2：截屏隐藏滚动条，并裁掉残留滚动条像素，避免拼进长图
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -827,6 +827,21 @@ async function preparePageForCapture(tabId, enable) {
             max-height: none !important;
             overflow: visible !important;
             min-height: 0 !important;
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+          }
+          /* PC 截屏：彻底藏滚动条，避免拼进长图（仍可用脚本滚动） */
+          html::-webkit-scrollbar,
+          body::-webkit-scrollbar,
+          *::-webkit-scrollbar {
+            width: 0 !important;
+            height: 0 !important;
+            display: none !important;
+            background: transparent !important;
+          }
+          * {
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
           }
           .app-shell {
             height: auto !important;
@@ -1096,14 +1111,75 @@ async function downloadBlobFallback(blob, filename) {
   }
 }
 
-async function captureOne(tabId) {
+/** 测量仍占位的滚动条槽（CSS 隐藏后应为 0；残留则用于裁像素） */
+async function measureScrollbarGutters(tabId) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const dpr = window.devicePixelRatio || 1;
+      let sbW = 0;
+      let sbH = 0;
+      const se = document.scrollingElement || document.documentElement;
+      sbW = Math.max(sbW, window.innerWidth - se.clientWidth);
+      sbH = Math.max(sbH, window.innerHeight - se.clientHeight);
+      const nodes = [
+        document.documentElement,
+        document.body,
+        ...document.querySelectorAll(".app-shell, .tab-content, main, #root, #app, .page, .content"),
+      ];
+      for (const el of nodes) {
+        if (!(el instanceof HTMLElement)) continue;
+        try {
+          sbW = Math.max(sbW, el.offsetWidth - el.clientWidth);
+          sbH = Math.max(sbH, el.offsetHeight - el.clientHeight);
+        } catch (_) {}
+      }
+      sbW = Math.min(40, Math.max(0, Math.round(sbW)));
+      sbH = Math.min(40, Math.max(0, Math.round(sbH)));
+      return {
+        sbW,
+        sbH,
+        dpr,
+        cropRightPx: Math.min(80, Math.round(sbW * dpr)),
+        cropBottomPx: Math.min(80, Math.round(sbH * dpr)),
+      };
+    },
+  });
+  return (
+    result || {
+      sbW: 0,
+      sbH: 0,
+      dpr: 1,
+      cropRightPx: 0,
+      cropBottomPx: 0,
+    }
+  );
+}
+
+/** 裁掉右侧/底边滚动条像素（设备像素） */
+function cropScrollbarGutters(img, cropRightPx, cropBottomPx) {
+  const cr = Math.max(0, Math.min(Number(cropRightPx) || 0, img.width - 16));
+  const cb = Math.max(0, Math.min(Number(cropBottomPx) || 0, img.height - 16));
+  if (!cr && !cb) return img;
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, img.width - cr);
+  c.height = Math.max(1, img.height - cb);
+  const ctx = c.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+
+async function captureOne(tabId, gutterCrop = null) {
   // 必须截目标页所在窗口的当前标签；不能截面板窗口
   const tab = await chrome.tabs.get(tabId);
   if (!tab?.windowId) throw new Error("无法定位目标窗口");
   await chrome.tabs.update(tabId, { active: true });
   await sleep(60);
   const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
-  return loadImage(dataUrl);
+  const img = await loadImage(dataUrl);
+  if (!gutterCrop) return img;
+  return cropScrollbarGutters(img, gutterCrop.cropRightPx, gutterCrop.cropBottomPx);
 }
 
 function framesAlmostSame(a, b) {
@@ -1126,11 +1202,14 @@ function framesAlmostSame(a, b) {
 }
 
 async function captureLoop(tabId, waitMs, firstWaitMs) {
-  setStatus("准备页面（解开底部裁切）…");
+  setStatus("准备页面（藏滚动条、解开裁切）…");
   await preparePageForCapture(tabId, true);
   await scrollToY(tabId, 0);
   await settlePage(tabId);
   await sleep(Math.max(waitMs, firstWaitMs));
+
+  // 隐藏后再量：若仍有槽位则按设备像素裁掉，防止拼进长图
+  const gutterCrop = await measureScrollbarGutters(tabId);
 
   const metrics = await readPageMetrics(tabId);
   let { maxScroll, clientHeight, clientWidth, title, scrollHeight } = metrics;
@@ -1144,7 +1223,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
   clientHeight = again.clientHeight || clientHeight;
   clientWidth = again.clientWidth || clientWidth;
 
-  const firstImg = await captureOne(tabId);
+  const firstImg = await captureOne(tabId, gutterCrop);
   const dpr = firstImg.width / Math.max(1, clientWidth);
   const overlapCss = Math.min(40, Math.floor(clientHeight * 0.04));
   const step = Math.max(20, clientHeight - overlapCss);
@@ -1183,7 +1262,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
   if (maxScroll < clientHeight * 0.55) {
     const bottomY = await scrollToY(tabId, maxScroll + 80);
     await sleep(waitMs);
-    const img = await captureOne(tabId);
+    const img = await captureOne(tabId, gutterCrop);
     if (bottomY > 2 && !framesAlmostSame(parts[0].img, img)) {
       parts.push({ img, y: bottomY });
       setStatus("截取中 短页贴底…");
@@ -1206,7 +1285,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
         const bottomY = await scrollToY(tabId, maxScroll + 50);
         await sleep(waitMs);
         if (bottomY <= y + 1) break;
-        const img = await captureOne(tabId);
+        const img = await captureOne(tabId, gutterCrop);
         if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
           parts.push({ img, y: bottomY });
         }
@@ -1214,7 +1293,7 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
       }
       stuck = 0;
 
-      const img = await captureOne(tabId);
+      const img = await captureOne(tabId, gutterCrop);
       parts.push({ img, y: actualY });
       y = actualY;
       stepIndex += 1;
@@ -1228,13 +1307,13 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
     const bottomY = await scrollToY(tabId, maxScroll + 100);
     await sleep(waitMs);
     if (bottomY >= parts[parts.length - 1].y + 2) {
-      const img = await captureOne(tabId);
+      const img = await captureOne(tabId, gutterCrop);
       if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
         parts.push({ img, y: bottomY });
         setStatus("截取中 贴底收尾…");
       }
     } else if (parts.length === 1 && maxScroll > 1) {
-      const img = await captureOne(tabId);
+      const img = await captureOne(tabId, gutterCrop);
       parts.push({ img, y: bottomY });
     }
   }
