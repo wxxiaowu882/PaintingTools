@@ -4260,37 +4260,44 @@
       const fk = wrap.getAttribute('data-ov-fwrap') || '';
       const baseLh = fk === 'title' ? 1.35 : (fk === 'bullets' ? 1.7 : 1.55);
       const mul = Number.isFinite(lh) && lh > 0 ? lh : 1;
-      /* 标题/说明：行块 + margin（可为负）。flex gap 负值会被浏览器丢掉，压不紧 */
+      /*
+       * 标题/说明行距两套同时生效：
+       * 1) 硬换行（多段 ov-lh-line）：段间用 margin（可负）
+       * 2) 单段自动折行（总览 2 等说明常见）：段内用像素 line-height
+       * 只做其一会出现「上一张能调、这一张不能调」。
+       */
       wrap.querySelectorAll('.t, .s').forEach((node) => {
         ensureOvLhStack(node);
         const fs = parseFloat(getComputedStyle(node).fontSize) || 12;
         const lineBox = fs * 1.05;
         const target = fs * baseLh * mul;
         const gap = Math.max(-fs * 0.55, Math.round((target - lineBox) * 10) / 10);
+        const lhPx = Math.max(2, Math.round(target * 10) / 10);
         node.style.display = 'flex';
         node.style.flexDirection = 'column';
         node.style.gap = '0px';
-        node.style.lineHeight = '1.05';
+        node.style.setProperty('line-height', lhPx + 'px', 'important');
         const lines = node.querySelectorAll(':scope > .ov-lh-line');
         lines.forEach((line, i) => {
-          line.style.lineHeight = '1.05';
+          line.style.setProperty('line-height', lhPx + 'px', 'important');
           line.style.margin = '0';
           line.style.marginTop = i === 0 ? '0px' : gap + 'px';
         });
       });
-      /* 列表：li 之间用 margin（可负） */
+      /* 列表：li 之间用 margin（可负）；li 内折行也写像素行高 */
       wrap.querySelectorAll('.bul').forEach((ul) => {
         ul.classList.add('ov-lh-stack');
         const fs = parseFloat(getComputedStyle(ul).fontSize) || 11;
         const lineBox = fs * 1.05;
         const target = fs * baseLh * mul;
         const gap = Math.max(-fs * 0.55, Math.round((target - lineBox) * 10) / 10);
+        const lhPx = Math.max(2, Math.round(target * 10) / 10);
         ul.style.display = 'flex';
         ul.style.flexDirection = 'column';
         ul.style.gap = '0px';
         const items = ul.querySelectorAll(':scope > li');
         items.forEach((li, i) => {
-          li.style.lineHeight = '1.05';
+          li.style.setProperty('line-height', lhPx + 'px', 'important');
           li.style.margin = '0';
           li.style.marginTop = i === 0 ? '0px' : gap + 'px';
         });
