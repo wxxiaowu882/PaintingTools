@@ -221,8 +221,41 @@
     #btnSaveDraft.is-dirty {
       box-shadow: 0 0 0 1px rgba(143,175,122,0.45), 0 8px 24px rgba(0,0,0,0.45);
     }
+    /* 保存草稿成功：贴在右上按钮下方的短时 Toast */
+    #saveDraftToast {
+      position: fixed;
+      top: max(58px, calc(env(safe-area-inset-top, 0px) + 52px));
+      right: max(10px, env(safe-area-inset-right, 0px));
+      z-index: 10070;
+      max-width: min(280px, calc(100vw - 24px));
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(143,175,122,0.55);
+      background: rgba(18, 32, 22, 0.96);
+      color: #e8f5d8;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      line-height: 1.35;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    #saveDraftToast.is-on {
+      opacity: 1 !important;
+      transform: translateY(0) !important;
+    }
+    #saveDraftToast.is-fail {
+      border-color: rgba(200,120,100,0.6);
+      background: rgba(42, 22, 18, 0.96);
+      color: #f5d8d0;
+    }
     body.preview-detail #ovFieldDock,
-    body.preview-detail #btnSaveDraft {
+    body.preview-detail #btnSaveDraft,
+    body.preview-detail #saveDraftToast {
       display: none !important;
     }
     /* —— 预览详情：只留买家在宝贝详情里会看到的图与字 —— */
@@ -2666,10 +2699,11 @@
       <button type="button" data-view="pc" title="电脑端详情宽度预览">电脑详情</button>
     </div>
     <div class="float-dock float-dock-right" id="floatDock" aria-label="常用操作">
-      <button type="button" id="btnSaveDraft" title="把当前改动写入本机草稿（不自动落盘）">保存草稿</button>
+      <button type="button" id="btnSaveDraft" title="写入本浏览器，并覆写本地持久文件（需 18080 服务）">保存草稿</button>
       <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览详情</button>
       <button type="button" id="btnExportDraft" title="随时导出当前草稿 JSON">导出草稿</button>
     </div>
+    <div id="saveDraftToast" role="status" aria-live="polite" hidden></div>
     <div class="float-dock float-dock-field" id="ovFieldDock" hidden aria-label="叠字字段工具">
       <span class="ov-dock-label" id="ovFieldDockLabel">说明</span>
       <button type="button" data-dock="fsize" data-dir="-1" title="缩小字号">A−</button>
@@ -3775,8 +3809,30 @@
         el.textContent = '有未保存改动 · 点右上角「保存草稿」';
       }
     }
+    const DISK_DRAFT_API = '/__api/tb-product-detail-draft';
+    function storeUpdatedAtMs(bag) {
+      try {
+        const t = bag && bag._meta && bag._meta.updatedAt;
+        const n = Date.parse(String(t || ''));
+        return Number.isFinite(n) ? n : 0;
+      } catch (_e) {
+        return 0;
+      }
+    }
+    /** 统计有效贴图数：防「更新但更瘦」的磁盘稿（如冒烟空库）盖掉浏览器完整稿 */
+    function countStoreSrc(bag) {
+      let n = 0;
+      function walk(o) {
+        if (!o || typeof o !== 'object') return;
+        if (typeof o.src === 'string' && o.src.length > 40) n += 1;
+        for (const k of Object.keys(o)) walk(o[k]);
+      }
+      try { walk(bag); } catch (_e) { /* ignore */ }
+      return n;
+    }
     function saveStoreNow(opts) {
       const quiet = !!(opts && opts.quiet);
+      const skipDisk = !!(opts && opts.skipDisk);
       try {
         store._meta = Object.assign({}, store._meta || {}, {
           schema: DRAFT_SCHEMA,
@@ -3789,10 +3845,118 @@
           const el = document.getElementById('saveHint');
           if (el) el.textContent = '已保存 ' + new Date().toLocaleTimeString();
         }
+        if (!skipDisk) schedulePushStoreToDisk();
+        return true;
       } catch (e) {
         const el = document.getElementById('saveHint');
         if (el) el.textContent = '保存失败（图太大可换小图）';
+        return false;
       }
+    }
+    let diskPushTimer = null;
+    let lastDiskPushOk = null;
+    async function pushStoreToDisk() {
+      const payload = {
+        kind: 'tb-product-detail-draft',
+        schema: DRAFT_SCHEMA,
+        updatedAt: (store._meta && store._meta.updatedAt) || new Date().toISOString(),
+        store: store
+      };
+      const res = await fetch(DISK_DRAFT_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_e) { data = null; }
+      const ok = !!(res.ok && data && data.ok);
+      lastDiskPushOk = ok;
+      return { ok: ok, data: data, status: res.status };
+    }
+    function schedulePushStoreToDisk() {
+      if (diskPushTimer) clearTimeout(diskPushTimer);
+      diskPushTimer = setTimeout(() => {
+        diskPushTimer = null;
+        pushStoreToDisk().catch(() => { lastDiskPushOk = false; });
+      }, 280);
+    }
+    async function hydrateStoreFromDiskIfNewer() {
+      try {
+        const res = await fetch(DISK_DRAFT_API, { cache: 'no-store' });
+        if (!res.ok) return { ok: false, reason: 'http' };
+        const data = await res.json();
+        if (!data || !data.exists || !data.store || typeof data.store !== 'object') {
+          return { ok: true, used: 'browser' };
+        }
+        const diskMs = Math.max(
+          storeUpdatedAtMs(data.store),
+          Date.parse(String(data.updatedAt || '')) || 0
+        );
+        const lsMs = storeUpdatedAtMs(store);
+        const diskSrc = countStoreSrc(data.store);
+        const lsSrc = countStoreSrc(store);
+        /*
+         * 择新规则（贴图优先防误盖）：
+         * 1) 一侧贴图数明显更少（不足另一侧一半）→ 丢弃更瘦的那侧，不论时间戳
+         * 2) 否则按 updatedAt：谁新听谁
+         */
+        let preferDisk = false;
+        let reason = 'time';
+        if (diskSrc > 0 && lsSrc > 0 && diskSrc >= Math.max(2, lsSrc * 2)) {
+          preferDisk = true;
+          reason = 'disk-richer';
+        } else if (lsSrc > 0 && diskSrc > 0 && lsSrc >= Math.max(2, diskSrc * 2)) {
+          preferDisk = false;
+          reason = 'browser-richer';
+        } else if (diskMs > lsMs) {
+          preferDisk = true;
+          reason = 'disk-newer';
+        } else if (lsMs > diskMs) {
+          preferDisk = false;
+          reason = 'browser-newer';
+        } else if (diskSrc > lsSrc) {
+          preferDisk = true;
+          reason = 'disk-more-src';
+        }
+        if (preferDisk) {
+          store = data.store;
+          try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(store));
+          } catch (_e) { /* ignore quota */ }
+          storeDirty = false;
+          syncSaveDraftBtn();
+          return { ok: true, used: 'disk', reason: reason, diskMs: diskMs, lsMs: lsMs, diskSrc: diskSrc, lsSrc: lsSrc };
+        }
+        return { ok: true, used: 'browser', reason: reason, diskMs: diskMs, lsMs: lsMs, diskSrc: diskSrc, lsSrc: lsSrc };
+      } catch (_e) {
+        return { ok: false, reason: 'fetch' };
+      }
+    }
+    let saveDraftToastTimer = null;
+    function showSaveDraftToast(ok, detailText) {
+      const toast = document.getElementById('saveDraftToast');
+      if (!toast) return;
+      const t = new Date().toLocaleTimeString();
+      if (saveDraftToastTimer) {
+        clearTimeout(saveDraftToastTimer);
+        saveDraftToastTimer = null;
+      }
+      toast.hidden = false;
+      toast.textContent = ok
+        ? (detailText || ('已保存草稿 · ' + t))
+        : (detailText || '保存失败（图太大可换小图）');
+      toast.classList.toggle('is-fail', !ok);
+      /* 先关掉再开，连续点保存也能再闪一次 */
+      toast.classList.remove('is-on');
+      void toast.offsetWidth;
+      toast.classList.add('is-on');
+      saveDraftToastTimer = setTimeout(() => {
+        toast.classList.remove('is-on');
+        saveDraftToastTimer = setTimeout(() => {
+          if (!toast.classList.contains('is-on')) toast.hidden = true;
+          saveDraftToastTimer = null;
+        }, 300);
+      }, 2800);
     }
     function saveStore() {
       if (saveStoreTimer) {
@@ -3818,11 +3982,34 @@
       try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
       flushScheduledSaveStore();
     }
-    function saveDraftByButton() {
+    async function saveDraftByButton() {
       try { flushCaptionFields(); } catch (_e) { /* ignore */ }
       try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
-      saveStoreNow();
-      setSaveHint('已保存草稿 ' + new Date().toLocaleTimeString());
+      const t = new Date().toLocaleTimeString();
+      const okLs = saveStoreNow({ quiet: true, skipDisk: true });
+      if (!okLs) {
+        setSaveHint('保存失败（图太大可换小图）');
+        showSaveDraftToast(false);
+        return;
+      }
+      let diskOk = false;
+      let diskErr = '';
+      try {
+        const r = await pushStoreToDisk();
+        diskOk = !!(r && r.ok);
+        if (!diskOk) diskErr = (r && r.data && r.data.error) ? String(r.data.error) : ('HTTP ' + (r && r.status));
+      } catch (e) {
+        diskOk = false;
+        diskErr = (e && e.message) ? e.message : '网络失败';
+      }
+      if (diskOk) {
+        setSaveHint('已保存草稿（浏览器 + 磁盘） ' + t);
+        showSaveDraftToast(true, '已保存 · 浏览器 + 磁盘 · ' + t);
+      } else {
+        setSaveHint('已存浏览器；磁盘未写入（请开本地 18080） ' + t);
+        showSaveDraftToast(true, '已存浏览器 · 磁盘未写上（开 18080）· ' + t);
+        console.warn('[tb-draft] disk push failed', diskErr);
+      }
     }
     function exportDraftFile(opts) {
       const reason = (opts && opts.reason) ? String(opts.reason) : '';
@@ -9909,6 +10096,14 @@
       tabs.appendChild(b);
     });
     render(readInitialTab());
+    /* 启动：若磁盘草稿比浏览器新，以磁盘为准（清站点数据后也能找回） */
+    (async () => {
+      const h = await hydrateStoreFromDiskIfNewer();
+      if (h && h.ok && h.used === 'disk') {
+        render(currentId, { skipLiveFlush: true });
+        setSaveHint('已从磁盘恢复更新的草稿（比本浏览器更新）');
+      }
+    })().catch(() => { /* 无本地服务时忽略 */ });
     /* 写生台：规模区空则从本页 assets URL 自动补（写进「本浏览器」草稿；与 Playwright 无头库无关） */
     (async () => {
       async function ensureScaleLong(pid) {

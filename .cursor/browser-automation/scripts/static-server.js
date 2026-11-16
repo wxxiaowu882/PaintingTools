@@ -99,6 +99,25 @@ const TAOBAO_ATELIER_USER_SLOTS_DIR = path.join(
   'atelier-src',
   'user-slots'
 );
+/** 淘宝主图详情确认页：浏览器外持久草稿（不进 git；含贴图 dataURL） */
+const TB_PRODUCT_DETAIL_DRAFT_DIR = path.join(
+  repoRoot,
+  '自用工具文件_不部署',
+  '设计方案确认',
+  'drafts'
+);
+const TB_PRODUCT_DETAIL_DRAFT_PATH = path.join(
+  TB_PRODUCT_DETAIL_DRAFT_DIR,
+  'tb-product-detail-slots.json'
+);
+const TB_PRODUCT_DETAIL_DRAFT_PREV_PATH = path.join(
+  TB_PRODUCT_DETAIL_DRAFT_DIR,
+  'tb-product-detail-slots.prev.json'
+);
+const TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR = path.join(
+  TB_PRODUCT_DETAIL_DRAFT_DIR,
+  'history'
+);
 
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -752,6 +771,171 @@ async function handlePickFolderApi(req, res) {
   res.end(JSON.stringify(result));
 }
 
+function isLoopbackRequest(req) {
+  const ra = (req.socket && req.socket.remoteAddress) || '';
+  return (
+    ra === '127.0.0.1' ||
+    ra === '::1' ||
+    ra === '::ffff:127.0.0.1' ||
+    ra === 'localhost'
+  );
+}
+
+function resolveTbProductDetailDraftPaths(slotRaw) {
+  const slot = String(slotRaw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 32);
+  const suffix = slot ? `.${slot}` : '';
+  const histPrefix = slot ? `tb-draft-${slot}_` : 'tb-draft_';
+  return {
+    slot: slot || 'main',
+    draftPath: path.join(TB_PRODUCT_DETAIL_DRAFT_DIR, `tb-product-detail-slots${suffix}.json`),
+    prevPath: path.join(TB_PRODUCT_DETAIL_DRAFT_DIR, `tb-product-detail-slots${suffix}.prev.json`),
+    histPrefix,
+  };
+}
+
+function writeTbProductDetailDraftFile(storePayload, slotRaw) {
+  const paths = resolveTbProductDetailDraftPaths(slotRaw);
+  fs.mkdirSync(TB_PRODUCT_DETAIL_DRAFT_DIR, { recursive: true });
+  fs.mkdirSync(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR, { recursive: true });
+  if (fs.existsSync(paths.draftPath)) {
+    try {
+      fs.copyFileSync(paths.draftPath, paths.prevPath);
+    } catch (_) {
+      /* ignore prev copy failure */
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    try {
+      fs.copyFileSync(
+        paths.draftPath,
+        path.join(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR, `${paths.histPrefix}${stamp}.json`)
+      );
+      const backups = fs
+        .readdirSync(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR)
+        .filter((f) => f.startsWith(paths.histPrefix) && f.endsWith('.json'))
+        .sort();
+      while (backups.length > 12) {
+        const old = backups.shift();
+        try {
+          fs.unlinkSync(path.join(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR, old));
+        } catch (_) {}
+      }
+    } catch (_) {
+      /* history optional */
+    }
+  }
+  const envelope = {
+    ok: true,
+    kind: 'tb-product-detail-draft',
+    slot: paths.slot,
+    schema: storePayload && storePayload.schema != null ? storePayload.schema : undefined,
+    savedAt: new Date().toISOString(),
+    updatedAt:
+      (storePayload &&
+        storePayload.store &&
+        storePayload.store._meta &&
+        storePayload.store._meta.updatedAt) ||
+      (storePayload && storePayload.updatedAt) ||
+      new Date().toISOString(),
+    store: storePayload && storePayload.store ? storePayload.store : storePayload,
+  };
+  fs.writeFileSync(paths.draftPath, JSON.stringify(envelope), 'utf8');
+  return { envelope, paths };
+}
+
+/** 淘宝主图详情确认页：浏览器 + 磁盘双写（?slot=qa 仅冒烟，禁止碰主稿） */
+async function handleTbProductDetailDraftApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+  const slotFromQuery = urlObj.searchParams.get('slot') || '';
+  if (req.method === 'GET') {
+    try {
+      const paths = resolveTbProductDetailDraftPaths(slotFromQuery);
+      if (!fs.existsSync(paths.draftPath)) {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify({ ok: true, exists: false, store: null, slot: paths.slot }));
+        return;
+      }
+      const raw = fs.readFileSync(paths.draftPath, 'utf8');
+      const parsed = JSON.parse(raw);
+      const store = parsed && parsed.store ? parsed.store : parsed;
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          exists: true,
+          slot: paths.slot,
+          path: paths.draftPath,
+          updatedAt: (parsed && parsed.updatedAt) || (store && store._meta && store._meta.updatedAt) || null,
+          savedAt: (parsed && parsed.savedAt) || null,
+          store,
+        })
+      );
+      return;
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: e.message || String(e) }));
+      return;
+    }
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
+    return;
+  }
+  try {
+    const body = await readBody(req);
+    const store = body && body.store && typeof body.store === 'object' ? body.store : null;
+    if (!store) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'missing store' }));
+      return;
+    }
+    const slot = body.slot || slotFromQuery || '';
+    const { envelope, paths } = writeTbProductDetailDraftFile(
+      {
+        schema: body.schema,
+        updatedAt: body.updatedAt,
+        store,
+      },
+      slot
+    );
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({
+        ok: true,
+        slot: paths.slot,
+        path: paths.draftPath,
+        prevPath: paths.prevPath,
+        savedAt: envelope.savedAt,
+        updatedAt: envelope.updatedAt,
+      })
+    );
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: e.message || String(e) }));
+  }
+}
+
 /** 淘宝深色画室确认页：槽位剪裁/渐变/自换图 → 落盘，关掉 Cursor 仍可恢复 */
 async function handleTaobaoAtelierSlotsApi(req, res) {
   cors(res);
@@ -1021,6 +1205,10 @@ const server = http.createServer(async (req, res) => {
       await handleTaobaoAtelierSlotsApi(req, res);
       return;
     }
+    if (urlPath === '/__api/tb-product-detail-draft') {
+      await handleTbProductDetailDraftApi(req, res);
+      return;
+    }
     if (urlPath === '/__api/fs/list') {
       await handleFsListApi(req, res);
       return;
@@ -1106,5 +1294,6 @@ server.listen(port, () => {
   console.log(`Reveal in Explorer API: POST http://localhost:${port}/__api/reveal-in-explorer`);
   console.log(`Pick folder API: POST http://localhost:${port}/__api/pick-folder`);
   console.log(`Taobao atelier slots: GET/POST http://localhost:${port}/__api/taobao-atelier-slots`);
+  console.log(`TB product detail draft: GET/POST http://localhost:${port}/__api/tb-product-detail-draft`);
   console.log(`FS list/read/write/delete: /__api/fs/*`);
 });
