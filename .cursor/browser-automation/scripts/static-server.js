@@ -118,6 +118,11 @@ const TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR = path.join(
   TB_PRODUCT_DETAIL_DRAFT_DIR,
   'history'
 );
+/** 确认页贴图实体：草稿 JSON 只记链接，像素落此目录（不进 git） */
+const TB_PRODUCT_DETAIL_ASSET_DIR = path.join(TB_PRODUCT_DETAIL_DRAFT_DIR, 'assets');
+const TB_PRODUCT_DETAIL_ASSET_URL_PREFIX =
+  '/自用工具文件_不部署/设计方案确认/drafts/assets';
+const TB_PRODUCT_DETAIL_ASSET_MAX_BYTES = 48 * 1024 * 1024;
 
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -797,6 +802,17 @@ function resolveTbProductDetailDraftPaths(slotRaw) {
   };
 }
 
+/** 统计草稿里有实质内容的贴图数（与确认页 countStoreSrc 同口径） */
+function countTbDraftStoreSrc(root) {
+  let n = 0;
+  (function walk(o) {
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.src === 'string' && o.src.length > 20) n += 1;
+    for (const v of Object.values(o)) walk(v);
+  })(root);
+  return n;
+}
+
 function writeTbProductDetailDraftFile(storePayload, slotRaw) {
   const paths = resolveTbProductDetailDraftPaths(slotRaw);
   fs.mkdirSync(TB_PRODUCT_DETAIL_DRAFT_DIR, { recursive: true });
@@ -844,6 +860,95 @@ function writeTbProductDetailDraftFile(storePayload, slotRaw) {
   };
   fs.writeFileSync(paths.draftPath, JSON.stringify(envelope), 'utf8');
   return { envelope, paths };
+}
+
+function sanitizeTbAssetBaseName(raw) {
+  const base = path.basename(String(raw || 'image.jpg')).replace(/[^\w.\u4e00-\u9fff()-]+/g, '_');
+  return (base || 'image.jpg').slice(0, 120);
+}
+
+function extFromTbAssetName(name, contentType) {
+  const m = String(name || '').toLowerCase().match(/\.(png|jpe?g|webp|gif|bmp)$/);
+  if (m) return m[0].replace('jpeg', 'jpg');
+  const ct = String(contentType || '').toLowerCase();
+  if (ct.indexOf('png') >= 0) return '.png';
+  if (ct.indexOf('webp') >= 0) return '.webp';
+  if (ct.indexOf('gif') >= 0) return '.gif';
+  return '.jpg';
+}
+
+/** 淘宝确认页贴图：存磁盘 assets，返回站内相对 URL（仅本机） */
+async function handleTbProductDetailAssetApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
+    return;
+  }
+  try {
+    let rawName = '';
+    try {
+      rawName = decodeURIComponent(String(req.headers['x-filename'] || '').trim());
+    } catch (_e) {
+      rawName = String(req.headers['x-filename'] || '').trim();
+    }
+    const safeBase = sanitizeTbAssetBaseName(rawName || 'image.jpg');
+    const ext = extFromTbAssetName(safeBase, req.headers['content-type']);
+    const stem = safeBase.replace(/\.[^.]+$/, '') || 'image';
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const rand = Math.random().toString(36).slice(2, 8);
+    const fileName = `${stamp}_${rand}_${stem}${ext}`.replace(/\s+/g, '_');
+    const buf = await readRawBody(req);
+    if (!buf || !buf.length) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'empty body' }));
+      return;
+    }
+    if (buf.length > TB_PRODUCT_DETAIL_ASSET_MAX_BYTES) {
+      res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(
+        JSON.stringify({
+          ok: false,
+          error: 'file too large',
+          maxBytes: TB_PRODUCT_DETAIL_ASSET_MAX_BYTES,
+        })
+      );
+      return;
+    }
+    fs.mkdirSync(TB_PRODUCT_DETAIL_ASSET_DIR, { recursive: true });
+    const abs = path.join(TB_PRODUCT_DETAIL_ASSET_DIR, fileName);
+    fs.writeFileSync(abs, buf);
+    const url =
+      TB_PRODUCT_DETAIL_ASSET_URL_PREFIX +
+      '/' +
+      encodeURIComponent(fileName).replace(/%2F/gi, '/');
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(
+      JSON.stringify({
+        ok: true,
+        url,
+        fileName,
+        size: buf.length,
+        path: abs,
+      })
+    );
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: e.message || String(e) }));
+  }
 }
 
 /** 淘宝主图详情确认页：浏览器 + 磁盘双写（?slot=qa 仅冒烟，禁止碰主稿） */
@@ -911,6 +1016,31 @@ async function handleTbProductDetailDraftApi(req, res) {
       return;
     }
     const slot = body.slot || slotFromQuery || '';
+    /* 服务端硬闸：瘦稿禁止盖厚稿（与确认页 pushStoreToDisk 同口径） */
+    try {
+      const pathsCheck = resolveTbProductDetailDraftPaths(slot);
+      if (fs.existsSync(pathsCheck.draftPath)) {
+        const prevRaw = fs.readFileSync(pathsCheck.draftPath, 'utf8');
+        const prevParsed = JSON.parse(prevRaw);
+        const prevStore = prevParsed && prevParsed.store ? prevParsed.store : prevParsed;
+        const diskSrc = countTbDraftStoreSrc(prevStore);
+        const incomingSrc = countTbDraftStoreSrc(store);
+        if (diskSrc >= 10 && incomingSrc < Math.max(2, Math.floor(diskSrc * 0.5))) {
+          res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: 'refuse-thin-overwrite',
+              incomingSrc,
+              diskSrc,
+            })
+          );
+          return;
+        }
+      }
+    } catch (_eGuard) {
+      /* 读旧稿失败则放行写入 */
+    }
     const { envelope, paths } = writeTbProductDetailDraftFile(
       {
         schema: body.schema,
@@ -1209,6 +1339,10 @@ const server = http.createServer(async (req, res) => {
       await handleTbProductDetailDraftApi(req, res);
       return;
     }
+    if (urlPath === '/__api/tb-product-detail-asset') {
+      await handleTbProductDetailAssetApi(req, res);
+      return;
+    }
     if (urlPath === '/__api/fs/list') {
       await handleFsListApi(req, res);
       return;
@@ -1295,5 +1429,6 @@ server.listen(port, () => {
   console.log(`Pick folder API: POST http://localhost:${port}/__api/pick-folder`);
   console.log(`Taobao atelier slots: GET/POST http://localhost:${port}/__api/taobao-atelier-slots`);
   console.log(`TB product detail draft: GET/POST http://localhost:${port}/__api/tb-product-detail-draft`);
+  console.log(`TB product detail asset: POST http://localhost:${port}/__api/tb-product-detail-asset`);
   console.log(`FS list/read/write/delete: /__api/fs/*`);
 });

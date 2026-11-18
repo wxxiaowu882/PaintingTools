@@ -797,12 +797,13 @@
     .main-slot .t-wrap {
       position: relative;
       display: block;
-      /* 随标题文字收紧，避免编辑态焦点/选区铺满整行看起来「框比字大很多」 */
-      width: max-content;
+      /* 固定占满 copy 内宽；删一字也靠字号贴满，不跟文字缩框 */
+      width: 100%;
       max-width: 100%;
       margin-left: auto;
       margin-right: auto;
       overflow: visible;
+      box-sizing: border-box;
     }
     /* 字色方块：点中标题后才出现；点方块本身时靠 :focus-within 保持可见 */
     .main-slot .t-color {
@@ -829,7 +830,7 @@
     body.preview-detail .main-slot .t-color,
     .preview-overlay .t-color { display: none !important; }
     .main-slot .t {
-      /* 字号由 fitMainTitles 按「可用内宽」实测撑满；盒宽跟文字走；字色可由草稿 titleColor 覆盖 */
+      /* 字号由 fitMainTitleEl 贴齐固定框宽；盒宽固定 100%；字色可由草稿 titleColor 覆盖 */
       font-size: clamp(26px, 11cqi, 56px);
       letter-spacing: 0.2em;
       color: rgba(255,255,255,0.92);
@@ -837,7 +838,7 @@
       line-height: 1;
       white-space: nowrap;
       display: block;
-      width: max-content;
+      width: 100%;
       max-width: 100%;
       margin: 0;
       padding: 0;
@@ -936,12 +937,11 @@
       outline-offset: 1px;
       background: rgba(0,0,0,0.18);
     }
-    /* 主标题编辑框必须贴字；禁止再被 width:100% 拉成通栏 */
+    /* 主标题编辑框固定通栏内宽；字号贴齐，勿再缩成 max-content */
     .main-slot .t[contenteditable="true"] {
-      display: inline-block;
-      width: max-content;
+      display: block;
+      width: 100%;
       max-width: 100%;
-      vertical-align: bottom;
     }
     .main-slot .t[contenteditable="true"]::selection {
       background: rgba(203, 184, 146, 0.35);
@@ -982,8 +982,7 @@
       pointer-events: auto;
       text-align: center;
       width: max-content;
-      max-width: 92%;
-      max-height: 92%;
+      /* 字号不设上限：勿用 max-height 裁切放大后的字 */
       --mb-scale: 1;
     }
     .main-slot .mb-box.is-mb-selected {
@@ -1140,6 +1139,8 @@
     .block [data-detail-field="note"],
     .block [data-detail-field="closing"],
     .block [data-detail-field="paras"],
+    .block [data-detail-field="paras2"],
+    .block [data-detail-field="bridge"],
     .block [data-detail-field="lead"],
     .block [data-detail-field="foot"] {
       white-space: pre-line;
@@ -2864,13 +2865,14 @@
             <button type="button" class="btn" id="btnColDown" title="与下一层对调">下沉1</button>
           </div>
           <div class="row"><span>圆角</span><input type="range" id="colRadius" min="0" max="50" step="1" value="0" /><span class="val" id="colRadiusVal">0%</span></div>
+          <div class="row"><span>透明</span><input type="range" id="colOpacity" min="0" max="100" step="1" value="100" /><span class="val" id="colOpacityVal">100%</span></div>
           <div class="btn-row" id="colShadowBtns" style="margin-top:4px">
             <button type="button" class="btn" data-col-shadow="off" title="无投影">无</button>
             <button type="button" class="btn" data-col-shadow="soft" title="轻投影">轻</button>
             <button type="button" class="btn" data-col-shadow="mid" title="标准投影（推荐）">标准</button>
             <button type="button" class="btn" data-col-shadow="deep" title="重投影">重</button>
           </div>
-          <p class="tip">投影按<strong>选中图层</strong>单独记；四档预设（无/轻/标准/重），保存拼图时烤进图。圆角按图层短边百分比（0 直角，50 接近圆角胶囊）。拖图层中间可移动；方向键微调（Shift 加大）；拖<strong>边</strong>剪裁；拖<strong>角</strong>缩放。选中后 Delete 删除。</p>
+          <p class="tip">透明/投影按<strong>选中图层</strong>单独记；透明 0–100%（含投影一起淡），保存拼图时烤进图。投影四档（无/轻/标准/重）。圆角按图层短边百分比（0 直角，50 接近圆角胶囊）。拖图层中间可移动；方向键微调（Shift 加大）；拖<strong>边</strong>剪裁；拖<strong>角</strong>缩放。选中后 Delete 删除。</p>
         </aside>
       </div>
     </div>
@@ -2935,10 +2937,26 @@
       { id: 'box', bh: '长图 · 颜料盒', title: '用自己的颜料盒' },
       { id: 'share', bh: '长图 · 分享', title: '配方 & 颜料盒分享' }
     ];
+    /* 晓摹：四段长图（图后补）+ 总览 5 屏；文案见策划定稿 */
+    const MU_REGIONS = [
+      { id: 'overlay', bh: '长图 · 叠图描形', title: '参考图叠图描形' },
+      { id: 'line', bh: '长图 · 自动线稿', title: '参考图自动生成线稿，再叠图描形' },
+      { id: 'check', bh: '长图 · 型准核对', title: '形体画偏？叠回去核对' },
+      { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
+    ];
+    /* Pro：写生台 / 三工具 / 课件库 / 时长（图后补）+ 学习心态文案块 */
+    const PRO_REGIONS = [
+      { id: 'desk', bh: '长图 · 写生台', title: '「几何体 · 静物」与人物肖像写生台' },
+      { id: 'tools', bh: '长图 · 三工具', title: '晓阶 · 晓色 · 晓摹' },
+      { id: 'course', bh: '长图 · 课件库', title: '3D 课件库（Pro 独有）' },
+      { id: 'term', bh: '长图 · 时长与单买', title: '按时长 · 和单买怎么选' }
+    ];
     function regionsFor(pid) {
       if (pid === 'port') return PORT_REGIONS;
       if (pid === 'jie') return JIE_REGIONS;
       if (pid === 'se') return SE_REGIONS;
+      if (pid === 'mu') return MU_REGIONS;
+      if (pid === 'pro') return PRO_REGIONS;
       return GEO_REGIONS;
     }
     /** 写生台类详情 · 薄通用模块顺序（每品草稿可改；互不串袋） */
@@ -2966,9 +2984,48 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
+    /** 晓摹详情 · 四段长图 + 共通模块（总览 5 屏末屏=开通） */
+    const MODULE_PRESET_MU = [
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
+      { id: 'region-overlay', type: 'region', regionId: 'overlay', label: '长图·叠图', on: true },
+      { id: 'region-line', type: 'region', regionId: 'line', label: '长图·线稿', on: true },
+      { id: 'region-check', type: 'region', regionId: 'check', label: '长图·核型', on: true },
+      { id: 'region-honest', type: 'region', regionId: 'honest', label: '长图·场景与实话', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
+    /** Pro 详情 · 拍前看清 → 学习心态 → 总览 → 四段长图 → 版权/补充 */
+    const MODULE_PRESET_PRO = [
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'psyche', type: 'psyche', label: '学习心态', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
+      { id: 'region-desk', type: 'region', regionId: 'desk', label: '长图·写生台', on: true },
+      { id: 'region-tools', type: 'region', regionId: 'tools', label: '长图·三工具', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '长图·课件库', on: true },
+      { id: 'region-term', type: 'region', regionId: 'term', label: '长图·时长与单买', on: true },
+      { id: 'copyright', type: 'textList', blockId: 'copyright', bh: '版权声明', label: '版权声明', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
     const SE_NARRATIVE_V = 5;
+    const MU_NARRATIVE_V = 1;
+    const PRO_NARRATIVE_V = 1;
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
-      MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id))
+      MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
+      MODULE_PRESET_MU.filter((m) =>
+        !MODULE_PRESET_DESK.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_SE.some((d) => d.id === m.id)
+      ),
+      MODULE_PRESET_PRO.filter((m) =>
+        !MODULE_PRESET_DESK.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_SE.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_MU.some((d) => d.id === m.id)
+      )
     ).map((m) => ({
       id: m.id,
       type: m.type,
@@ -2982,9 +3039,28 @@
     }
     function defaultModulesFor(pid) {
       if (pid === 'se') return cloneModules(MODULE_PRESET_SE);
+      if (pid === 'mu') return cloneModules(MODULE_PRESET_MU);
+      if (pid === 'pro') return cloneModules(MODULE_PRESET_PRO);
       const list = cloneModules(MODULE_PRESET_DESK);
       if (pid === 'jie') return list.filter((m) => m.id !== 'region-scale');
       return list;
+    }
+    function seedMuMainBoxesIfEmpty(bag) {
+      if (!bag.mainCopy) bag.mainCopy = {};
+      const ensure = (key, boxes) => {
+        const k = String(key);
+        if (!bag.mainCopy[k]) bag.mainCopy[k] = {};
+        const cur = bag.mainCopy[k].boxes;
+        /* 已有数组（含空数组=用户删光）不再强种，避免编辑拼图/重渲染又冒出来 */
+        if (Array.isArray(cur)) return;
+        bag.mainCopy[k].boxes = boxes.map((x) => Object.assign({}, x));
+      };
+      /* 主图1：副标「型准核对」独立文本框（可拖可调） */
+      ensure(0, [{ id: 'mu-m1-sub', text: '型准核对', left: 62, top: 58, scale: 1.15, orient: 'h', color: '#ffffff' }]);
+      /* 主图3：副句独立文本框 */
+      ensure(2, [{ id: 'mu-m3-sub', text: '叠回去，一眼见错位', left: 52, top: 56, scale: 1.05, orient: 'h', color: '#ffffff' }]);
+      /* 主图5：开通副句 */
+      ensure(4, [{ id: 'mu-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
     function normalizeModule(raw) {
       const o = raw && typeof raw === 'object' ? raw : {};
@@ -3048,7 +3124,77 @@
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
+      /* 晓摹叙事定稿：总览 5 屏 + 四段长图；贴图不碰；文案回落到 DETAIL_DEFAULTS_MU */
+      if (pid === 'mu') {
+        let dirty = false;
+        if (bag.muNarrativeV !== MU_NARRATIVE_V) {
+          bag.modules = defaultModulesFor('mu');
+          bag.overviewCopy = {};
+          if (!bag.detailText) bag.detailText = {};
+          [
+            'overviewBoard', 'important',
+            'region_overlay', 'region_line', 'region_check', 'region_honest',
+            'supplement', 'combo', 'after', 'series'
+          ].forEach((k) => { delete bag.detailText[k]; });
+          seedMuMainBoxesIfEmpty(bag);
+          bag.muNarrativeV = MU_NARRATIVE_V;
+          dirty = true;
+        } else {
+          seedMuMainBoxesIfEmpty(bag);
+          const ids = new Set(bag.modules.map((m) => m && m.id));
+          const need = ['region-overlay', 'region-line', 'region-check', 'region-honest'];
+          if (need.some((id) => !ids.has(id))) {
+            bag.modules = defaultModulesFor('mu');
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
+      }
+      /* Pro 叙事定稿：学习心态 + 总览 + 四段长图；贴图不碰；文案回落到 DETAIL_DEFAULTS_PRO */
+      if (pid === 'pro') {
+        let dirty = false;
+        if (bag.proNarrativeV !== PRO_NARRATIVE_V) {
+          bag.modules = defaultModulesFor('pro');
+          bag.overviewCopy = {};
+          if (!bag.detailText) bag.detailText = {};
+          [
+            'overviewBoard', 'important', 'psyche',
+            'region_desk', 'region_tools', 'region_course', 'region_term',
+            'copyright', 'supplement', 'combo', 'after', 'series'
+          ].forEach((k) => { delete bag.detailText[k]; });
+          seedProMainBoxesIfEmpty(bag);
+          bag.proNarrativeV = PRO_NARRATIVE_V;
+          dirty = true;
+        } else {
+          seedProMainBoxesIfEmpty(bag);
+          const ids = new Set(bag.modules.map((m) => m && m.id));
+          const need = ['psyche', 'region-desk', 'region-tools', 'region-course', 'region-term', 'copyright'];
+          if (need.some((id) => !ids.has(id))) {
+            bag.modules = defaultModulesFor('pro');
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
+      }
       return bag.modules;
+    }
+    function seedProMainBoxesIfEmpty(bag) {
+      if (!bag.mainCopy) bag.mainCopy = {};
+      const ensure = (key, boxes) => {
+        const k = String(key);
+        if (!bag.mainCopy[k]) bag.mainCopy[k] = {};
+        const cur = bag.mainCopy[k].boxes;
+        /* 已有数组（含空数组=用户删光）不再强种，避免编辑拼图/重渲染又冒出来 */
+        if (Array.isArray(cur)) return;
+        bag.mainCopy[k].boxes = boxes.map((x) => Object.assign({}, x));
+      };
+      ensure(0, [{ id: 'pro-m1-sub', text: '按时长', left: 62, top: 58, scale: 1.1, orient: 'h', color: '#ffffff' }]);
+      ensure(2, [{ id: 'pro-m3-sub', text: '3D 课件 · 不是录播视频', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
+      ensure(4, [{ id: 'pro-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
     function saveModules(pid, list) {
       const bag = productBag(pid);
@@ -3240,6 +3386,209 @@
         foot: '分享与导入以站内实际入口为准；短码权益本身请勿外传。'
       }
     };
+    /** 晓摹 · 详情默认文案（定稿：策划 md 9.1～9.6；图后补） */
+    const DETAIL_DEFAULTS_MU = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接出售的是「晓摹」权益开通码；不是账号密码，也不是网盘打包课。',
+        items: [
+          '一次开通，长期可用（以兑换成功后会员页展示为准）',
+          '电脑 · 手机 · 平板都能用：浏览器即可；安卓可装 App（见发货说明）',
+          '三件实事：参考图叠图描形 · 参考图可先自动生成线稿再叠描 · 画完可叠回做型准核对——赶稿应急起型、练色先出线也适用'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在拍后发货说明里，详情不印网址。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '本链接：晓摹权益；不含写生台、晓阶、晓色、Pro、录播课（可另购或见系列）',
+          '苹果暂用手机浏览器即可，不必单独找 App',
+          '自动线稿与叠图结果受原图质量、透视与设备影响，请当练习与对照参考，勿当作唯一标准答案',
+          '有禁拷贝 / 禁透台要求的考试与作业，请勿使用叠图交卷'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只缺「叠图描形 / 型准核对 / 应急起型」→ 买本链接即可',
+          '还要练形体静物 / 人像写生 → 加对应「写生台」',
+          '拆明暗 / 网格稳大形 → 看晓阶；配方 / 调色练习 / 颜料盒 → 看晓色',
+          '一段时间内打包用 → 看 Pro（按时长；期内含晓摹；非视频课）',
+          '想要约一幅手绘 → 看「约画」（要画 ≠ 要课）'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码',
+          '设备台数与同时在线次数，以会员说明为准'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      overviewBoard: {
+        h3: '',
+        foot: '叠图描形 · 型准核对 · 应急起型'
+      },
+      region_overlay: {
+        bh: '长图 · 叠图描形',
+        h3: '参考图叠图描形',
+        hint: '轮廓总是画不准——多半不是你没认真看，而是绘画思维没养成，而养成绘画思维的这个过程，需要有「纠偏」的反馈。晓摹把参考图半透明叠在纸面或屏幕稿上，透明度自己调。你先自己画一段，然后抬头看一眼叠图中的偏离程度、边对边改，总结原因。\n\n它不是替你画完一张，是让「准不准」你自己看得见。',
+        foot: '想练眼力时：先自己画，再叠上去核对准不准。'
+      },
+      region_line: {
+        bh: '长图 · 自动线稿',
+        h3: '参考图自动生成线稿，再叠图描形',
+        hint: '直接叠照片，有时会被明暗块面带着跑，线反而不好找。可以先把参考图自动生成线稿，再叠上去描——少被灰面搅乱。注意：自动线稿不是「最佳答案」，哪笔跟、哪笔舍，还得你自己定。它帮你把线提出来方便对照，不替你决定画得好不好。',
+        foot: '线稿当参考用；取舍在你。'
+      },
+      region_check: {
+        bh: '长图 · 型准核对',
+        h3: '形体画偏？叠回去核对',
+        hint: '线稿画完了，旁人看得出型偏，自己却觉得还行——人还陷在细节里，大形歪了常常察觉不到。把参考图（或线稿）叠回你的稿上，偏的地方会错位露出来：肩线、眼距、下颌……自己就能核。赶稿时用它快出线；练观察时用它当对照。同一张可以这样练：先自己画 → 再叠上去看 → 记下常错的地方，下次专门盯那几处。',
+        foot: '偶尔对照能校正感觉；天天靠叠图，眼力练不出来。工具是用来核对的，别当成离不开的依靠。'
+      },
+      region_honest: {
+        bh: '长图 · 场景与诚实说明',
+        h3: '应急起型 · 阶段用途 · 几句实话',
+        hint: '应急起型\n作业紧、赶稿、课堂上时间不够，老师或场合又不要求「必须纯手绘起稿」——可以叠图先把大形落下，后面的时间留给明暗和颜色。\n\n不同学习阶段怎么用\n练上色时：线稿可以先快出，精力留给颜色。练观察、练起形时：少描，多叠上去核对。赶进度过关：可以先应急起型，过后再专门练纯手绘。阶段不同，用法不同。\n\n争议 1：叠图描形 = 不会画画？\n能描出形，不等于观察力就练出来了。晓摹帮你对齐、看见偏在哪，不替你练「会看」。自己练的那天：先画，再叠核。赶稿的那天：可以描，但要心里有数——今天求的是速度，不是观察。\n\n争议 2：自动线稿会不会让人更懒？\n自动线稿只是把照片抽成线，方便对照，不是老师改好的范画。透视、镜头、抽线都可能有误差，跟不跟、舍不舍，还是你定。\n\n争议 3：老靠核对，眼力会不会废掉？\n偶尔叠上去核，能校正感觉；天天靠它，眼力练不出来。同一张：先自己画 → 再叠核 → 记下常错的地方，下次专门盯。用来核对就好，别离不开。\n\n争议 4：考试 / 老师要求纯手绘怎么办？\n写明了禁止拷贝、禁止透台、必须现场手绘——那就别用叠图交作业。晓摹适合自学、平时练习，以及没有这类限制时的赶稿和自检。手机、平板能用；考试禁用。工具要用在应该用的地方。\n\n争议 5：和晓阶会不会重复买？\n晓阶：色阶看明暗、网格稳大形。晓摹：参考图叠上描、叠回去核。一个管调子和架子，一个管对照和核型。可以只买你缺的那个。官网 Pro 会员一般含这三个工具（以商品页为准）。\n\n争议 6：会不会只会描、不会创？\n创作稿少叠图，观察和结构自己来。晓摹更适合临摹、核型、应急起稿。画会不会创作，不取决于有没有这个工具，取决于你平时怎么用。\n\n平时可以善用；考试禁拷贝、禁透台时，收起来，自己画。',
+        foot: '这是使用边界说明。买的是工具开通权益，不是包学会，更不是替你过考。'
+      }
+    };
+    /** Pro · 详情默认文案（策划上屏稿定稿；学习心态已定；图后补） */
+    const DETAIL_DEFAULTS_PRO = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接是「高级会员 Pro」时长开通码；不是账号密码，不是网盘整站课。',
+        items: [
+          '本链时长：三个月 / 一年 / 三年（只写本链实际售卖档）',
+          '期内：两台写生台 + 晓阶 / 晓色 / 晓摹 + 课件库（3D 课件，非视频）',
+          '电脑 · 手机 · 平板：浏览器即可；安卓 App 见发货说明'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在拍后发货说明里，详情不印网址。'
+      },
+      psyche: {
+        h3: '【必读】请先看这一段',
+        paras: [
+          '在介绍 Pro 之前，恳请你先读完这一节。于我而言，接下来要讲的，远比这件叫 Pro 的宝贝要紧得多。',
+          '写生台、工具、课件，皆有定价。真正无可估值的，是我将要铺陈的这件事：许多习画之人，困局从来不在技法本身，而是卡在一处难以言说、反复折返的隘口。',
+          '下文无鸡汤，只是我亲身陷落、又在无数学员身上一再看见的同一道关卡。你不妨静静对照，看自己是否也曾停在此处。',
+          '我也曾踏过这道隘口。',
+          '许久之前，我近乎是被推着，踏入水彩肖像这一行。不通人情周旋，在职场里揽最多琐事，承最多责难，薪俸微薄，长夜加班。通勤路上常对着前路怅惘，一度觉得四面无路可走。转向肖像，一半是为躲开令人窒息的人事，一半是为凿开另一条生路：无人引路，只能独自摸索。纵使前路黯淡，也再无退路。在校时曾触过水粉与油画，起稿塑型尚有根基，唯独水彩，是全然陌生的领域。白日应付俗务，夜里铺开相片落笔，颜料纸笔摊满案头，旬日便能耗去半沓画纸。并非闲情寄兴，是被逼到尽头，只能埋头死练。',
+          '真正上手才知晓水彩的拗性，远超出预想。不同色料各有脾性，即便是同厂颜料，两色之间特质也相去甚远。前后试过三百余支笔，每一支蓄水、释色的分寸都要亲身揣摩；画纸遇水便起毛，有的行至半途方才脱胶。水少则僵滞，水多则漫溃，全然不像铅笔可擦、水粉油画能够反复覆盖。纵使夜夜加班至十二点，归家依旧展纸落笔，近乎以命相搏，常常画至凌晨两点半。我备了十二块画板，一并裱好，只为省下细碎功夫，盼着早一日修成，得以脱出眼前的困顿。',
+          '日子便这般缓缓熬下去，废稿越积越厚，夜深如故，身心俱疲。约稿常有，画砸更是寻常。还记得某个凌晨，我起身取止咳糖浆的片刻，一只蟑螂爬过调色盘，又碾过我耗三晚心力的定制画幅。只是无论它是否途经，那幅画的成色，本就没有分别。',
+          '直到一段时日，光景悄然松动。不是偶然一幅出彩，而是接连数帧，水色流转妥帖，肤色温润通透，迎光看去，竟有玉石般的莹润。我把这几幅收进册页，隔几日便翻阅，后来索性钉了三枚钉子，悬于壁上。心底的欢喜难以按捺：这正是我长久追寻的质感。再往前半步，圣杯仿佛已在眼前。',
+          '恰逢其时，职场工作负荷回落，紧绷的压力松弛下来。我渐渐不再彻夜苦熬：既已触到想要的状态，又何必再拼至深宵？大成将近，徐徐为之便可，间断练习已然足够。夜里得以早早安歇，心头松快，以为难熬的时日就此落幕。转眼到年关，走亲访友，年假安然。那三百多支水彩笔，自除夕至正月，静静栖于抽屉，等候胜利到来。',
+          '岁新过后，友人之妹谨慎来问，能不能为她绘两帧生辰肖像。我闻言淡淡颔首，只觉这「能不能」一问实属多余，带着几分不动声色的矜傲应下。稿成交付，方知笔墨撑不住当时的傲娇。沉默、返稿、数度修改而至不可收拾。念头辗转，从疑是对方不识，慢慢沉向对自身的怀疑。前些时候似已窥见彼岸，倏忽之间，前路尽数隐没。',
+          '底气崩塌之际，职场的重压又如期而至，旧日惶惑卷土重来，通勤路上的怅惘再度浮现。我以更苛的方式把自己按回案前，睡眠时间一再压缩，画幅堆得更满，妄图以海量练习，抹平这几单失利带来的难堪。白日周旋俗世，夜里与自己对峙，可那曾望见的圣杯，如同海市，再也不曾显现。',
+          '而后身体先一步溃败。长久久坐，确诊中央型腰椎间盘突出，是这病症里最重的一类，足足卧床五月，只能维持僵直静卧的姿态，如同沉睡在水晶匣中。画笔遥不可及，约稿更是无从谈起。人静下来，过往的挣扎、孤勇、矜傲、自我怀疑，一一在脑海里回放。忽而忆起大学时心理教授讲过的话：教授说过，钟摆荡到一边，总会慢下来摆回另一边；人也一样，刚见成效、觉得舒服了，就容易停下脚步，退回老路 —— 所以总在同一个坎上反复栽跟头。卧于榻上，我隐约触到一层谜底。只是这层道理，要讲明白，还需一张图。',
+          '你学习的路上，是否也曾有相似的际遇？',
+          '腔调收一收，咱们说回大白话。',
+          '首先我问你，是否有过这样的体验：刚开始学一样东西，热情很高，进步也快；可刚尝到一点甜头，对自己就慢慢松了劲，在沾沾自喜里停住、甚至开始遗忘。等哪天想重新捡起来，才发现手生得厉害，之前学的东西已经淡了。信心跟着往下掉，然后是焦虑、自责、后悔，再后来被各种事一拖，也就没再继续，最后干脆放弃了。',
+          '我那位心理学教授讲过类似的道理：单摆荡到一边之后，本身就有停下来、再摆回另一边的倾向。减肥也是一样。假定你超重 80 磅，先减掉了 20 磅，这头 20 磅往往减得很轻松；可还剩 60 磅的时候，你大概已经不觉得那么难受了，当初逼自己减肥的那股劲儿，也就跟着散了。说白了：人一旦开始成功，就容易停下那些曾经让自己成功的事。',
+          '学画画也是这个道理。刚见成效的时候，恰恰最容易把当初那套用功的法子搁下。这是人性。知道了这一点，你就可以有意识地把这一环看住，让自己接着往前走。',
+          '请看以下 ① → ② → ③ → ④ → ⑤ / ① 的这个心理变化过程图。（流程图出图位稍后补）',
+          '特别是初学者，到了「⑤ 放弃」阶段，会给自己找各种借口，让放弃合理化。大多数人以为卡在 ⑤，其实 ⑤ 只是结果；根本原因在 ③④。',
+          '那些把「放弃」合理化的借口，大致是这样：'
+        ],
+        items: [
+          '▲ 我很想继续画，但是实在没时间，太忙了',
+          '▲ 这个我重新考虑过了，画人物画可能不适合我',
+          '▲ 工具还不行，等买齐了一定好好画',
+          '▲ 找不到好的参考，不敢画，怕画歪了',
+          '（……此处省去一千个伤心的理由，都是客观理由，反正不是自己的问题……）'
+        ],
+        paras2: [
+          '找理由放弃，当然不应该；但问题的根源不在这里。也不必因为自己找了借口就自责 —— 大多数人都这样，这是一种自我心理保护。问题的根源，其实是在第③和第④步！',
+          '③ 获得满足，沾沾自喜，学习热情减弱\n[★重点分析]：这就如同减肥，稍有成效，就放松警惕，导致反弹。即：“只要你开始成功，你就倾向于停止做那些曾使你成功的事”。这是人性使然！但现在你知道后就要有意识去控制这个环节！',
+          '④ 技能退化产生挫败感，自尊受打击，自责，犹豫\n[★重点分析]：是 ③ 里的沾沾自喜、忘乎所以，导致学习停了下来、开始遗忘、技能倒退。等你自己意识到的时候，负罪感跟着上来，自尊也就受了打击；这种情绪要是不加控制 —— 这才是最危险的 —— 你就会开始考虑放弃。',
+          '注意：自尊心越强、越聪明的人，越容易在这一步倒下。',
+          '所以，当你意识到自己开始自责时，要先把情绪稳住，告诉自己：一时的失误没关系，这是人性，不用过多责怪自己（越是自尊强、越聪明的人，越要注意，这往往也是我们传统教育留下的影子）。放松心情，把这次失误当成一段正常经历 —— 你只是走在学习的路上而已。这样，你才能做出正确的抉择：回到第 ① 步，再开始一轮迈向进步的循环。',
+          '大多数人以为没能坚持下来，原因出在第 ⑤ 阶段；其实 ⑤ 只是结果，根因在 ③、④。万一中途停了一段：千万不要自责、不要焦虑——自责才是打击信心和积极性的罪魁祸首。放松，调整计划，走入下一个学习循环；不要为放弃的萌芽提供孕育的土壤。',
+          '（红字条出图位稍后补）暂时的失误没关系 · 回到 ① · 不要为放弃的萌芽提供孕育的土壤',
+          '再往后的年岁里，订单、甲方、交期、褒贬，什么样的人和事都遇上过。有顺的时候，我不再轻易把自己抬到「已经会了」的高度；有磕的时候，也不再急着给自己宣判死刑。画与生活，其实共用同一条起伏：难得一路平坦，常见的是起落之间仍肯回到案前。能在起处收住自满，在落处收回自责，比单次画成一张「像样的」，更像一条真正走得远的路。',
+          '最后，还有几句心里话想说透彻。',
+          '这一大段写下来，不是为了把你推去买什么、点开什么、开通什么。它的目的只有一个：把我走过的弯路、被生活挨过的打、病床上悟到的那一点东西，掀开给你看。你若从中看见自己，或少摔一跤、少怪自己一次——对我而言，这已经是最大的满足。',
+          '至于写生台、工具、课件，乃至世间种种「更好用的东西」：相对心态而言，都不过是浮云。它们的价值，首先取决于执笔的人是否站得住自己的心。心若不在，再贵的纸、再齐的笔、再完备的课，也只是抽屉里的静物——就像那年春节，三百多支水彩笔安安静静躺着，一根都没被唤醒。不是笔不肯画，是人先把「继续」放下了。',
+          '所以，你哪怕只带走上面这一点点提醒，暂时不去碰任何工具，也完全够了。画得好不好，从来不只是手上的事；先把心安顿在「还能回到 ①」的地方，其余的，才谈得上用不用、买不买。'
+        ],
+        bridge: '若你仍愿了解本链接具体包含什么，往下看即可。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '时长以本链为准；期内权益以兑换后会员页为准',
+          '苹果可用手机浏览器；同时在线与设备数见会员说明',
+          '课件库为 Pro 期内独有；单买写生台或三工具不含课件库'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只缺一件 → 买单品（长期可用）',
+          '要一段时间内写生 + 三工具 + 课件库 → 买 Pro（按时长）',
+          '录播另链；约画是要画不是要课'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码'
+        ]
+      },
+      copyright: {
+        h3: '版权与使用声明',
+        items: [
+          '手绘工坊相关写生台、晓阶 / 晓色 / 晓摹、课件库及其中 3D 模型、界面、图文与课件内容，其知识产权归权利人所有（童画师吴晓 / 手绘工坊，以站内与法律文件为准）。',
+          '未经授权，不得复制、传播、出租、倒卖、镜像、破解、二次分发或用于任何商业盗用。',
+          '开通码仅限购方按规则在官网兑换使用；短码禁止转售、共享账号牟利。',
+          '盗用、侵权必究；保留追究法律责任的权利。',
+          '学习成果属于你自己；工具与课件的版权不因开通而转移。'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      overviewBoard: {
+        h3: '',
+        foot: '写生台 · 三工具 · 3D 课件库'
+      },
+      region_desk: {
+        bh: '长图 · 写生台',
+        h3: '「几何体 · 静物」与人物肖像写生台',
+        hint: '会员期内可用：\n\n「几何体 · 静物」写生台：体积、转折、大面，对着 3D 场景练。\n人物肖像写生台：五官关系与明暗，可转头、可调光。\n\n不是再卖一张桌子，是把两台写生台放进你的会员期。只想长期单买某一台，看对应单品链接。',
+        foot: '图后补：两台分开各至少一帧。'
+      },
+      region_tools: {
+        bh: '长图 · 三工具',
+        h3: '晓阶 · 晓色 · 晓摹',
+        hint: '晓阶：主力是色阶——明暗拆成几档看清楚；网格是附带辅助，需要起形时再用。\n晓色：配方、练习、颜料盒、分享。\n晓摹：叠图描形、线稿再叠、型准核对。\n\n单品页写得更细；Pro 页要记住——会员期内三件都在。',
+        foot: '图后补：晓阶突出色阶分析，勿把网格画成主卖点。'
+      },
+      region_course: {
+        bh: '长图 · 课件库',
+        h3: '3D 课件库（Pro 独有）',
+        hint: '课件库是 Pro 期内独有的一块（单买写生台或三工具，不含这一库）。\n\n它是什么：有参考价值的可交互 3D 场景课件——你可以转、看、对照，把光影、色彩、空间关系摊在眼前。\n\n它不是：不是教学视频；不是录播视频 / 网课进度条；不是网盘打包下载的「看完即学完」。\n\n主题：光影、色彩、氛围、构图、头部造型规律等（以站内实际上架为准）。\n\n光影\n光一变，面就变。课件把光照在「几何体 · 静物」或物象上的结果摊开，让你看见亮部、暗部、交界，而不是背口诀。转一转角度，同一套光也会说话——练的是看见光压在形上的关系。\n\n色彩\n色不是名字，是关系。课件帮你看色相、冷暖、灰度在空间里怎么挂在一起。对照着看，比只听「再灰一点」更落地——练的是敢判断、敢改。\n\n氛围\n氛围不是滤镜贴纸，是调子、空气感和主次压出来的整体感觉。在 3D 场景里感受「整张画一口气」——哪里抢、哪里让，心里有数再动手。\n\n构图\n构图是安排：什么大、什么小，什么靠前、什么安静。课件用可转的空间帮你验证取舍——不是背死板的「三分法」口号，而是看见结构怎么站稳画面。\n\n头部造型规律\n头不是五官贴片，是体积上的起伏与朝向。课件把头部造型的大关系摊开看（骨点、大面、转折），和肖像写生台、站内造形口径对照着练——先稳住大形，再谈像不像。\n\n打开、转看、对照、再画——课件是参考，不是替你交作业。进度在你的纸上，不在播放条上。',
+        foot: '图后补：总述 1 张 + 五主题分帧；禁止播放器进度条构图。'
+      },
+      region_term: {
+        bh: '长图 · 时长与单买',
+        h3: '按时长 · 和单买怎么选',
+        hint: '按时长：三个月 / 一年 / 三年。到期按会员说明续费或改单买。\n只缺一件 → 买单品（长期可用）。\n要一段时间内写生 + 三工具 + 课件库 → 买 Pro。\n不含录播课包、不含约画。要画找约画；要录播看课预告。',
+        foot: ''
+      }
+    };
     function detailDefaultsFor(pid) {
       if (pid === 'port') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_PORT);
@@ -3249,6 +3598,12 @@
       }
       if (pid === 'se') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_SE);
+      }
+      if (pid === 'mu') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_MU);
+      }
+      if (pid === 'pro') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_PRO);
       }
       return DETAIL_DEFAULTS;
     }
@@ -3609,16 +3964,128 @@
         custom: false
       },
       {
-        id: 'mu', name: '晓摹', title: '「晓摹」', one: '叠图描形 · 应急起型 · 型准核对',
-        pain: '临摹对不齐，型漂了自己看不出',
-        get: ['叠图描形', '应急起型', '型准核对'],
-        mains: ['身份卡', '能干什么', '使用场景', '兑换三步', '系列导航'], custom: false
+        id: 'mu',
+        name: '晓摹',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: '「晓摹」',
+        one: '叠图描形 · 型准核对 · 应急起型',
+        pain: '画不准、对不齐、赶时间要先出稿',
+        get: [
+          '参考图半透明叠图描形',
+          '参考图可先自动生成线稿再叠描',
+          '画完叠回做型准核对；赶稿应急起型、练色先出线也适用'
+        ],
+        mains: ['身份卡', '描叠图·描自动线稿', '型准核对', '赶稿应急', '开通与边界'],
+        mainCards: [
+          { kicker: '', title: '「晓摹」叠图描形', body: '', tag: '', badge: '' },
+          { kicker: '', title: '描叠图 · 描自动线稿', body: '', tag: '' },
+          { kicker: '', title: '形体画偏？型准核对！', body: '', tag: '' },
+          { kicker: '', title: '赶稿应急 快出线稿', body: '', tag: '' },
+          { kicker: '', title: '手机/平板可用 考试禁用', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '手绘工坊 · 画室工具',
+            title: '「晓摹」',
+            body: '画不准、对不齐、赶时间要先出稿？\n把参考图半透明叠在你的画纸上：描形、核型、应急起稿；\n也能把图片自动生成线稿，再叠上去。\n让准不准看得见。',
+            tag: '兑换码 · 一次开通，长期可用'
+          },
+          {
+            role: '叠图描形',
+            kicker: '主功能',
+            title: '叠图描型',
+            body: '参考图半透明叠上去，边对边改。\n叠图还难描？可先自动出线稿，再叠着描。\n线稿是对照用的脚手架，不是标准答案。',
+            tag: '叠图描形 · 可选自动线稿'
+          },
+          {
+            role: '型准核对',
+            kicker: '画完了仍在画面里？',
+            title: '叠回去，看见偏在哪',
+            body: '线稿画完，自己常看不出型偏了——人还困在细节里。\n把参考图叠回去：偏的地方变成错位，自己就能核对。',
+            tag: '型准自检 · 看见错位'
+          },
+          {
+            role: '应急与阶段',
+            kicker: '什么时候用',
+            title: '赶稿加速 · 阶段用途',
+            body: '赶时间、不要求纯手绘起稿：用叠图先把型稳住。\n练上色：可先快速出线稿，把精力留给颜色。\n练观察：少描，多叠上去当镜子。\n考试 / 作业禁拷贝、禁透台时：请收起叠图，自己画。',
+            tag: '会用，也是会收'
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
       },
       {
-        id: 'pro', name: 'Pro', title: 'Pro', one: '写生台 + 三新手工具 + 课件库（非视频课）',
+        id: 'pro',
+        name: 'Pro',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: 'Pro',
+        one: '写生台 + 三工具 + 课件库（非视频 · 3D 课件）',
         pain: '想一段时间内系统练，又不想东拼西凑',
-        get: ['会员期内：写生台 + 晓阶/晓色/晓摹', '课件库：可交互 3D 场景课件', '非视频课'],
-        mains: ['身份卡', '包含什么', '非视频课说明', '兑换三步', '系列导航'], custom: false
+        get: [
+          '会员期内：两台写生台 + 晓阶 / 晓色 / 晓摹',
+          '课件库：可交互 3D 场景课件（非录播）',
+          '按时长：三个月 / 一年 / 三年（以本链为准）'
+        ],
+        mains: ['身份卡', '期内有什么', '课件防误会', '时长', '三步开通'],
+        mainCards: [
+          { kicker: '', title: 'Pro', body: '', tag: '', badge: '' },
+          { kicker: '', title: '写生台 + 三工具 + 课件库', body: '', tag: '' },
+          { kicker: '', title: '3D 课件 · 不是录播视频', body: '', tag: '' },
+          { kicker: '', title: '三个月 / 一年 / 三年', body: '', tag: '' },
+          { kicker: '', title: '三步开通', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '高级会员 Pro',
+            title: '按时长 Pro',
+            body: '期内写生台 + 三工具 + 课件库。\n课件是可交互 3D 参考课件，不是录播。',
+            tag: '开通码 · 按时长'
+          },
+          {
+            role: '写生台',
+            kicker: '两台都能用',
+            title: '几何体·静物\n与肖像',
+            body: '「几何体 · 静物」与人物肖像写生台，分开练、都能用。',
+            tag: '转角度 · 调灯光'
+          },
+          {
+            role: '三工具',
+            kicker: '会员期内都在',
+            title: '晓阶 · 晓色 · 晓摹',
+            body: '晓阶：色阶为主，网格附带。\n晓色：配方与颜料盒。\n晓摹：叠图描形与型准核对。',
+            tag: '色阶为主'
+          },
+          {
+            role: '课件库',
+            kicker: 'Pro 独有',
+            title: '3D 参考课件',
+            body: '光影 / 色彩 / 氛围 / 构图 / 头部造型规律。\n可转、可看、可对照——不是教学视频。',
+            tag: '非录播 · 非进度条'
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
       },
       {
         id: 'custom', name: '约画', title: '约一幅肖像画', one: '儿童 / 人物手绘定制',
@@ -3755,7 +4222,7 @@
         const ba = (b.detailText && b.detailText[k]) || {};
         const aa = (a.detailText && a.detailText[k]) || {};
         out.detailText[k] = Object.assign({}, ba, aa);
-        ['paras', 'items', 'flows'].forEach((arrKey) => {
+        ['paras', 'paras2', 'items', 'flows'].forEach((arrKey) => {
           if (Array.isArray(aa[arrKey]) || Array.isArray(ba[arrKey])) {
             out.detailText[k][arrKey] = Array.isArray(aa[arrKey]) ? aa[arrKey].slice()
               : ba[arrKey].slice();
@@ -3810,6 +4277,32 @@
       }
     }
     const DISK_DRAFT_API = '/__api/tb-product-detail-draft';
+    /* 贴图优先落磁盘 assets，草稿只记相对链接，避免 localStorage 被大图撑爆 */
+    const DISK_ASSET_API = '/__api/tb-product-detail-asset';
+    function isTbAssetLink(src) {
+      const s = String(src || '');
+      return s.indexOf('/设计方案确认/drafts/assets/') >= 0 || s.indexOf('/drafts/assets/') >= 0;
+    }
+    async function uploadLocalImageAsLink(file) {
+      if (!file) throw new Error('no-file');
+      const buf = await file.arrayBuffer();
+      if (!buf || !buf.byteLength) throw new Error('empty-file');
+      const res = await fetch(DISK_ASSET_API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': (file.type && String(file.type)) || 'application/octet-stream',
+          'X-Filename': encodeURIComponent(file.name || 'image.jpg')
+        },
+        body: buf
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_e) { data = null; }
+      if (!res.ok || !data || !data.ok || !data.url) {
+        const err = (data && data.error) ? String(data.error) : ('HTTP ' + res.status);
+        throw new Error(err);
+      }
+      return String(data.url);
+    }
     function storeUpdatedAtMs(bag) {
       try {
         const t = bag && bag._meta && bag._meta.updatedAt;
@@ -3856,6 +4349,31 @@
     let diskPushTimer = null;
     let lastDiskPushOk = null;
     async function pushStoreToDisk() {
+      const incomingSrc = countStoreSrc(store);
+      /* 硬闸：禁止用明显更瘦的内存稿盖掉磁盘完整稿（刷新/库满后反复实踩） */
+      try {
+        const prevRes = await fetch(DISK_DRAFT_API, { cache: 'no-store' });
+        if (prevRes.ok) {
+          const prevData = await prevRes.json();
+          if (prevData && prevData.exists && prevData.store) {
+            const diskSrc = countStoreSrc(prevData.store);
+            if (diskSrc >= 10 && incomingSrc < Math.max(2, Math.floor(diskSrc * 0.5))) {
+              lastDiskPushOk = false;
+              console.warn('[tb-draft] refuse thin overwrite', { incomingSrc: incomingSrc, diskSrc: diskSrc });
+              return {
+                ok: false,
+                status: 409,
+                data: {
+                  ok: false,
+                  error: 'refuse-thin-overwrite',
+                  incomingSrc: incomingSrc,
+                  diskSrc: diskSrc
+                }
+              };
+            }
+          }
+        }
+      } catch (_eGuard) { /* 读不到旧稿时仍允许写入 */ }
       const payload = {
         kind: 'tb-product-detail-draft',
         schema: DRAFT_SCHEMA,
@@ -3897,15 +4415,16 @@
         const lsSrc = countStoreSrc(store);
         /*
          * 择新规则（贴图优先防误盖）：
-         * 1) 一侧贴图数明显更少（不足另一侧一半）→ 丢弃更瘦的那侧，不论时间戳
+         * 1) 一侧贴图数明显更少 → 丢弃更瘦的那侧，不论时间戳（含一侧为 0）
          * 2) 否则按 updatedAt：谁新听谁
+         * 实踩：浏览器库满后 LS 变瘦但仍带新时间戳 → 曾盖掉磁盘完整稿，刷新后图全没
          */
         let preferDisk = false;
         let reason = 'time';
-        if (diskSrc > 0 && lsSrc > 0 && diskSrc >= Math.max(2, lsSrc * 2)) {
+        if (diskSrc > 0 && diskSrc >= Math.max(2, (lsSrc || 0) * 2)) {
           preferDisk = true;
           reason = 'disk-richer';
-        } else if (lsSrc > 0 && diskSrc > 0 && lsSrc >= Math.max(2, diskSrc * 2)) {
+        } else if (lsSrc > 0 && lsSrc >= Math.max(2, (diskSrc || 0) * 2)) {
           preferDisk = false;
           reason = 'browser-richer';
         } else if (diskMs > lsMs) {
@@ -3927,7 +4446,28 @@
           syncSaveDraftBtn();
           return { ok: true, used: 'disk', reason: reason, diskMs: diskMs, lsMs: lsMs, diskSrc: diskSrc, lsSrc: lsSrc };
         }
-        return { ok: true, used: 'browser', reason: reason, diskMs: diskMs, lsMs: lsMs, diskSrc: diskSrc, lsSrc: lsSrc };
+        /* 浏览器侧更新/更富时：仍用磁盘只补空图槽（库满未写入的贴图常见丢在 LS） */
+        let filledFromDisk = false;
+        try {
+          const before = countStoreSrc(store);
+          fillMissingImagesFromStore(data.store);
+          filledFromDisk = countStoreSrc(store) > before;
+          /* 补完后若仍明显瘦于磁盘，禁止回推，避免把残稿写盘 */
+          const afterSrc = countStoreSrc(store);
+          if (filledFromDisk && afterSrc >= Math.max(2, Math.floor(diskSrc * 0.5))) {
+            try { schedulePushStoreToDisk(); } catch (_ePush) { /* ignore */ }
+          }
+        } catch (_eFill) { /* ignore */ }
+        return {
+          ok: true,
+          used: 'browser',
+          reason: reason,
+          filledFromDisk: filledFromDisk,
+          diskMs: diskMs,
+          lsMs: lsMs,
+          diskSrc: diskSrc,
+          lsSrc: lsSrc
+        };
       } catch (_e) {
         return { ok: false, reason: 'fetch' };
       }
@@ -3987,11 +4527,6 @@
       try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
       const t = new Date().toLocaleTimeString();
       const okLs = saveStoreNow({ quiet: true, skipDisk: true });
-      if (!okLs) {
-        setSaveHint('保存失败（图太大可换小图）');
-        showSaveDraftToast(false);
-        return;
-      }
       let diskOk = false;
       let diskErr = '';
       try {
@@ -4002,14 +4537,31 @@
         diskOk = false;
         diskErr = (e && e.message) ? e.message : '网络失败';
       }
-      if (diskOk) {
+      if (okLs && diskOk) {
         setSaveHint('已保存草稿（浏览器 + 磁盘） ' + t);
         showSaveDraftToast(true, '已保存 · 浏览器 + 磁盘 · ' + t);
-      } else {
+        return;
+      }
+      if (!okLs && diskOk) {
+        /* 库满时内存稿仍在：磁盘已写入；提示改用链接贴图即可长期轻松 */
+        setSaveHint('浏览器库满；已存磁盘 ' + t + '（新贴图请走链接，勿再整图塞库）');
+        showSaveDraftToast(true, '浏览器库满 · 已存磁盘 · ' + t);
+        return;
+      }
+      if (okLs && !diskOk) {
+        if (diskErr === 'refuse-thin-overwrite' || String(diskErr).indexOf('refuse-thin') >= 0) {
+          setSaveHint('已拦：当前浏览器图比磁盘少，未覆盖完整稿 ' + t);
+          showSaveDraftToast(false, '已拦瘦稿覆写 · 磁盘完整稿保留 · ' + t);
+          console.warn('[tb-draft] disk push refused thin overwrite', diskErr);
+          return;
+        }
         setSaveHint('已存浏览器；磁盘未写入（请开本地 18080） ' + t);
         showSaveDraftToast(true, '已存浏览器 · 磁盘未写上（开 18080）· ' + t);
         console.warn('[tb-draft] disk push failed', diskErr);
+        return;
       }
+      setSaveHint('保存失败（浏览器库满且磁盘未写入；请开 18080，新图用链接存）');
+      showSaveDraftToast(false, '保存失败 · 请开本地 18080');
     }
     function exportDraftFile(opts) {
       const reason = (opts && opts.reason) ? String(opts.reason) : '';
@@ -4110,8 +4662,8 @@
       return store[pid];
     }
     function mainAllowsBoxes(pid) {
-      /* 先只开晓阶；其它品验收通过后再放开 */
-      return pid === 'jie';
+      /* 晓阶、晓摹、Pro：主图可加独立文本框（位置/字号可调） */
+      return pid === 'jie' || pid === 'mu' || pid === 'pro';
     }
     function normalizeHexColor(raw, fallback) {
       const fb = fallback || '#ffffff';
@@ -4128,8 +4680,8 @@
       const id = String(o.id || ('mb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)));
       const left = clampPct(o.left != null ? Number(o.left) : 10, 0, 92);
       const top = clampPct(o.top != null ? Number(o.top) : 36, 0, 92);
-      /* 上限放宽：主图手动文本框可调到更大字号（约 13px×5） */
-      const scale = clampPct(o.scale != null ? Number(o.scale) : 1, 0.55, 5);
+      /* 字号不设上限：仅保证为正数（过小难点选） */
+      const scale = normalizeMainBoxScale(o.scale);
       const orient = (o.orient === 'v' || o.orient === 'vertical') ? 'v' : 'h';
       return {
         id: id,
@@ -4141,6 +4693,12 @@
         color: normalizeHexColor(o.color, '#ffffff')
       };
     }
+    /** 主图自由文本框字号倍率：无上限；缺省 1；过小夹到 0.1 */
+    function normalizeMainBoxScale(raw) {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0) return 1;
+      return Math.max(0.1, n);
+    }
     function readMainBoxes(pid, key) {
       const over = (productBag(pid).mainCopy || {})[String(key)] || {};
       const list = Array.isArray(over.boxes) ? over.boxes : [];
@@ -4150,8 +4708,13 @@
       const bag = productBag(pid);
       if (!bag.mainCopy[String(key)]) bag.mainCopy[String(key)] = {};
       bag.mainCopy[String(key)].boxes = (boxes || []).map(normalizeMainBox);
-      /* 取色拖动时 skipSave，失焦/change 再写库，避免每帧 stringify 大草稿卡顿 */
-      if (!(opts && opts.skipSave)) saveStore();
+      /*
+       * 文案/字号/拖位/取色：只改内存 + dirty；点「保存草稿」才 stringify 落盘。
+       * 实踩：每键/每次 A± 调 saveStore 会卡死（草稿数 MB）。
+       * opts.forceSave 仅极端需要立刻落盘时用。
+       */
+      if (opts && opts.forceSave) saveStore();
+      else markStoreDirty();
     }
     function applyMainBoxStyle(el, box) {
       if (!el || !box) return;
@@ -4621,7 +5184,7 @@
       const def = defs[blockId] || {};
       const over = (productBag(pid).detailText || {})[blockId] || {};
       const out = Object.assign({}, def, over);
-      ['paras', 'items', 'flows'].forEach((arrKey) => {
+      ['paras', 'paras2', 'items', 'flows'].forEach((arrKey) => {
         if (Array.isArray(over[arrKey])) out[arrKey] = over[arrKey].slice();
         else if (Array.isArray(def[arrKey])) out[arrKey] = def[arrKey].slice();
       });
@@ -4870,7 +5433,7 @@
         if (!blockId || !field) return;
         const val = el.getAttribute('data-rich') === '1' ? readRichFieldHtml(el) : readCopyFieldText(el);
         if (!bag.detailText[blockId]) bag.detailText[blockId] = {};
-        if (field === 'paras' || field === 'items' || field === 'flows') {
+        if (field === 'paras' || field === 'paras2' || field === 'items' || field === 'flows') {
           const idx = Number(el.getAttribute('data-detail-index') || 0);
           const base = resolveDetailBlock(currentId, blockId);
           const arr = Array.isArray(base[field]) ? base[field].slice() : [];
@@ -5407,7 +5970,11 @@
         ? DETAIL_DEFAULTS_PORT
         : (pid === 'jie'
           ? DETAIL_DEFAULTS_JIE
-          : (pid === 'se' ? DETAIL_DEFAULTS_SE : DETAIL_DEFAULTS));
+          : (pid === 'se'
+            ? DETAIL_DEFAULTS_SE
+            : (pid === 'mu'
+              ? DETAIL_DEFAULTS_MU
+              : (pid === 'pro' ? DETAIL_DEFAULTS_PRO : DETAIL_DEFAULTS))));
       if (!root[blockId]) {
         root[blockId] = {
           bh: region.bh,
@@ -5545,6 +6112,27 @@
           ${listItemsHtml(blockId, txt.items)}
         </div>`;
     }
+    function psycheBlockHtml(pid) {
+      const psy = resolveDetailBlock(pid, 'psyche');
+      const paras = Array.isArray(psy.paras) ? psy.paras : [];
+      const paras2 = Array.isArray(psy.paras2) ? psy.paras2 : [];
+      const items = Array.isArray(psy.items) ? psy.items : [];
+      return `
+        <div class="block psy" data-mod-id="psyche">
+          <div class="bh">学习心态</div>
+          ${edDetail('psyche', 'h3', psy.h3, { tag: 'h3' })}
+          ${paras.map((t, i) =>
+            edDetail('psyche', 'paras', t, { tag: 'p', index: i })
+          ).join('')}
+          ${items.length ? `<ul class="imp-points">${items.map((t, i) =>
+            edDetail('psyche', 'items', t, { tag: 'li', index: i })
+          ).join('')}</ul>` : ''}
+          ${paras2.map((t, i) =>
+            edDetail('psyche', 'paras2', t, { tag: 'p', index: i })
+          ).join('')}
+          ${edDetail('psyche', 'bridge', psy.bridge || '', { tag: 'p', extraClass: 'imp-foot' })}
+        </div>`;
+    }
     function seriesBlockHtml(p, mod) {
       const series = resolveDetailBlock(p.id, 'series');
       return `
@@ -5560,6 +6148,7 @@
       if (!mod || mod.on === false) return '';
       const pid = p.id;
       if (mod.type === 'important') return importantBlockHtml(pid);
+      if (mod.type === 'psyche') return psycheBlockHtml(pid);
       if (mod.type === 'overview') return overviewBoardHtml(p);
       if (mod.type === 'region') {
         const rid = mod.regionId || 'scene';
@@ -5837,9 +6426,55 @@
         body: '作用：配方图可留存对照；整盒可分享/导入，小组统一方案。画面：分享入口或配方图示意 + 少量字，<span class="warn">不要纯文字目录</span>。本店虚拟兑换码<strong style="color:#f3f1ec;font-weight:400">不强求</strong>第 5 张纯白底实物。'
       }
     ];
+    const MAIN_TIPS_MU = [
+      {
+        role: '身份卡 · 「晓摹」叠图描形',
+        body: '画面：晓摹叠图界面主体大而清（约六成以上），一眼能看出参考图半透明叠在稿上。大标题沉底；「型准核对」用<strong style="font-weight:400;color:#f3f1ec">独立文本框</strong>放在标题右上方（可拖可调）。禁价签/促销/二维码/极限词/「永久」。右列＝同图缩小。'
+      },
+      {
+        role: '描叠图 · 描自动线稿',
+        body: '作用：点明两件实事——参考图叠上描；可选自动线稿再描。画面：叠图可读，可带原图→线稿小对比；<span class="warn">不能整张纯文字</span>。主视觉仍是「叠在画上」，勿做成修图滤镜广告。'
+      },
+      {
+        role: '形体画偏？型准核对',
+        body: '作用：打中「画完看不出偏」。画面：未叠/已叠对照或错位特写（肩线、眼距等一处即可）。副句「叠回去，一眼见错位」用独立文本框。共鸣不羞辱；勿大红叉嘲讽。'
+      },
+      {
+        role: '赶稿应急 快出线稿',
+        body: '作用：赶稿起型 + 练色先出线。画面：叠图后干净线稿，可带淡彩/上色暗示；或平板叠图+纸面起稿实拍。勿画成「一键成画」；勿暗示考试作弊。'
+      },
+      {
+        role: '手机/平板可用 · 考试禁用',
+        body: '作用：边界一句 + 开通三步。画面：兑换界面或系列拼贴底；副句「三步开通…」用独立文本框。<span class="warn">不要纯文字目录</span>；勿印官网域名；禁「永久」。'
+      }
+    ];
+    const MAIN_TIPS_PRO = [
+      {
+        role: '身份卡 · Pro · 按时长',
+        body: '构图干净；大标题 Pro；副标「按时长」可用独立文本框。禁价签/促销/极限词/「永久」。勿做成视频播放器。'
+      },
+      {
+        role: '期内有什么',
+        body: '叠字：写生台 + 三工具 + 课件库。可拼「几何体·静物」一小角 + 肖像一小角 + 工具/课件一小角。<span class="warn">不要纯文字目录</span>。'
+      },
+      {
+        role: '课件防误会',
+        body: '叠字：3D 课件 · 不是录播视频。<strong style="font-weight:400;color:#f3f1ec">严禁</strong>播放器 + 进度条观感；要能看出可交互场景。'
+      },
+      {
+        role: '时长',
+        body: '本链实际售卖档：三个月 / 一年 / 三年（只写本链）。画面克制，勿堆权益清单。'
+      },
+      {
+        role: '三步开通 / 系列',
+        body: '叠字：三步开通（或系列导航择一）。副句可用独立文本框；勿印官网域名；禁「永久」。'
+      }
+    ];
     function mainTipsFor(pid) {
       if (pid === 'port') return MAIN_TIPS_PORT;
       if (pid === 'se') return MAIN_TIPS_SE;
+      if (pid === 'mu') return MAIN_TIPS_MU;
+      if (pid === 'pro') return MAIN_TIPS_PRO;
       return MAIN_TIPS_GEO;
     }
 
@@ -5994,7 +6629,24 @@
       return w;
     }
 
-    /** 主图大标题：单行；只调字号尽量撑满可用内宽；盒宽跟文字（max-content），编辑框不铺满通栏 */
+    /** 角标贴在居中标题字形右缘（框已固定满宽，不能再用 wrap 的 right:0） */
+    function placeMainTitleBadge(slot) {
+      if (!slot) return;
+      const t = slot.querySelector('.t');
+      const b = slot.querySelector('.t-badge');
+      const wrap = slot.querySelector('.t-wrap');
+      if (!t || !b || !wrap) return;
+      const ww = wrap.clientWidth || 0;
+      if (ww <= 0) return;
+      const text = readCopyFieldText(t).replace(/\n/g, ' ').trim();
+      const tw = text ? measureMainTitleWidth(t) : 0;
+      const textRight = text ? (ww + Math.min(tw, ww)) / 2 : ww;
+      b.style.left = textRight + 'px';
+      b.style.right = 'auto';
+      b.style.transform = 'translate(28%, -118%)';
+    }
+
+    /** 主图大标题：单行；框宽固定 100%；字号贴齐可用内宽（删一字即略放大） */
     function fitMainTitleEl(el) {
       if (!el) return;
       const host = el.closest('.main-slot');
@@ -6007,7 +6659,7 @@
       const padR = parseFloat(cs.paddingRight) || 0;
       /* 可用内宽 = copy 内容区（外沿相对主图仍有 7% 留白） */
       const maxW = Math.max(20, copy.clientWidth - padL - padR);
-      /* 上限给足，靠二分字号贴齐可用宽；字距固定走 CSS，禁止用字距/scaleX 撑满 */
+      /* 上限给足，靠二分+比例贴齐可用宽；字距固定走 CSS，禁止用字距/scaleX 撑满 */
       const maxPx = compact
         ? Math.min(14, Math.max(8, maxW * 0.14))
         : Math.min(120, Math.max(28, maxW * 0.28));
@@ -6016,26 +6668,30 @@
         : Math.max(12, maxW * 0.03);
       el.style.whiteSpace = 'nowrap';
       el.style.letterSpacing = '';
-      el.style.width = 'max-content';
+      el.style.width = '100%';
       el.style.maxWidth = '100%';
       el.style.padding = '0';
       el.style.margin = '0';
       el.style.transform = '';
+      el.style.textAlign = 'center';
+      el.style.boxSizing = 'border-box';
       const wrap = el.closest('.t-wrap');
       if (wrap) {
-        wrap.style.width = 'max-content';
+        wrap.style.width = '100%';
         wrap.style.maxWidth = '100%';
         wrap.style.marginLeft = 'auto';
         wrap.style.marginRight = 'auto';
+        wrap.style.boxSizing = 'border-box';
       }
       if (!text) {
         el.style.fontSize = Math.min(maxPx, 40) + 'px';
+        placeMainTitleBadge(host);
         return;
       }
       let lo = minPx;
       let hi = maxPx;
       let best = minPx;
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 22; i++) {
         const mid = (lo + hi) / 2;
         el.style.fontSize = mid + 'px';
         if (measureMainTitleWidth(el) <= maxW + 0.5) {
@@ -6046,6 +6702,29 @@
         }
       }
       el.style.fontSize = best + 'px';
+      /* 删一字后二分可能仍略欠宽：按比例一次贴齐，再防溢出压回 */
+      const w0 = measureMainTitleWidth(el);
+      if (w0 > 1 && w0 < maxW - 0.75 && best < maxPx - 0.05) {
+        const scaled = Math.min(maxPx, best * (maxW / w0));
+        el.style.fontSize = scaled + 'px';
+        if (measureMainTitleWidth(el) > maxW + 0.5) {
+          let lo2 = best;
+          let hi2 = scaled;
+          let best2 = best;
+          for (let j = 0; j < 14; j++) {
+            const mid2 = (lo2 + hi2) / 2;
+            el.style.fontSize = mid2 + 'px';
+            if (measureMainTitleWidth(el) <= maxW + 0.5) {
+              best2 = mid2;
+              lo2 = mid2;
+            } else {
+              hi2 = mid2;
+            }
+          }
+          el.style.fontSize = best2 + 'px';
+        }
+      }
+      placeMainTitleBadge(host);
     }
 
     /** 附属字跟标题走：同 Inter 细白字；约为标题一半出头，仍明显小于主标题；推荐≈120 字高 ≥9px */
@@ -6070,6 +6749,7 @@
       b.style.padding = '0';
       const wrap = t.closest('.t-wrap');
       if (wrap) wrap.style.paddingTop = '';
+      placeMainTitleBadge(slot);
     }
 
     function fitAllMainTitles() {
@@ -6093,16 +6773,19 @@
             peer.style.transform = '';
             peer.style.padding = '0';
             peer.style.margin = '0';
-            peer.style.width = 'max-content';
+            peer.style.width = '100%';
             peer.style.maxWidth = '100%';
+            peer.style.textAlign = 'center';
+            peer.style.boxSizing = 'border-box';
           }
           const peerWrap = peerSlot.querySelector('.t-wrap');
           if (peerWrap) {
             peerWrap.style.paddingTop = '';
-            peerWrap.style.width = 'max-content';
+            peerWrap.style.width = '100%';
             peerWrap.style.maxWidth = '100%';
             peerWrap.style.marginLeft = 'auto';
             peerWrap.style.marginRight = 'auto';
+            peerWrap.style.boxSizing = 'border-box';
           }
           const peerBadge = peerSlot.querySelector('.t-badge');
           if (peerBadge && badgeFs) {
@@ -6115,6 +6798,7 @@
             peerBadge.style.boxShadow = 'none';
             peerBadge.style.padding = '0';
           }
+          placeMainTitleBadge(peerSlot);
         });
       });
       stage.querySelectorAll('.mains.compact .main-slot').forEach((slot) => {
@@ -6529,13 +7213,35 @@
           const boxId = boxEl.getAttribute('data-mb-id');
           const textEl = boxEl.querySelector('[data-mb-text="1"], [data-copy-field="mainBox"]');
           if (textEl) {
-            wireEditableField(textEl, (val) => {
+            /* 打字只改内存；不同步缩略图、不 stringify；失焦再同步右列 */
+            syncBlankClass(textEl);
+            textEl.addEventListener('focus', () => {
+              textEl.classList.add('is-editing');
+              selectMainBox(boxEl);
+              if (textEl.classList.contains('is-blank')) {
+                textEl.textContent = '';
+                textEl.classList.remove('is-blank');
+              }
+            });
+            textEl.addEventListener('input', () => {
+              if (previewDetail) return;
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
-              boxes[idx].text = String(val || '');
+              boxes[idx].text = readCopyFieldText(textEl);
               writeMainBoxes(currentId, key, boxes);
-              syncMainBoxPeers(stage, key, boxes[idx]);
+              syncBlankClass(textEl);
+            });
+            textEl.addEventListener('blur', () => {
+              textEl.classList.remove('is-editing');
+              const boxes = readMainBoxes(currentId, key);
+              const idx = boxes.findIndex((b) => b.id === boxId);
+              if (idx >= 0) {
+                boxes[idx].text = readCopyFieldText(textEl);
+                writeMainBoxes(currentId, key, boxes);
+                syncMainBoxPeers(stage, key, boxes[idx]);
+              }
+              syncBlankClass(textEl);
             });
           }
 
@@ -6555,17 +7261,19 @@
 
           const colorInp = boxEl.querySelector('[data-mb-color="1"]');
           if (colorInp) {
-            const applyColor = (persist) => {
+            const applyColor = (syncPeers) => {
               if (previewDetail) return;
               selectMainBox(boxEl);
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].color = normalizeHexColor(colorInp.value, '#ffffff');
-              writeMainBoxes(currentId, key, boxes, persist ? null : { skipSave: true });
+              writeMainBoxes(currentId, key, boxes);
               applyMainBoxStyle(boxEl, boxes[idx]);
-              syncMainBoxPeers(stage, key, boxes[idx]);
-              if (persist) setSaveHint('文本框字色 ' + boxes[idx].color);
+              if (syncPeers) {
+                syncMainBoxPeers(stage, key, boxes[idx]);
+                setSaveHint('文本框字色 ' + boxes[idx].color + ' · 未落盘');
+              }
             };
             colorInp.addEventListener('input', (e) => {
               e.stopPropagation();
@@ -6612,11 +7320,11 @@
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
-              boxes[idx].scale = clampPct((Number(boxes[idx].scale) || 1) + dir * 0.1, 0.55, 5);
+              boxes[idx].scale = normalizeMainBoxScale((Number(boxes[idx].scale) || 1) + dir * 0.1);
               writeMainBoxes(currentId, key, boxes);
               applyMainBoxStyle(boxEl, boxes[idx]);
-              syncMainBoxPeers(stage, key, boxes[idx]);
-              setSaveHint('文本框字号 ' + boxes[idx].scale.toFixed(2));
+              /* 连点 A± 只改当前大图；右列失焦/下一次渲染再对齐，避免每下卡顿 */
+              setSaveHint('文本框字号 ' + boxes[idx].scale.toFixed(2) + ' · 未落盘');
             });
           });
 
@@ -6667,7 +7375,7 @@
                   applyMainBoxStyle(boxEl, boxes[idx]);
                   syncMainBoxPeers(stage, key, boxes[idx]);
                 }
-                setSaveHint('文本框位置已存');
+                setSaveHint('文本框位置已改 · 未落盘');
               };
               drag.addEventListener('pointermove', onMove);
               drag.addEventListener('pointerup', onUp);
@@ -7140,7 +7848,7 @@
           const field = el.getAttribute('data-detail-field');
           const bag = productBag(currentId);
           if (!bag.detailText[blockId]) bag.detailText[blockId] = {};
-          if (field === 'paras' || field === 'items' || field === 'flows') {
+          if (field === 'paras' || field === 'paras2' || field === 'items' || field === 'flows') {
             const idx = Number(el.getAttribute('data-detail-index') || 0);
             const base = resolveDetailBlock(currentId, blockId);
             const arr = Array.isArray(base[field]) ? base[field].slice() : [];
@@ -8230,22 +8938,40 @@
       });
 
       return (async () => {
+        /* 优先：原图落 drafts/assets，草稿只记链接（可继续用大图，不撑爆浏览器库） */
+        try {
+          setSaveHint('正在把原图存到本机 assets（草稿只记链接）…');
+          const linkUrl = await uploadLocalImageAsLink(file);
+          const okLink = await finishOk(linkUrl);
+          if (okLink) {
+            setSaveHint('已换成本机图片（链接存盘 · 未点「应用」前可再调取景）');
+            return true;
+          }
+        } catch (_eLink) {
+          console.warn('[tb-asset] upload failed, fallback dataURL', _eLink);
+        }
         try {
           const dataUrl = await fileToDataUrl(file);
           const ok = await finishOk(dataUrl);
-          if (ok) return true;
+          if (ok) {
+            setSaveHint('已换图（内嵌方式；库易满，建议开 18080 用链接存）');
+            return true;
+          }
         } catch (_e3) { /* try canvas */ }
         try {
           const dataUrl2 = await canvasDataUrlFromFile(file);
           const ok2 = await finishOk(dataUrl2);
-          if (ok2) return true;
+          if (ok2) {
+            setSaveHint('已换图（内嵌方式；库易满，建议开 18080 用链接存）');
+            return true;
+          }
         } catch (_e4) { /* keep preview blob if any */ }
         if (previewBlobUrl && draft && draft.src === previewBlobUrl) {
           rememberPickMeta(file, via);
           setSaveHint('已显示预览（持久化读入不完整，点「完成」前请勿刷新）');
           return true;
         }
-        setSaveHint('读图失败，请再点「换成本机图片」重试');
+        setSaveHint('读图失败，请再点「换成本机图片」重试（需本地 18080）');
         return false;
       })();
     }
@@ -8563,6 +9289,13 @@
       if (s === 'deep' || s === 'heavy') return 'deep';
       return 'off';
     }
+    /** 图层不透明度 0–100（缺省/旧稿 = 100） */
+    function normalizeCollageOpacity(raw) {
+      if (raw == null || raw === '') return 100;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return 100;
+      return Math.max(0, Math.min(100, Math.round(n)));
+    }
     /** 导出 canvas 用：多层软影（近似 CSS 双层 box-shadow），按图层短边略缩放 */
     function collageShadowDrawSpecs(level, boxW, boxH) {
       const key = normalizeCollageShadow(level);
@@ -8598,6 +9331,8 @@
         w: clampPct(o.w != null ? Number(o.w) : 42, 6, 120),
         /* 圆角：相对图层短边的百分比 0–50（导出与预览同一口径） */
         radius: Math.max(0, Math.min(50, Math.round(Number(o.radius) || 0))),
+        /* 不透明度 0–100（分图层；缺省 100；保存时烤进图） */
+        opacity: normalizeCollageOpacity(o.opacity),
         /* 投影：off / soft / mid / deep（分图层；保存时烤进图） */
         shadow: normalizeCollageShadow(o.shadow),
         crop: normalizeCollageCrop(o.crop)
@@ -8758,6 +9493,9 @@
       if (ahV) ahV.textContent = String(collageState.aspectH);
       if (ex) ex.value = String(collageState.exportSide);
       if (exV) exV.textContent = String(collageState.exportSide);
+      syncCollageRadiusControl();
+      syncCollageOpacityControl();
+      syncCollageShadowControl();
     }
     function collageLayerHPct(layer, sw, sh) {
       const aspect = Math.max(0.04, collageLayerAspect(layer));
@@ -8850,6 +9588,7 @@
       el.style.width = boxW + 'px';
       el.style.height = boxH + 'px';
       el.style.borderRadius = collageLayerRadiusPx(layer, boxW, boxH) + 'px';
+      el.style.opacity = String(normalizeCollageOpacity(layer.opacity) / 100);
       el.setAttribute('data-col-shadow', normalizeCollageShadow(layer.shadow));
       const img = el.querySelector('img');
       if (img && img.naturalWidth) applyCollageImgCropCss(img, layer, boxW, boxH);
@@ -8976,6 +9715,17 @@
         btn.disabled = !layer;
       });
     }
+    function syncCollageOpacityControl() {
+      const rng = document.getElementById('colOpacity');
+      const val = document.getElementById('colOpacityVal');
+      const layer = selectedCollageLayer();
+      const op = layer ? normalizeCollageOpacity(layer.opacity) : 100;
+      if (rng) {
+        rng.value = String(op);
+        rng.disabled = !layer;
+      }
+      if (val) val.textContent = op + '%';
+    }
     function setSelectedCollageShadow(level) {
       const layer = selectedCollageLayer();
       if (!layer) return;
@@ -8996,6 +9746,7 @@
         });
       }
       syncCollageRadiusControl();
+      syncCollageOpacityControl();
       syncCollageShadowControl();
       if (collageSelId) pulseCollageGuides();
       else hideCollageGuides();
@@ -9069,6 +9820,7 @@
         requestAnimationFrame(() => {
           renderCollageStage();
           syncCollageRadiusControl();
+          syncCollageOpacityControl();
           syncCollageShadowControl();
           pulseCollageGuides();
           const stage = document.getElementById('collageStage');
@@ -9208,6 +9960,9 @@
         const sw = Math.max(1, sw0 * (u1 - u0));
         const sh = Math.max(1, sh0 * (v1 - v0));
         const rad = collageLayerRadiusPx(layer, dw0, dh0);
+        const layerAlpha = normalizeCollageOpacity(layer.opacity) / 100;
+        ctx.save();
+        ctx.globalAlpha = layerAlpha;
         /* 投影：离屏打软影再合成，避免 destination-out 抠穿下层；实体抠掉后只留影 */
         const shadowSpecs = collageShadowDrawSpecs(layer.shadow, dw0, dh0);
         if (shadowSpecs.length) {
@@ -9252,7 +10007,6 @@
             ctx.drawImage(shC, 0, 0);
           }
         }
-        ctx.save();
         /* 先限制在画布内，再按整层圆角裁（与舞台 clip + border-radius 一致） */
         ctx.beginPath();
         ctx.rect(0, 0, baseW, baseH);
@@ -9453,6 +10207,16 @@
       if (!layer || !rng) return;
       layer.radius = Math.max(0, Math.min(50, Math.round(Number(rng.value) || 0)));
       if (val) val.textContent = layer.radius + '%';
+      refreshCollageLayerEl(layer.id);
+      pulseCollageGuides();
+    });
+    document.getElementById('colOpacity').addEventListener('input', () => {
+      const layer = selectedCollageLayer();
+      const rng = document.getElementById('colOpacity');
+      const val = document.getElementById('colOpacityVal');
+      if (!layer || !rng) return;
+      layer.opacity = normalizeCollageOpacity(rng.value);
+      if (val) val.textContent = layer.opacity + '%';
       refreshCollageLayerEl(layer.id);
       pulseCollageGuides();
     });
@@ -10102,6 +10866,9 @@
       if (h && h.ok && h.used === 'disk') {
         render(currentId, { skipLiveFlush: true });
         setSaveHint('已从磁盘恢复更新的草稿（比本浏览器更新）');
+      } else if (h && h.ok && h.filledFromDisk) {
+        render(currentId, { skipLiveFlush: true });
+        setSaveHint('已从磁盘补回空槽贴图（浏览器库可能曾写不下）');
       }
     })().catch(() => { /* 无本地服务时忽略 */ });
     /* 写生台：规模区空则从本页 assets URL 自动补（写进「本浏览器」草稿；与 Playwright 无头库无关） */
