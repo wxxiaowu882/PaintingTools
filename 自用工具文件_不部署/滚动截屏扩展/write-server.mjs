@@ -133,6 +133,29 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/clear-dir") {
+      writeState({ absDir: "" });
+      sendJson(res, 200, { ok: true, absDir: "" });
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/delete-file") {
+      const raw = await readBody(req);
+      const json = JSON.parse(raw.toString("utf8") || "{}");
+      const fullPath = path.resolve(String(json.path || ""));
+      if (!path.isAbsolute(fullPath)) throw new Error("路径无效");
+      if (!fs.existsSync(fullPath)) {
+        sendJson(res, 200, { ok: true, missing: true });
+        return;
+      }
+      const st = fs.statSync(fullPath);
+      if (!st.isFile()) throw new Error("不是文件");
+      fs.unlinkSync(fullPath);
+      stripMotw(fullPath);
+      sendJson(res, 200, { ok: true, path: fullPath });
+      return;
+    }
+
     if (req.method === "POST" && url.pathname === "/unblock") {
       const raw = await readBody(req);
       const json = JSON.parse(raw.toString("utf8") || "{}");

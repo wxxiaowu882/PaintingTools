@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.3：高缩放（如 175%）下加大重叠、左右多带匹配，避免漏拼半个图标
+ * 1.4.4：一点「换目录」即可改默认保存路径（写入服务 absDir 与 FS 句柄同步）
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -22,6 +22,7 @@ const helperLineEl = $("helperLine");
 const saveBarEl = $("saveBar");
 const saveNameEl = $("saveName");
 const saveBtn = $("saveBtn");
+const saveChangeDirBtn = $("saveChangeDir");
 const fmtPngBtn = $("fmtPng");
 const fmtJpgBtn = $("fmtJpg");
 const scale1Btn = $("scale1");
@@ -71,17 +72,54 @@ function clampNum(v, min, max, fallback) {
   return Math.max(min, Math.min(max, n));
 }
 
+function showChangeDirBtn(show) {
+  if (changeDirBtn) changeDirBtn.hidden = !show;
+}
+
 function updateLastSaveHint(fileName, dirName) {
   if (!lastSaveHintEl) return;
   if (dirName) {
     lastSaveHintEl.hidden = false;
-    lastSaveHintEl.textContent = fileName ? `${dirName} · ${fileName}` : dirName;
-    if (changeDirBtn) changeDirBtn.hidden = false;
+    lastSaveHintEl.textContent = fileName ? `${dirName} · ${fileName}` : `保存目录：${dirName}`;
+    showChangeDirBtn(true);
   } else {
     lastSaveHintEl.hidden = true;
     lastSaveHintEl.textContent = "";
-    if (changeDirBtn) changeDirBtn.hidden = true;
   }
+}
+
+/** 1×1 PNG，仅用于「另存为」探测绝对路径 */
+function tinyPngBlob() {
+  const b64 =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: "image/png" });
+}
+
+async function persistAbsDir(absDir) {
+  const dir = String(absDir || "").trim();
+  if (!dir) return;
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.absDir]: dir,
+    [STORAGE_KEYS.lastDirName]: basenamePath(dir),
+  });
+  await fetch(`${WRITE_HELPER}/set-dir`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ absDir: dir }),
+  }).catch(() => {});
+  updateLastSaveHint(
+    (await chrome.storage.local.get(STORAGE_KEYS.lastSaveName))[STORAGE_KEYS.lastSaveName] || "",
+    basenamePath(dir)
+  );
+  showChangeDirBtn(true);
+}
+
+async function clearStoredAbsDir() {
+  await chrome.storage.local.remove(STORAGE_KEYS.absDir);
+  await fetch(`${WRITE_HELPER}/clear-dir`, { method: "POST" }).catch(() => {});
 }
 
 function idbOpen() {
@@ -155,10 +193,17 @@ async function loadSaveDir() {
     const stored = await chrome.storage.local.get([
       STORAGE_KEYS.lastDirName,
       STORAGE_KEYS.lastSaveName,
+      STORAGE_KEYS.absDir,
     ]);
     const handle = await idbGet("saveDir");
     saveDirHandle = handle || null;
-    updateLastSaveHint(stored[STORAGE_KEYS.lastSaveName] || "", stored[STORAGE_KEYS.lastDirName] || handle?.name || "");
+    const dirName =
+      stored[STORAGE_KEYS.lastDirName] ||
+      (stored[STORAGE_KEYS.absDir] ? basenamePath(stored[STORAGE_KEYS.absDir]) : "") ||
+      handle?.name ||
+      "";
+    updateLastSaveHint(stored[STORAGE_KEYS.lastSaveName] || "", dirName);
+    if (dirName || stored[STORAGE_KEYS.absDir]) showChangeDirBtn(true);
   } catch (_) {
     saveDirHandle = null;
     updateLastSaveHint("", "");
@@ -384,9 +429,15 @@ async function showSaveBar(blob, dir, suggestedName, canvas) {
   saveNameEl.value = suggestedName;
   saveBarEl.hidden = false;
   const fmtTip = currentExportFormat() === "png" ? "PNG 无损" : "JPG";
+  let dirLabel = pendingDir?.name || "";
+  try {
+    const { absDir } = await refreshHelperLine();
+    if (absDir) dirLabel = basenamePath(absDir);
+  } catch (_) {}
+  if (dirLabel) showChangeDirBtn(true);
   setStatus(
-    pendingDir
-      ? `截完了 · ${fmtTip} · 将保存到「${pendingDir.name}」`
+    dirLabel
+      ? `截完了 · ${fmtTip} · 将保存到「${dirLabel}」（可点换目录）`
       : `截完了 · ${fmtTip} · 请确认文件名后保存`
   );
   await fitPanelToContent();
@@ -604,91 +655,129 @@ async function savePendingBlob() {
 }
 
 /**
- * 「目录」：打开文件选择窗，能看到目录里已有文件。
- * 按住 Shift 再点：更换保存目录。
+ * 更换默认保存目录。
+ * 写入服务开着时：必须用「另存为」拿到绝对路径并写入 absDir（否则仍会存到旧路径）。
+ * 服务关着时：用系统选文件夹（FS 句柄）。
+ * Alt+点击：只浏览目录里已有文件，不改保存路径。
  */
-async function onBrowseOrChangeDir(ev) {
-  try {
-    if (!saveDirHandle) {
-      try {
-        saveDirHandle = await idbGet("saveDir");
-      } catch (_) {
-        saveDirHandle = null;
-      }
-    }
-
-    // Shift+点击：更换保存目录
-    if (ev?.shiftKey) {
-      if (typeof showDirectoryPicker !== "function") {
-        setStatus("当前浏览器不支持选目录。", true);
-        return;
-      }
-      setStatus("请选择新的保存目录…");
-      let dir = await showDirectoryPicker({
-        id: SAVE_DIR_PICKER_ID,
-        mode: "readwrite",
-      });
-      dir = await ensureDirPermission(dir);
-      if (!dir) {
-        setStatus("未获得目录写入权限。", true);
-        return;
-      }
-      await rememberDir(dir);
-      setStatus(`已更换目录：${dir.name}`);
-      return;
-    }
-
-    let dir = saveDirHandle ? await ensureDirPermission(saveDirHandle) : null;
-    if (!dir) {
-      if (typeof showDirectoryPicker !== "function") {
-        setStatus("请先点「开始」完成一次保存以记住目录。", true);
-        return;
-      }
-      setStatus("请先选择保存目录…");
-      dir = await showDirectoryPicker({
-        id: SAVE_DIR_PICKER_ID,
-        mode: "readwrite",
-      });
-      dir = await ensureDirPermission(dir);
-      if (!dir) {
-        setStatus("未获得目录写入权限。", true);
-        return;
-      }
-      await rememberDir(dir);
-    }
-
-    // 用「打开文件」对话框，才能列出目录中的图片文件
-    if (typeof showOpenFilePicker !== "function") {
-      setStatus(`当前目录：${dir.name}（本机不支持预览文件列表）`);
-      return;
-    }
-    setStatus(`浏览「${dir.name}」…`);
+async function changeSaveDirectory() {
+  const helper = await pingWriteHelper();
+  if (helper.ok) {
+    setStatus("请在「另存为」里选新的保存文件夹（文件名可随便）…");
+    const probeName = "_scrollshot_换目录探测.png";
+    const fullPath = await downloadSaveAsAndWaitPath(tinyPngBlob(), probeName);
+    const absDir = dirnamePath(fullPath);
+    if (!absDir) throw new Error("未能取得保存目录路径");
+    await persistAbsDir(absDir);
+    /* 探测文件可删；失败也不影响换目录 */
+    await fetch(`${WRITE_HELPER}/delete-file`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: fullPath }),
+    }).catch(() => {});
+    setHelperLine(helper, absDir);
+    /* 与 FS 兜底路径脱钩，避免两套目录不一致 */
+    saveDirHandle = null;
+    pendingDir = null;
     try {
-      await showOpenFilePicker({
-        id: "scrollshot-browse-v1",
-        startIn: dir,
-        multiple: true,
-        types: [
-          {
-            description: "图片",
-            accept: {
-              "image/jpeg": [".jpg", ".jpeg"],
-              "image/png": [".png"],
-              "image/webp": [".webp"],
-            },
-          },
-        ],
-      });
-    } catch (err) {
-      if (err?.name === "AbortError") {
-        setStatus(`目录：${dir.name}`);
-        return;
-      }
-      throw err;
+      await idbDel("saveDir");
+    } catch (_) {}
+    setStatus(`已更换目录：${basenamePath(absDir)}`);
+    await refreshHelperLine();
+    await fitPanelToContent();
+    return absDir;
+  }
+
+  if (typeof showDirectoryPicker !== "function") {
+    throw new Error("当前浏览器不支持选目录；请先运行「启动写入服务.bat」再用另存为换目录");
+  }
+  setStatus("请选择新的保存目录…");
+  let dir = await showDirectoryPicker({
+    id: SAVE_DIR_PICKER_ID,
+    mode: "readwrite",
+  });
+  dir = await ensureDirPermission(dir);
+  if (!dir) throw new Error("未获得目录写入权限");
+  await rememberDir(dir);
+  /* 清掉旧绝对路径，避免服务稍后启动仍写到旧目录 */
+  await clearStoredAbsDir();
+  pendingDir = dir;
+  setStatus(`已更换目录：${dir.name}（写入服务未开，预览可能受限）`);
+  showChangeDirBtn(true);
+  await fitPanelToContent();
+  return dir.name;
+}
+
+async function browseSaveDirectory() {
+  if (!saveDirHandle) {
+    try {
+      saveDirHandle = await idbGet("saveDir");
+    } catch (_) {
+      saveDirHandle = null;
     }
-    setStatus(`目录：${dir.name}`);
+  }
+  let dir = saveDirHandle ? await ensureDirPermission(saveDirHandle) : null;
+  if (!dir) {
+    if (typeof showDirectoryPicker !== "function") {
+      setStatus("请先点「换目录」选定保存位置。", true);
+      return;
+    }
+    setStatus("请先选择要浏览的目录…");
+    dir = await showDirectoryPicker({
+      id: SAVE_DIR_PICKER_ID,
+      mode: "readwrite",
+    });
+    dir = await ensureDirPermission(dir);
+    if (!dir) {
+      setStatus("未获得目录写入权限。", true);
+      return;
+    }
+    await rememberDir(dir);
+  }
+  if (typeof showOpenFilePicker !== "function") {
+    setStatus(`当前目录：${dir.name}（本机不支持预览文件列表）`);
+    return;
+  }
+  setStatus(`浏览「${dir.name}」…`);
+  try {
+    await showOpenFilePicker({
+      id: "scrollshot-browse-v1",
+      startIn: dir,
+      multiple: true,
+      types: [
+        {
+          description: "图片",
+          accept: {
+            "image/jpeg": [".jpg", ".jpeg"],
+            "image/png": [".png"],
+            "image/webp": [".webp"],
+          },
+        },
+      ],
+    });
   } catch (err) {
-    if (err?.name === "AbortError") return;
+    if (err?.name === "AbortError") {
+      setStatus(`目录：${dir.name}`);
+      return;
+    }
+    throw err;
+  }
+  setStatus(`目录：${dir.name}`);
+}
+
+async function onChangeDirClick(ev) {
+  try {
+    if (ev?.altKey) {
+      await browseSaveDirectory();
+      return;
+    }
+    await changeSaveDirectory();
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      setStatus("已取消换目录。");
+      return;
+    }
+    console.error(err);
     setStatus(String(err?.message || err), true);
   }
 }
@@ -1459,7 +1548,8 @@ if (saveNameEl) {
     }
   });
 }
-if (changeDirBtn) changeDirBtn.addEventListener("click", (ev) => onBrowseOrChangeDir(ev));
+if (changeDirBtn) changeDirBtn.addEventListener("click", (ev) => onChangeDirClick(ev));
+if (saveChangeDirBtn) saveChangeDirBtn.addEventListener("click", (ev) => onChangeDirClick(ev));
 refreshBtn.addEventListener("click", () => refreshViewportInfo());
 waitSecEl.addEventListener("change", () => persistSettings());
 firstWaitSecEl.addEventListener("change", () => persistSettings());
