@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.5：打开面板自动尝试拉起本地写入服务（需一次注册协议）
+ * 1.5.0：可点选页面内纵向滚动容器，自动滚拼（裁切到容器框）
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -25,6 +25,8 @@ const saveBtn = $("saveBtn");
 const saveChangeDirBtn = $("saveChangeDir");
 const fmtPngBtn = $("fmtPng");
 const fmtJpgBtn = $("fmtJpg");
+const modePageBtn = $("modePage");
+const modeBoxBtn = $("modeBox");
 const scale1Btn = $("scale1");
 const scale15Btn = $("scale15");
 const scale2Btn = $("scale2");
@@ -37,12 +39,15 @@ const STORAGE_KEYS = {
   absDir: "scrollshot_absDir",
   exportFormat: "scrollshot_exportFormat",
   captureScale: "scrollshot_captureScale",
+  captureMode: "scrollshot_captureMode",
 };
 /** JPG 备选质量（默认走 PNG 无损） */
 const JPG_QUALITY = 0.97;
 const WRITE_HELPER = "http://127.0.0.1:19528";
 /** @type {"png"|"jpg"} */
 let exportFormat = "png";
+/** @type {"page"|"container"} */
+let captureMode = "page";
 /** 截屏清晰度倍率：临时 setZoom，截完恢复。默认 1 最稳布局 */
 let captureScale = 1;
 
@@ -220,6 +225,27 @@ function syncFormatButtons() {
   if (fmtJpgBtn) fmtJpgBtn.classList.toggle("active", !isPng);
 }
 
+function syncModeButtons() {
+  const isBox = captureMode === "container";
+  if (modePageBtn) modePageBtn.classList.toggle("active", !isBox);
+  if (modeBoxBtn) modeBoxBtn.classList.toggle("active", isBox);
+  if (startBtn) {
+    startBtn.textContent = isBox ? "点选并截" : "开始";
+    startBtn.title = isBox ? "先到目标页点选纵向滚动区域，再自动滚拼" : "滚动截取整个页面";
+  }
+}
+
+async function setCaptureMode(mode, { persist = true } = {}) {
+  captureMode = mode === "container" ? "container" : "page";
+  syncModeButtons();
+  if (persist) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.captureMode]: captureMode });
+  }
+  try {
+    await refreshViewportInfo();
+  } catch (_) {}
+}
+
 function normalizeCaptureScale(v) {
   const n = Number(v);
   if (n === 2 || n === 2.0) return 2;
@@ -333,6 +359,7 @@ async function loadSettings() {
     STORAGE_KEYS.lastDirName,
     STORAGE_KEYS.exportFormat,
     STORAGE_KEYS.captureScale,
+    STORAGE_KEYS.captureMode,
   ]);
   waitSecEl.value = String(clampNum(data[STORAGE_KEYS.waitSec], 0, 10, 3));
   firstWaitSecEl.value = String(clampNum(data[STORAGE_KEYS.firstWaitSec], 0, 10, 1.2));
@@ -341,6 +368,8 @@ async function loadSettings() {
   syncFormatButtons();
   captureScale = normalizeCaptureScale(data[STORAGE_KEYS.captureScale] ?? 1);
   syncScaleButtons();
+  captureMode = data[STORAGE_KEYS.captureMode] === "container" ? "container" : "page";
+  syncModeButtons();
   await loadSaveDir();
 }
 
@@ -354,6 +383,7 @@ async function persistSettings() {
     [STORAGE_KEYS.firstWaitSec]: firstWaitSec,
     [STORAGE_KEYS.exportFormat]: currentExportFormat(),
     [STORAGE_KEYS.captureScale]: normalizeCaptureScale(captureScale),
+    [STORAGE_KEYS.captureMode]: captureMode === "container" ? "container" : "page",
   });
 }
 
@@ -885,6 +915,11 @@ async function readPageMetrics(tabId) {
 async function refreshViewportInfo() {
   try {
     const tab = await getTargetTab();
+    if (captureMode === "container") {
+      viewportEl.classList.remove("warn");
+      viewportEl.textContent = "容器模式：点「点选并截」后，到目标页点击纵向滚动区域";
+      return;
+    }
     const m = await readPageMetrics(tab.id);
     viewportEl.classList.remove("warn");
     viewportEl.textContent = `${Math.round(m.clientWidth)}×${Math.round(m.clientHeight)} · 可滚 ${Math.round(m.maxScroll)} · 高 ${Math.round(m.scrollHeight)}`;
@@ -928,27 +963,18 @@ async function settlePage(tabId) {
   });
 }
 
-/** 截图期间临时解开 overflow/min-height 限制，避免底部按钮被裁在壳子里滚不到 */
-async function preparePageForCapture(tabId, enable) {
+/** 截图期间准备页面。容器模式只藏滚动条/浮层，不解开 overflow（否则目标框滚不动）。 */
+async function preparePageForCapture(tabId, enable, mode = "page") {
   await chrome.scripting.executeScript({
     target: { tabId },
-    func: (on) => {
+    func: (on, captureModeIn) => {
       const ID = "__scrollshot_unlock_style__";
       const FLAG = "__scrollshot_unlock_on__";
       if (on) {
         if (document.getElementById(ID)) return;
         const style = document.createElement("style");
         style.id = ID;
-        style.textContent = `
-          html, body {
-            height: auto !important;
-            max-height: none !important;
-            overflow: visible !important;
-            min-height: 0 !important;
-            scrollbar-width: none !important;
-            -ms-overflow-style: none !important;
-          }
-          /* PC 截屏：彻底藏滚动条，避免拼进长图（仍可用脚本滚动） */
+        const hideBars = `
           html::-webkit-scrollbar,
           body::-webkit-scrollbar,
           *::-webkit-scrollbar {
@@ -958,6 +984,40 @@ async function preparePageForCapture(tabId, enable) {
             background: transparent !important;
           }
           * {
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+          }
+          [class*="membership"][style*="fixed"],
+          .membership-fab,
+          .mp-fab,
+          button[style*="position: fixed"],
+          div[style*="position: fixed"][style*="bottom"] {
+            visibility: hidden !important;
+          }
+          .pigment-modal:not(.active),
+          .backdrop,
+          .share-result-overlay:not(.active),
+          .picker-overlay:not(.active),
+          .about-overlay:not(.active),
+          .gamut-popover {
+            visibility: hidden !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+          }
+          [data-scrollshot-pick="1"] {
+            outline: none !important;
+          }
+        `;
+        const unlockPage =
+          captureModeIn === "container"
+            ? ""
+            : `
+          html, body {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            min-height: 0 !important;
             scrollbar-width: none !important;
             -ms-overflow-style: none !important;
           }
@@ -972,27 +1032,8 @@ async function preparePageForCapture(tabId, enable) {
             height: auto !important;
             max-height: none !important;
           }
-          /* 截长图时隐藏固定浮层，避免每一帧都叠进图里 */
-          [class*="membership"][style*="fixed"],
-          .membership-fab,
-          .mp-fab,
-          button[style*="position: fixed"],
-          div[style*="position: fixed"][style*="bottom"] {
-            visibility: hidden !important;
-          }
-          /* 晓色等：关闭态弹层顶边贴视口底时，向上阴影会渗成底部灰雾 */
-          .pigment-modal:not(.active),
-          .backdrop,
-          .share-result-overlay:not(.active),
-          .picker-overlay:not(.active),
-          .about-overlay:not(.active),
-          .gamut-popover {
-            visibility: hidden !important;
-            box-shadow: none !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-          }
         `;
+        style.textContent = unlockPage + hideBars;
         document.documentElement.appendChild(style);
         // 再按计算样式藏一遍 fixed 浮层（权限涂色等）
         const hidden = [];
@@ -1023,7 +1064,7 @@ async function preparePageForCapture(tabId, enable) {
         window.dispatchEvent(new Event("resize"));
       }
     },
-    args: [enable],
+    args: [enable, mode === "container" ? "container" : "page"],
   });
 }
 
@@ -1306,16 +1347,264 @@ function cropScrollbarGutters(img, cropRightPx, cropBottomPx) {
   return c;
 }
 
-async function captureOne(tabId, gutterCrop = null) {
+function cropImageToCssRect(img, rect, dprHint) {
+  if (!img || !rect) return img;
+  const dpr =
+    Number(dprHint) > 0
+      ? Number(dprHint)
+      : Math.max(img.width / Math.max(1, window.innerWidth || img.width), 1);
+  let x = Math.round(Number(rect.left) * dpr);
+  let y = Math.round(Number(rect.top) * dpr);
+  let w = Math.round(Number(rect.width) * dpr);
+  let h = Math.round(Number(rect.height) * dpr);
+  x = Math.max(0, Math.min(img.width - 1, x));
+  y = Math.max(0, Math.min(img.height - 1, y));
+  w = Math.max(1, Math.min(img.width - x, w));
+  h = Math.max(1, Math.min(img.height - y, h));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x, y, w, h, 0, 0, w, h);
+  return c;
+}
+
+async function captureOne(tabId, gutterCrop = null, cssRect = null, dprHint = 0) {
   // 必须截目标页所在窗口的当前标签；不能截面板窗口
   const tab = await chrome.tabs.get(tabId);
   if (!tab?.windowId) throw new Error("无法定位目标窗口");
   await chrome.tabs.update(tabId, { active: true });
   await sleep(60);
   const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
-  const img = await loadImage(dataUrl);
+  let img = await loadImage(dataUrl);
+  if (cssRect) {
+    const dpr =
+      dprHint > 0
+        ? dprHint
+        : Math.max(
+            img.width / Math.max(1, Number(cssRect.viewportW) || img.width),
+            img.height / Math.max(1, Number(cssRect.viewportH) || img.height)
+          );
+    img = cropImageToCssRect(img, cssRect, dpr);
+  }
   if (!gutterCrop) return img;
   return cropScrollbarGutters(img, gutterCrop.cropRightPx, gutterCrop.cropBottomPx);
+}
+
+/** 在目标页点选纵向可滚容器；写入 data-scrollshot-pick */
+async function pickScrollContainer(tabId) {
+  setStatus("请到目标页点击要截的纵向滚动区域…（点错可再点；取消请点面板「取消」）");
+  await chrome.tabs.update(tabId, { active: true });
+  try {
+    const t = await chrome.tabs.get(tabId);
+    if (t?.windowId) await chrome.windows.update(t.windowId, { focused: true });
+  } catch (_) {}
+
+  const pollCancel = setInterval(() => {
+    if (!cancelled) return;
+    chrome.scripting
+      .executeScript({
+        target: { tabId },
+        func: () => {
+          window.__scrollshot_pick_cancel__ = true;
+        },
+      })
+      .catch(() => {});
+  }, 200);
+
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () =>
+        new Promise((resolve) => {
+          const STYLE_ID = "__scrollshot_pick_style__";
+          const TIP_ID = "__scrollshot_pick_tip__";
+          const cleanPrev = () => {
+            document.getElementById(STYLE_ID)?.remove();
+            document.getElementById(TIP_ID)?.remove();
+            document.querySelectorAll("[data-scrollshot-pick]").forEach((el) => {
+              el.removeAttribute("data-scrollshot-pick");
+            });
+            document.querySelectorAll("[data-scrollshot-hover]").forEach((el) => {
+              el.removeAttribute("data-scrollshot-hover");
+            });
+          };
+          cleanPrev();
+          window.__scrollshot_pick_cancel__ = false;
+
+          const style = document.createElement("style");
+          style.id = STYLE_ID;
+          style.textContent = `
+            [data-scrollshot-hover="1"] {
+              outline: 2px dashed rgba(143,175,122,0.95) !important;
+              outline-offset: -2px !important;
+              cursor: crosshair !important;
+            }
+            [data-scrollshot-pick="1"] {
+              outline: 3px solid rgba(143,175,122,0.95) !important;
+              outline-offset: -3px !important;
+            }
+            #${TIP_ID} {
+              position: fixed; left: 50%; top: 12px; transform: translateX(-50%);
+              z-index: 2147483646; padding: 8px 14px; border-radius: 999px;
+              background: rgba(12,18,14,0.92); color: #f3f1ec; font: 13px/1.4 sans-serif;
+              pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            }
+          `;
+          document.documentElement.appendChild(style);
+          const tip = document.createElement("div");
+          tip.id = TIP_ID;
+          tip.textContent = "点击带纵向滚动条的区域 · Esc 取消";
+          document.documentElement.appendChild(tip);
+
+          const isScrollableY = (el) => {
+            if (!(el instanceof Element)) return false;
+            const st = getComputedStyle(el);
+            const oy = st.overflowY;
+            if (!(oy === "auto" || oy === "scroll" || oy === "overlay")) return false;
+            return el.scrollHeight > el.clientHeight + 8 && el.clientHeight >= 48;
+          };
+          const findScrollable = (start) => {
+            let n = start;
+            while (n && n !== document.documentElement) {
+              if (isScrollableY(n)) return n;
+              n = n.parentElement;
+            }
+            return null;
+          };
+
+          let hoverEl = null;
+          const onMove = (ev) => {
+            const hit = findScrollable(ev.target);
+            if (hoverEl && hoverEl !== hit) hoverEl.removeAttribute("data-scrollshot-hover");
+            hoverEl = hit;
+            if (hoverEl) hoverEl.setAttribute("data-scrollshot-hover", "1");
+          };
+          const finish = (payload) => {
+            document.removeEventListener("mousemove", onMove, true);
+            document.removeEventListener("click", onClick, true);
+            document.removeEventListener("keydown", onKey, true);
+            clearInterval(tick);
+            document.getElementById(STYLE_ID)?.remove();
+            document.getElementById(TIP_ID)?.remove();
+            if (hoverEl) hoverEl.removeAttribute("data-scrollshot-hover");
+            resolve(payload);
+          };
+          const onKey = (ev) => {
+            if (ev.key === "Escape") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              cleanPrev();
+              finish({ ok: false, reason: "cancel" });
+            }
+          };
+          const onClick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const hit = findScrollable(ev.target);
+            if (!hit) {
+              tip.textContent = "这里没有纵向滚动 · 请点带滚动条的区域";
+              return;
+            }
+            document.querySelectorAll("[data-scrollshot-pick]").forEach((el) => {
+              el.removeAttribute("data-scrollshot-pick");
+            });
+            hit.setAttribute("data-scrollshot-pick", "1");
+            const r = hit.getBoundingClientRect();
+            finish({
+              ok: true,
+              label: (hit.id ? "#" + hit.id : hit.className ? "." + String(hit.className).split(/\s+/)[0] : hit.tagName).slice(0, 48),
+              clientHeight: Math.round(hit.clientHeight),
+              clientWidth: Math.round(hit.clientWidth),
+              scrollHeight: Math.round(hit.scrollHeight),
+              maxScroll: Math.max(0, Math.round(hit.scrollHeight - hit.clientHeight)),
+              scrollTop: Math.round(hit.scrollTop),
+              rect: {
+                left: r.left,
+                top: r.top,
+                width: r.width,
+                height: r.height,
+                viewportW: window.innerWidth,
+                viewportH: window.innerHeight,
+              },
+            });
+          };
+          const tick = setInterval(() => {
+            if (window.__scrollshot_pick_cancel__) {
+              cleanPrev();
+              finish({ ok: false, reason: "cancel" });
+            }
+          }, 200);
+          document.addEventListener("mousemove", onMove, true);
+          document.addEventListener("click", onClick, true);
+          document.addEventListener("keydown", onKey, true);
+        }),
+    });
+    return result || { ok: false, reason: "empty" };
+  } finally {
+    clearInterval(pollCancel);
+  }
+}
+
+async function readContainerMetrics(tabId) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const el = document.querySelector('[data-scrollshot-pick="1"]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        clientHeight: Math.round(el.clientHeight),
+        clientWidth: Math.round(el.clientWidth),
+        scrollHeight: Math.round(el.scrollHeight),
+        maxScroll: Math.max(0, Math.round(el.scrollHeight - el.clientHeight)),
+        scrollTop: Math.round(el.scrollTop),
+        title: document.title || "screenshot",
+        label: (el.id ? "#" + el.id : el.tagName).slice(0, 48),
+        rect: {
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+          viewportW: window.innerWidth,
+          viewportH: window.innerHeight,
+        },
+      };
+    },
+  });
+  return result;
+}
+
+async function scrollContainerToY(tabId, y) {
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (top) => {
+      const el = document.querySelector('[data-scrollshot-pick="1"]');
+      if (!el) return -1;
+      el.scrollTop = Math.max(0, Math.round(top));
+      return Math.round(el.scrollTop);
+    },
+    args: [y],
+  });
+  return result;
+}
+
+async function clearContainerPick(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        document.querySelectorAll("[data-scrollshot-pick],[data-scrollshot-hover]").forEach((el) => {
+          el.removeAttribute("data-scrollshot-pick");
+          el.removeAttribute("data-scrollshot-hover");
+        });
+        document.getElementById("__scrollshot_pick_style__")?.remove();
+        document.getElementById("__scrollshot_pick_tip__")?.remove();
+        window.__scrollshot_pick_cancel__ = true;
+      },
+    });
+  } catch (_) {}
 }
 
 function framesAlmostSame(a, b) {
@@ -1337,9 +1626,152 @@ function framesAlmostSame(a, b) {
   return diff / samples < 8;
 }
 
+async function captureLoopContainer(tabId, waitMs, firstWaitMs) {
+  setStatus("准备容器截取（藏滚动条）…");
+  await preparePageForCapture(tabId, true, "container");
+  await scrollContainerToY(tabId, 0);
+  await sleep(Math.max(waitMs, firstWaitMs));
+
+  let metrics = await readContainerMetrics(tabId);
+  if (!metrics) throw new Error("找不到已点选的滚动容器，请重试");
+  let { maxScroll, clientHeight, clientWidth, title, scrollHeight, rect, label } = metrics;
+  if (!clientHeight || !rect) throw new Error("无法读取容器尺寸");
+
+  await sleep(80);
+  metrics = (await readContainerMetrics(tabId)) || metrics;
+  maxScroll = Math.max(maxScroll, metrics.maxScroll);
+  scrollHeight = Math.max(scrollHeight, metrics.scrollHeight);
+  clientHeight = metrics.clientHeight || clientHeight;
+  clientWidth = metrics.clientWidth || clientWidth;
+  rect = metrics.rect || rect;
+
+  const firstFull = await captureOne(tabId, null, null, 0);
+  const dprW = firstFull.width / Math.max(1, Number(rect.viewportW) || firstFull.width);
+  const dprH = firstFull.height / Math.max(1, Number(rect.viewportH) || firstFull.height);
+  const dpr = Math.max(0.5, (dprW + dprH) / 2);
+  const firstImg = cropImageToCssRect(firstFull, rect, dpr);
+
+  let pageZoom = 1;
+  try {
+    pageZoom = await chrome.tabs.getZoom(tabId);
+  } catch (_) {
+    pageZoom = 1;
+  }
+  const zoomBoost = pageZoom > 1.2 ? 1.35 : 1;
+  const overlapCss = Math.min(
+    Math.floor(clientHeight * 0.28),
+    Math.max(48, Math.floor(clientHeight * 0.14 * zoomBoost))
+  );
+  const step = Math.max(16, clientHeight - overlapCss);
+  const totalSteps = Math.max(1, Math.ceil(maxScroll / step) + 2);
+  const settleExtra = pageZoom > 1.15 ? 120 : 0;
+
+  progressEl.hidden = false;
+  progressEl.max = totalSteps;
+  progressEl.value = 1;
+
+  const parts = [{ img: firstImg, y: 0 }];
+  setStatus(`容器截取 1/${totalSteps}… ${label || ""} · 可滚 ${maxScroll}px`);
+
+  const snapRect = async () => {
+    const m = await readContainerMetrics(tabId);
+    return m?.rect || rect;
+  };
+
+  if (maxScroll <= 1) {
+    setStatus("拼接中…");
+    const stitched = await stitchByOverlap(parts, dpr);
+    return {
+      blob: stitched.blob,
+      canvas: stitched.canvas,
+      title,
+      scrollHeight,
+      clientHeight,
+      clientWidth,
+      dpr,
+      frames: 1,
+      width: stitched.width,
+      outH: stitched.height,
+    };
+  }
+
+  if (maxScroll < clientHeight * 0.55) {
+    const bottomY = await scrollContainerToY(tabId, maxScroll + 40);
+    await sleep(waitMs + settleExtra);
+    const r2 = await snapRect();
+    const img = await captureOne(tabId, null, r2, dpr);
+    if (bottomY > 2 && !framesAlmostSame(parts[0].img, img)) {
+      parts.push({ img, y: bottomY });
+    }
+  } else {
+    let y = 0;
+    let stepIndex = 1;
+    let stuck = 0;
+    while (y < maxScroll - 1) {
+      if (cancelled) throw new Error("已取消");
+      const target = Math.min(maxScroll, y + step);
+      const actualY = await scrollContainerToY(tabId, target);
+      await sleep(waitMs + settleExtra);
+      if (actualY < 0) throw new Error("容器在滚动中丢失，请重试");
+      if (actualY <= y + 1) {
+        stuck += 1;
+        if (stuck >= 2) break;
+        const bottomY = await scrollContainerToY(tabId, maxScroll + 40);
+        await sleep(waitMs + settleExtra);
+        if (bottomY <= y + 1) break;
+        const r2 = await snapRect();
+        const img = await captureOne(tabId, null, r2, dpr);
+        if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
+          parts.push({ img, y: bottomY });
+        }
+        break;
+      }
+      stuck = 0;
+      const r2 = await snapRect();
+      const img = await captureOne(tabId, null, r2, dpr);
+      parts.push({ img, y: actualY });
+      y = actualY;
+      stepIndex += 1;
+      progressEl.value = Math.min(stepIndex, totalSteps);
+      setStatus(`容器截取 ${stepIndex}/${totalSteps}…（y=${actualY}/${maxScroll}）`);
+      if (actualY >= maxScroll - 1) break;
+      if (stepIndex > totalSteps + 6) break;
+    }
+
+    const bottomY = await scrollContainerToY(tabId, maxScroll + 80);
+    await sleep(waitMs + settleExtra);
+    if (bottomY >= parts[parts.length - 1].y + 2) {
+      const r2 = await snapRect();
+      const img = await captureOne(tabId, null, r2, dpr);
+      if (!framesAlmostSame(parts[parts.length - 1].img, img)) {
+        parts.push({ img, y: bottomY });
+      }
+    } else if (parts.length === 1 && maxScroll > 1) {
+      const r2 = await snapRect();
+      const img = await captureOne(tabId, null, r2, dpr);
+      parts.push({ img, y: bottomY });
+    }
+  }
+
+  setStatus("拼接中…");
+  const stitched = await stitchByOverlap(parts, dpr);
+  return {
+    blob: stitched.blob,
+    canvas: stitched.canvas,
+    title,
+    scrollHeight,
+    clientHeight,
+    clientWidth,
+    dpr,
+    frames: parts.length,
+    width: stitched.width,
+    outH: stitched.height,
+  };
+}
+
 async function captureLoop(tabId, waitMs, firstWaitMs) {
   setStatus("准备页面（藏滚动条、解开裁切）…");
-  await preparePageForCapture(tabId, true);
+  await preparePageForCapture(tabId, true, "page");
   await scrollToY(tabId, 0);
   await settlePage(tabId);
   await sleep(Math.max(waitMs, firstWaitMs));
@@ -1488,10 +1920,15 @@ async function captureLoop(tabId, waitMs, firstWaitMs) {
 
 async function cleanupPage(tabId) {
   try {
-    await preparePageForCapture(tabId, false);
+    await preparePageForCapture(tabId, false, captureMode);
   } catch (_) {}
   try {
-    await scrollToY(tabId, 0);
+    if (captureMode === "container") {
+      await scrollContainerToY(tabId, 0);
+      await clearContainerPick(tabId);
+    } else {
+      await scrollToY(tabId, 0);
+    }
   } catch (_) {}
 }
 
@@ -1532,9 +1969,27 @@ async function onStart() {
     const tab = await getTargetTab();
     activeTabId = tab.id;
 
+    if (captureMode === "container") {
+      const picked = await pickScrollContainer(tab.id);
+      if (!picked?.ok) {
+        if (picked?.reason === "cancel" || cancelled) {
+          setStatus("已取消点选。");
+          return;
+        }
+        throw new Error("未选中可滚容器");
+      }
+      if (cancelled) {
+        setStatus("已取消。");
+        return;
+      }
+      setStatus(`已选 ${picked.label || "容器"} · 可滚 ${picked.maxScroll}px，开始截取…`);
+    }
+
     const scale = normalizeCaptureScale(captureScale);
     const result = await withCaptureZoom(tab.id, scale, () =>
-      captureLoop(tab.id, waitMs, firstWaitMs)
+      captureMode === "container"
+        ? captureLoopContainer(tab.id, waitMs, firstWaitMs)
+        : captureLoop(tab.id, waitMs, firstWaitMs)
     );
     const filename = defaultSaveFilename();
     const outTip =
@@ -1582,6 +2037,16 @@ if (saveChangeDirBtn) saveChangeDirBtn.addEventListener("click", (ev) => onChang
 refreshBtn.addEventListener("click", () => refreshViewportInfo());
 waitSecEl.addEventListener("change", () => persistSettings());
 firstWaitSecEl.addEventListener("change", () => persistSettings());
+if (modePageBtn) {
+  modePageBtn.addEventListener("click", () => {
+    setCaptureMode("page").catch((err) => console.warn(err));
+  });
+}
+if (modeBoxBtn) {
+  modeBoxBtn.addEventListener("click", () => {
+    setCaptureMode("container").catch((err) => console.warn(err));
+  });
+}
 if (fmtPngBtn) {
   fmtPngBtn.addEventListener("click", () => {
     setExportFormat("png").catch((err) => console.warn(err));
