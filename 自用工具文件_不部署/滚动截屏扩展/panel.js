@@ -1,6 +1,6 @@
 /**
  * 自用滚动长截图 · 独立面板（手机 / PC 宽屏均可）
- * 1.4.4：一点「换目录」即可改默认保存路径（写入服务 absDir 与 FS 句柄同步）
+ * 1.4.5：打开面板自动尝试拉起本地写入服务（需一次注册协议）
  */
 
 const SAVE_DIR_PICKER_ID = "scrollshot-save-dir-v2";
@@ -458,6 +458,34 @@ async function pingWriteHelper() {
   }
 }
 
+/** 通过已注册的 scrollshot-write:// 协议后台拉起 ensure（无协议则静默失败） */
+function invokeWriteHelperProtocol() {
+  try {
+    const a = document.createElement("a");
+    a.href = "scrollshot-write://ensure";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/** 面板打开时：服务没开就尝试自动拉起，并刷新状态行 */
+async function ensureWriteHelperRunning() {
+  let helper = await pingWriteHelper();
+  if (helper.ok) return helper;
+  invokeWriteHelperProtocol();
+  for (let i = 0; i < 10; i++) {
+    await sleep(350);
+    helper = await pingWriteHelper();
+    if (helper.ok) return helper;
+  }
+  return helper;
+}
+
 function setHelperLine(helper, absDir) {
   if (!helperLineEl) return;
   if (helper?.ok) {
@@ -465,7 +493,8 @@ function setHelperLine(helper, absDir) {
     helperLineEl.textContent = `本地写入：开 · ${short}`;
     helperLineEl.classList.remove("warn");
   } else {
-    helperLineEl.textContent = "本地写入：关（请运行「启动写入服务.bat」才能预览）";
+    helperLineEl.textContent =
+      "本地写入：关 · 双击扩展目录「一点即启_注册协议.bat」一次后，开面板会自动拉起";
     helperLineEl.classList.add("warn");
   }
 }
@@ -1586,7 +1615,14 @@ if (scale2Btn) {
     console.warn(err);
   }
   refreshViewportInfo();
-  await refreshHelperLine();
+  try {
+    const helper = await ensureWriteHelperRunning();
+    const got = await chrome.storage.local.get([STORAGE_KEYS.absDir]);
+    const absDir = got[STORAGE_KEYS.absDir] || helper.absDir || "";
+    setHelperLine(helper, absDir);
+  } catch (_) {
+    await refreshHelperLine();
+  }
   await fitPanelToContent();
   setInterval(() => {
     refreshHelperLine().catch(() => {});
