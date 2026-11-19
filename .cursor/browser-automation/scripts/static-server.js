@@ -833,7 +833,7 @@ function writeTbProductDetailDraftFile(storePayload, slotRaw) {
         .readdirSync(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR)
         .filter((f) => f.startsWith(paths.histPrefix) && f.endsWith('.json'))
         .sort();
-      while (backups.length > 12) {
+      while (backups.length > 40) {
         const old = backups.shift();
         try {
           fs.unlinkSync(path.join(TB_PRODUCT_DETAIL_DRAFT_HISTORY_DIR, old));
@@ -859,6 +859,9 @@ function writeTbProductDetailDraftFile(storePayload, slotRaw) {
     store: storePayload && storePayload.store ? storePayload.store : storePayload,
   };
   fs.writeFileSync(paths.draftPath, JSON.stringify(envelope), 'utf8');
+  envelope.draftFile = path.basename(paths.draftPath);
+  envelope.prevFile = path.basename(paths.prevPath);
+  envelope.historyDir = 'history';
   return { envelope, paths };
 }
 

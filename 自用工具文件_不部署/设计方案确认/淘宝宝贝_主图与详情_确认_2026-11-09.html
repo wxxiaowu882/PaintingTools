@@ -221,15 +221,15 @@
     #btnSaveDraft.is-dirty {
       box-shadow: 0 0 0 1px rgba(143,175,122,0.45), 0 8px 24px rgba(0,0,0,0.45);
     }
-    /* 保存草稿成功：贴在右上按钮下方的短时 Toast */
+    /* 保存草稿：右上 Toast + 进度条 */
     #saveDraftToast {
       position: fixed;
       top: max(58px, calc(env(safe-area-inset-top, 0px) + 52px));
       right: max(10px, env(safe-area-inset-right, 0px));
       z-index: 10070;
-      max-width: min(280px, calc(100vw - 24px));
-      padding: 9px 14px;
-      border-radius: 999px;
+      width: min(300px, calc(100vw - 24px));
+      padding: 10px 14px 12px;
+      border-radius: 14px;
       border: 1px solid rgba(143,175,122,0.55);
       background: rgba(18, 32, 22, 0.96);
       color: #e8f5d8;
@@ -252,6 +252,34 @@
       border-color: rgba(200,120,100,0.6);
       background: rgba(42, 22, 18, 0.96);
       color: #f5d8d0;
+    }
+    #saveDraftToast.is-progress {
+      border-color: rgba(160, 180, 140, 0.45);
+    }
+    #saveDraftToast .save-toast-msg {
+      display: block;
+      margin-bottom: 8px;
+    }
+    #saveDraftToast .save-toast-bar {
+      display: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+    }
+    #saveDraftToast.is-progress .save-toast-bar {
+      display: block;
+    }
+    #saveDraftToast .save-toast-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #8faf7a, #cfe6b4);
+      transition: width 0.25s ease;
+    }
+    #saveDraftToast.is-fail .save-toast-bar > i {
+      background: linear-gradient(90deg, #c87864, #f0b4a4);
     }
     body.preview-detail #ovFieldDock,
     body.preview-detail #btnSaveDraft,
@@ -857,8 +885,8 @@
       right: 0;
       top: 0;
       z-index: 4;
-      /* 贴在标题行正上方右角；略探出标题右缘 */
-      transform: translate(28%, -118%);
+      /* 贴在标题行正上方右角；水平位置由 placeMainTitleBadge 钳在图内 */
+      transform: translateY(-118%);
       font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
       /* 回退字号；正式以 fitMainBadge 写入的 px 为准 */
       font-size: clamp(18px, 5.5cqi, 36px);
@@ -1581,6 +1609,7 @@
       color: rgba(243,241,236,0.78);
       text-align: left;
     }
+    .ov-slot .bul li { color: inherit; }
     .ov-slot .bul.ov-lh-stack {
       display: flex;
       flex-direction: column;
@@ -2079,6 +2108,7 @@
       gap: 6px;
       margin: 10px 0;
     }
+    input[data-detail-color][data-detail-block="important"][data-detail-field="flows"] { display: none; }
     .flow span {
       display: block;
       border: 1px solid rgba(255,255,255,0.1);
@@ -2089,7 +2119,7 @@
       font-weight: 400;
       letter-spacing: normal;
       line-height: 1.55;
-      color: rgba(214, 204, 184, 0.82);
+      color: var(--copy-on-black);
     }
     .nav-grid {
       display: grid;
@@ -2682,8 +2712,7 @@
       <b>文档</b>：`docs/淘宝主图与详情_规则与装修机制.md`（含高质量主图标准）·
       卖点库口径「一次开通，长期可用」。
       <b>文字分工</b>：图上叠字 → 烤进图；图外说明 → 真文字（确认页与上架同向，勿再烤成纯字长图）。
-      槽位草稿存本机浏览器；功能升级会<strong>自动合并旧版草稿</strong>，勿再靠改存储键名清数据。
-      重要进度请点「导出草稿」留一份 JSON。
+      槽位草稿只写本地磁盘最新 JSON（需 18080）；浏览器库已停用。
       <b>补图安全</b>：「从备份只补空图」只填空槽，不改现有文案/取景；导入/清空前会<strong>自动再下一份安全快照</strong>到下载目录。
     </div>
     <div class="reply">
@@ -2700,11 +2729,13 @@
       <button type="button" data-view="pc" title="电脑端详情宽度预览">电脑详情</button>
     </div>
     <div class="float-dock float-dock-right" id="floatDock" aria-label="常用操作">
-      <button type="button" id="btnSaveDraft" title="写入本浏览器，并覆写本地持久文件（需 18080 服务）">保存草稿</button>
+      <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
       <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览详情</button>
-      <button type="button" id="btnExportDraft" title="随时导出当前草稿 JSON">导出草稿</button>
     </div>
-    <div id="saveDraftToast" role="status" aria-live="polite" hidden></div>
+    <div id="saveDraftToast" role="status" aria-live="polite" hidden>
+      <span class="save-toast-msg" id="saveDraftToastMsg"></span>
+      <span class="save-toast-bar" aria-hidden="true"><i id="saveDraftToastBar"></i></span>
+    </div>
     <div class="float-dock float-dock-field" id="ovFieldDock" hidden aria-label="叠字字段工具">
       <span class="ov-dock-label" id="ovFieldDockLabel">说明</span>
       <button type="button" data-dock="fsize" data-dir="-1" title="缩小字号">A−</button>
@@ -3014,7 +3045,7 @@
     ];
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
-    const PRO_NARRATIVE_V = 1;
+    const PRO_NARRATIVE_V = 2;
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
       MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
       MODULE_PRESET_MU.filter((m) =>
@@ -3165,6 +3196,7 @@
             'copyright', 'supplement', 'combo', 'after', 'series'
           ].forEach((k) => { delete bag.detailText[k]; });
           seedProMainBoxesIfEmpty(bag);
+          repairProPsychePushedFingerprint(bag);
           bag.proNarrativeV = PRO_NARRATIVE_V;
           dirty = true;
         } else {
@@ -3175,12 +3207,44 @@
             bag.modules = defaultModulesFor('pro');
             dirty = true;
           }
+          if (repairProPsychePushedFingerprint(bag)) dirty = true;
         }
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
       return bag.modules;
+    }
+    /** 硬拦截：学习心态旧句「被推着」一律改回策划定稿「本从事设计工作」 */
+    function repairProPsychePushedFingerprint(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      const good = (DETAIL_DEFAULTS_PRO.psyche.paras || []).find((t) => String(t || '').includes('本从事设计工作'));
+      if (!good) return false;
+      if (!bag.detailText) bag.detailText = {};
+      if (!bag.detailText.psyche || typeof bag.detailText.psyche !== 'object') bag.detailText.psyche = {};
+      const psy = bag.detailText.psyche;
+      let changed = false;
+      const patchList = (arr) => {
+        if (!Array.isArray(arr)) return arr;
+        let hit = false;
+        const next = arr.map((t) => {
+          const s = String(t || '');
+          if (s.includes('被推着') || (s.includes('许久之前') && s.includes('踏入水彩肖像'))) {
+            hit = true;
+            return good;
+          }
+          return t;
+        });
+        if (hit) changed = true;
+        return hit ? next : arr;
+      };
+      if (Array.isArray(psy.paras)) psy.paras = patchList(psy.paras);
+      else {
+        /* 缺 paras 时直接种入定稿，避免回落到历史旧默认 */
+        psy.paras = (DETAIL_DEFAULTS_PRO.psyche.paras || []).slice();
+        changed = true;
+      }
+      return changed;
     }
     function seedProMainBoxesIfEmpty(bag) {
       if (!bag.mainCopy) bag.mainCopy = {};
@@ -3485,7 +3549,7 @@
           '写生台、工具、课件，皆有定价。真正无可估值的，是我将要铺陈的这件事：许多习画之人，困局从来不在技法本身，而是卡在一处难以言说、反复折返的隘口。',
           '下文无鸡汤，只是我亲身陷落、又在无数学员身上一再看见的同一道关卡。你不妨静静对照，看自己是否也曾停在此处。',
           '我也曾踏过这道隘口。',
-          '许久之前，我近乎是被推着，踏入水彩肖像这一行。不通人情周旋，在职场里揽最多琐事，承最多责难，薪俸微薄，长夜加班。通勤路上常对着前路怅惘，一度觉得四面无路可走。转向肖像，一半是为躲开令人窒息的人事，一半是为凿开另一条生路：无人引路，只能独自摸索。纵使前路黯淡，也再无退路。在校时曾触过水粉与油画，起稿塑型尚有根基，唯独水彩，是全然陌生的领域。白日应付俗务，夜里铺开相片落笔，颜料纸笔摊满案头，旬日便能耗去半沓画纸。并非闲情寄兴，是被逼到尽头，只能埋头死练。',
+          '许久之前，我本从事设计工作。不通人情周旋，在职场里揽最多琐事，承最多责难，薪俸微薄，长夜加班。通勤路上常对着前路怅惘，一度觉得四面无路可走。后转向水彩肖像，一半是为躲开令人窒息的人事，一半是为凿开另一条生路：无人引路，只能独自摸索。纵使前路黯淡，也再无退路。在校时曾触过水粉与油画，起稿塑型尚有根基，唯独水彩，是全然陌生的领域。白日应付俗务，夜里铺开相片落笔，颜料纸笔摊满案头，旬日便能耗去半沓画纸。并非闲情寄兴，是被逼到尽头，只能埋头死练。',
           '真正上手才知晓水彩的拗性，远超出预想。不同色料各有脾性，即便是同厂颜料，两色之间特质也相去甚远。前后试过三百余支笔，每一支蓄水、释色的分寸都要亲身揣摩；画纸遇水便起毛，有的行至半途方才脱胶。水少则僵滞，水多则漫溃，全然不像铅笔可擦、水粉油画能够反复覆盖。纵使夜夜加班至十二点，归家依旧展纸落笔，近乎以命相搏，常常画至凌晨两点半。我备了十二块画板，一并裱好，只为省下细碎功夫，盼着早一日修成，得以脱出眼前的困顿。',
           '日子便这般缓缓熬下去，废稿越积越厚，夜深如故，身心俱疲。约稿常有，画砸更是寻常。还记得某个凌晨，我起身取止咳糖浆的片刻，一只蟑螂爬过调色盘，又碾过我耗三晚心力的定制画幅。只是无论它是否途经，那幅画的成色，本就没有分别。',
           '直到一段时日，光景悄然松动。不是偶然一幅出彩，而是接连数帧，水色流转妥帖，肤色温润通透，迎光看去，竟有玉石般的莹润。我把这几幅收进册页，隔几日便翻阅，后来索性钉了三枚钉子，悬于壁上。心底的欢喜难以按捺：这正是我长久追寻的质感。再往前半步，圣杯仿佛已在眼前。',
@@ -4243,25 +4307,19 @@
       if (a._meta || b._meta) out._meta = Object.assign({}, b._meta || {}, a._meta || {});
       return out;
     }
-    function loadStore() {
-      let merged = readStoreRaw(STORE_KEY) || {};
-      let fromLegacy = false;
+    function clearBrowserDraftCaches() {
+      try { localStorage.removeItem(STORE_KEY); } catch (_e) {}
       LEGACY_STORE_KEYS.forEach((key) => {
-        const legacy = readStoreRaw(key);
-        if (!legacy) return;
-        merged = mergeStores(merged, legacy);
-        fromLegacy = true;
+        try { localStorage.removeItem(key); } catch (_e2) {}
       });
-      if (fromLegacy) {
-        try {
-          localStorage.setItem(STORE_KEY, JSON.stringify(merged));
-        } catch (e) { /* ignore quota on migrate write */ }
-      }
-      return merged && typeof merged === 'object' ? merged : {};
     }
-    /* 草稿含贴图 dataURL，整份常数 MB。
-       文案/字号/行距/字色：只改内存 + dirty；点右上角「保存草稿」才 JSON.stringify + localStorage。
-       换图、加删模块等结构性操作仍可立刻 saveStore。关页若仍 dirty 会静默补写一次防丢。 */
+    /** 浏览器库不再作为权威源；启动只等磁盘稿。保留函数名以免旧调用报错。 */
+    function loadStore() {
+      return {};
+    }
+    /* 权威稿只在本地磁盘 JSON（18080 API）。
+       内存可脏编辑；点「保存草稿」/结构性改动 → 只写磁盘最新文件，并自动留 prev + history。
+       浏览器 localStorage 不再读写草稿正文，杜绝旧浏览器稿回潮。 */
     let saveStoreTimer = null;
     let storeDirty = false;
     function syncSaveDraftBtn() {
@@ -4331,18 +4389,17 @@
           schema: DRAFT_SCHEMA,
           updatedAt: new Date().toISOString()
         });
-        localStorage.setItem(STORE_KEY, JSON.stringify(store));
-        storeDirty = false;
-        syncSaveDraftBtn();
+        /* 不再写 localStorage 草稿正文 */
+        try { clearBrowserDraftCaches(); } catch (_eClr) {}
+        if (!skipDisk) schedulePushStoreToDisk();
         if (!quiet) {
           const el = document.getElementById('saveHint');
-          if (el) el.textContent = '已保存 ' + new Date().toLocaleTimeString();
+          if (el) el.textContent = '正在写入本地磁盘最新稿… ' + new Date().toLocaleTimeString();
         }
-        if (!skipDisk) schedulePushStoreToDisk();
         return true;
       } catch (e) {
         const el = document.getElementById('saveHint');
-        if (el) el.textContent = '保存失败（图太大可换小图）';
+        if (el) el.textContent = '保存失败（请确认本地 18080 已开）';
         return false;
       }
     }
@@ -4399,93 +4456,67 @@
       }, 280);
     }
     async function hydrateStoreFromDiskIfNewer() {
+      /* 新规则：磁盘是唯一权威。浏览器稿一律不参与择新。 */
       try {
         const res = await fetch(DISK_DRAFT_API, { cache: 'no-store' });
         if (!res.ok) return { ok: false, reason: 'http' };
         const data = await res.json();
         if (!data || !data.exists || !data.store || typeof data.store !== 'object') {
-          return { ok: true, used: 'browser' };
+          return { ok: true, used: 'empty', reason: 'no-disk' };
         }
+        store = data.store;
+        try { clearBrowserDraftCaches(); } catch (_eClr) {}
+        storeDirty = false;
+        syncSaveDraftBtn();
         const diskMs = Math.max(
           storeUpdatedAtMs(data.store),
           Date.parse(String(data.updatedAt || '')) || 0
         );
-        const lsMs = storeUpdatedAtMs(store);
-        const diskSrc = countStoreSrc(data.store);
-        const lsSrc = countStoreSrc(store);
-        /*
-         * 择新规则（贴图优先防误盖）：
-         * 1) 一侧贴图数明显更少 → 丢弃更瘦的那侧，不论时间戳（含一侧为 0）
-         * 2) 否则按 updatedAt：谁新听谁
-         * 实踩：浏览器库满后 LS 变瘦但仍带新时间戳 → 曾盖掉磁盘完整稿，刷新后图全没
-         */
-        let preferDisk = false;
-        let reason = 'time';
-        if (diskSrc > 0 && diskSrc >= Math.max(2, (lsSrc || 0) * 2)) {
-          preferDisk = true;
-          reason = 'disk-richer';
-        } else if (lsSrc > 0 && lsSrc >= Math.max(2, (diskSrc || 0) * 2)) {
-          preferDisk = false;
-          reason = 'browser-richer';
-        } else if (diskMs > lsMs) {
-          preferDisk = true;
-          reason = 'disk-newer';
-        } else if (lsMs > diskMs) {
-          preferDisk = false;
-          reason = 'browser-newer';
-        } else if (diskSrc > lsSrc) {
-          preferDisk = true;
-          reason = 'disk-more-src';
-        }
-        if (preferDisk) {
-          store = data.store;
-          try {
-            localStorage.setItem(STORE_KEY, JSON.stringify(store));
-          } catch (_e) { /* ignore quota */ }
-          storeDirty = false;
-          syncSaveDraftBtn();
-          return { ok: true, used: 'disk', reason: reason, diskMs: diskMs, lsMs: lsMs, diskSrc: diskSrc, lsSrc: lsSrc };
-        }
-        /* 浏览器侧更新/更富时：仍用磁盘只补空图槽（库满未写入的贴图常见丢在 LS） */
-        let filledFromDisk = false;
-        try {
-          const before = countStoreSrc(store);
-          fillMissingImagesFromStore(data.store);
-          filledFromDisk = countStoreSrc(store) > before;
-          /* 补完后若仍明显瘦于磁盘，禁止回推，避免把残稿写盘 */
-          const afterSrc = countStoreSrc(store);
-          if (filledFromDisk && afterSrc >= Math.max(2, Math.floor(diskSrc * 0.5))) {
-            try { schedulePushStoreToDisk(); } catch (_ePush) { /* ignore */ }
-          }
-        } catch (_eFill) { /* ignore */ }
         return {
           ok: true,
-          used: 'browser',
-          reason: reason,
-          filledFromDisk: filledFromDisk,
+          used: 'disk',
+          reason: 'disk-authority',
           diskMs: diskMs,
-          lsMs: lsMs,
-          diskSrc: diskSrc,
-          lsSrc: lsSrc
+          diskSrc: countStoreSrc(data.store)
         };
       } catch (_e) {
         return { ok: false, reason: 'fetch' };
       }
     }
     let saveDraftToastTimer = null;
+    function setSaveDraftToastProgress(pct, detailText) {
+      const toast = document.getElementById('saveDraftToast');
+      const msg = document.getElementById('saveDraftToastMsg');
+      const bar = document.getElementById('saveDraftToastBar');
+      if (!toast || !msg || !bar) return;
+      if (saveDraftToastTimer) {
+        clearTimeout(saveDraftToastTimer);
+        saveDraftToastTimer = null;
+      }
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      toast.hidden = false;
+      toast.classList.remove('is-fail');
+      toast.classList.add('is-progress', 'is-on');
+      msg.textContent = detailText || ('保存中… ' + Math.round(p) + '%');
+      bar.style.width = p + '%';
+    }
     function showSaveDraftToast(ok, detailText) {
       const toast = document.getElementById('saveDraftToast');
-      if (!toast) return;
+      const msg = document.getElementById('saveDraftToastMsg');
+      const bar = document.getElementById('saveDraftToastBar');
+      if (!toast || !msg) return;
       const t = new Date().toLocaleTimeString();
       if (saveDraftToastTimer) {
         clearTimeout(saveDraftToastTimer);
         saveDraftToastTimer = null;
       }
       toast.hidden = false;
-      toast.textContent = ok
-        ? (detailText || ('已保存草稿 · ' + t))
-        : (detailText || '保存失败（图太大可换小图）');
+      toast.classList.remove('is-progress');
       toast.classList.toggle('is-fail', !ok);
+      msg.textContent = ok
+        ? (detailText || ('已保存草稿 · ' + t))
+        : (detailText || '保存失败（请确认本地 18080）');
+      if (bar) bar.style.width = ok ? '100%' : '100%';
       /* 先关掉再开，连续点保存也能再闪一次 */
       toast.classList.remove('is-on');
       void toast.offsetWidth;
@@ -4523,45 +4554,58 @@
       flushScheduledSaveStore();
     }
     async function saveDraftByButton() {
-      try { flushCaptionFields(); } catch (_e) { /* ignore */ }
-      try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
-      const t = new Date().toLocaleTimeString();
-      const okLs = saveStoreNow({ quiet: true, skipDisk: true });
-      let diskOk = false;
-      let diskErr = '';
+      const btn = document.getElementById('btnSaveDraft');
+      if (btn && btn.dataset.saving === '1') return false;
+      if (btn) {
+        btn.dataset.saving = '1';
+        btn.disabled = true;
+      }
       try {
-        const r = await pushStoreToDisk();
-        diskOk = !!(r && r.ok);
-        if (!diskOk) diskErr = (r && r.data && r.data.error) ? String(r.data.error) : ('HTTP ' + (r && r.status));
-      } catch (e) {
-        diskOk = false;
-        diskErr = (e && e.message) ? e.message : '网络失败';
-      }
-      if (okLs && diskOk) {
-        setSaveHint('已保存草稿（浏览器 + 磁盘） ' + t);
-        showSaveDraftToast(true, '已保存 · 浏览器 + 磁盘 · ' + t);
-        return;
-      }
-      if (!okLs && diskOk) {
-        /* 库满时内存稿仍在：磁盘已写入；提示改用链接贴图即可长期轻松 */
-        setSaveHint('浏览器库满；已存磁盘 ' + t + '（新贴图请走链接，勿再整图塞库）');
-        showSaveDraftToast(true, '浏览器库满 · 已存磁盘 · ' + t);
-        return;
-      }
-      if (okLs && !diskOk) {
-        if (diskErr === 'refuse-thin-overwrite' || String(diskErr).indexOf('refuse-thin') >= 0) {
-          setSaveHint('已拦：当前浏览器图比磁盘少，未覆盖完整稿 ' + t);
-          showSaveDraftToast(false, '已拦瘦稿覆写 · 磁盘完整稿保留 · ' + t);
-          console.warn('[tb-draft] disk push refused thin overwrite', diskErr);
-          return;
+        try { flushCaptionFields(); } catch (_e) { /* ignore */ }
+        try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
+        const t = new Date().toLocaleTimeString();
+        setSaveDraftToastProgress(12, '保存中… 整理文案');
+        saveStoreNow({ quiet: true, skipDisk: true });
+        setSaveDraftToastProgress(42, '保存中… 写入本地磁盘');
+        let diskOk = false;
+        let diskErr = '';
+        try {
+          const r = await pushStoreToDisk();
+          setSaveDraftToastProgress(78, '保存中… 校验落盘');
+          diskOk = !!(r && r.ok);
+          if (!diskOk) {
+            diskErr = (r && r.data && r.data.error) ? String(r.data.error) : ('HTTP ' + (r && r.status));
+          } else {
+            storeDirty = false;
+            syncSaveDraftBtn();
+            try { clearBrowserDraftCaches(); } catch (_eClr) {}
+          }
+        } catch (e) {
+          diskOk = false;
+          diskErr = (e && e.message) ? e.message : '网络失败';
         }
-        setSaveHint('已存浏览器；磁盘未写入（请开本地 18080） ' + t);
-        showSaveDraftToast(true, '已存浏览器 · 磁盘未写上（开 18080）· ' + t);
+        if (diskOk) {
+          setSaveDraftToastProgress(100, '保存完成');
+          setSaveHint('已保存到本地磁盘最新稿 ' + t);
+          showSaveDraftToast(true, '保存成功 · 本地最新稿 · ' + t);
+          return true;
+        }
+        if (diskErr === 'refuse-thin-overwrite' || String(diskErr).indexOf('refuse-thin') >= 0) {
+          setSaveHint('已拦：当前内存图比磁盘少，未覆盖完整稿 ' + t);
+          showSaveDraftToast(false, '保存失败 · 已拦瘦稿覆写');
+          console.warn('[tb-draft] disk push refused thin overwrite', diskErr);
+          return false;
+        }
+        setSaveHint('保存失败：请先开本地 18080（只写磁盘，不再写浏览器） ' + t);
+        showSaveDraftToast(false, '保存失败 · 请开本地 18080');
         console.warn('[tb-draft] disk push failed', diskErr);
-        return;
+        return false;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          delete btn.dataset.saving;
+        }
       }
-      setSaveHint('保存失败（浏览器库满且磁盘未写入；请开 18080，新图用链接存）');
-      showSaveDraftToast(false, '保存失败 · 请开本地 18080');
     }
     function exportDraftFile(opts) {
       const reason = (opts && opts.reason) ? String(opts.reason) : '';
@@ -5203,7 +5247,8 @@
       const cls = classes ? ` class="${esc(classes)}"` : '';
       const ph = o.ph ? ` data-placeholder="${esc(o.ph)}"` : '';
       const idx = (o.index != null) ? ` data-detail-index="${o.index}"` : '';
-      return `<${tag}${cls} contenteditable="true" data-rich="1" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${renderDetailRichHtml(field, text || '')}</${tag}>`;
+      const col = o.color ? ` style="color:${esc(o.color)};text-shadow:${ovTextShadowCss(o.color)}"` : '';
+      return `<${tag}${cls}${col} contenteditable="true" data-rich="1" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${renderDetailRichHtml(field, text || '')}</${tag}>`;
     }
     function slotData(pid, kind, key) {
       const bag = productBag(pid);
@@ -5433,6 +5478,8 @@
         if (!blockId || !field) return;
         const val = el.getAttribute('data-rich') === '1' ? readRichFieldHtml(el) : readCopyFieldText(el);
         if (!bag.detailText[blockId]) bag.detailText[blockId] = {};
+      const pickedColor = (resolveDetailBlock(currentId, blockId).colors || {})[field];
+      if (pickedColor || el.style.color) bag.detailText[blockId].colors = Object.assign({}, bag.detailText[blockId].colors, { [field]: normalizeHexColor(el.style.color || pickedColor, '#ffffff') });
         if (field === 'paras' || field === 'paras2' || field === 'items' || field === 'flows') {
           const idx = Number(el.getAttribute('data-detail-index') || 0);
           const base = resolveDetailBlock(currentId, blockId);
@@ -6097,7 +6144,7 @@
     }
     function flowsHtml(blockId, flows) {
       return `<div class="flow">${(flows || []).map((t, i) =>
-        edDetail(blockId, 'flows', t, { tag: 'span', index: i })
+        edDetail(blockId, 'flows', t, { tag: 'span', index: i, color: (resolveDetailBlock(currentId, blockId).colors || {}).flows })
       ).join('')}</div>`;
     }
 
@@ -6629,7 +6676,7 @@
       return w;
     }
 
-    /** 角标贴在居中标题字形右缘（框已固定满宽，不能再用 wrap 的 right:0） */
+    /** 角标贴在居中标题字形右缘；只用 layout 尺寸钳位，兼容右侧缩放缩略图 */
     function placeMainTitleBadge(slot) {
       if (!slot) return;
       const t = slot.querySelector('.t');
@@ -6641,9 +6688,18 @@
       const text = readCopyFieldText(t).replace(/\n/g, ' ').trim();
       const tw = text ? measureMainTitleWidth(t) : 0;
       const textRight = text ? (ww + Math.min(tw, ww)) / 2 : ww;
-      b.style.left = textRight + 'px';
       b.style.right = 'auto';
-      b.style.transform = 'translate(28%, -118%)';
+      b.style.transform = 'translateY(-118%)';
+      /* 先占位再量宽：勿用 getBoundingClientRect（缩略图有 scale，会串坐标系） */
+      b.style.left = '0px';
+      const bw = Math.max(1, b.offsetWidth || 1);
+      const edgePad = 2;
+      const maxRight = Math.max(bw + edgePad, ww - edgePad);
+      const gap = Math.min(6, bw * 0.08);
+      let desiredRight = Math.min(textRight + gap, maxRight);
+      let left = desiredRight - bw;
+      left = Math.max(0, Math.min(left, maxRight - bw));
+      b.style.left = left + 'px';
     }
 
     /** 主图大标题：单行；框宽固定 100%；字号贴齐可用内宽（删一字即略放大） */
@@ -10686,14 +10742,13 @@
     });
     const btnSaveDraft = document.getElementById('btnSaveDraft');
     if (btnSaveDraft) {
-      btnSaveDraft.addEventListener('click', () => saveDraftByButton());
+      btnSaveDraft.addEventListener('click', () => { saveDraftByButton(); });
     }
     bindOvFieldDockOnce();
     document.getElementById('btnToggleCopy').addEventListener('click', () => {
       hideDraftCopy = !hideDraftCopy;
       render(currentId);
     });
-    document.getElementById('btnExportDraft').addEventListener('click', () => exportDraftFile());
     document.getElementById('btnImportDraft').addEventListener('click', () => {
       document.getElementById('draftPick').click();
     });
@@ -10860,17 +10915,20 @@
       tabs.appendChild(b);
     });
     render(readInitialTab());
-    /* 启动：若磁盘草稿比浏览器新，以磁盘为准（清站点数据后也能找回） */
+    /* 启动：只认磁盘权威稿；成功后清空浏览器旧草稿缓存 */
     (async () => {
       const h = await hydrateStoreFromDiskIfNewer();
       if (h && h.ok && h.used === 'disk') {
         render(currentId, { skipLiveFlush: true });
-        setSaveHint('已从磁盘恢复更新的草稿（比本浏览器更新）');
-      } else if (h && h.ok && h.filledFromDisk) {
-        render(currentId, { skipLiveFlush: true });
-        setSaveHint('已从磁盘补回空槽贴图（浏览器库可能曾写不下）');
+        setSaveHint('已载入本地磁盘最新稿（浏览器库已停用）');
+      } else if (h && h.ok && h.used === 'empty') {
+        setSaveHint('磁盘尚无草稿；编辑后请点「保存草稿」写入本地最新文件');
+      } else {
+        setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（不再使用浏览器库）');
       }
-    })().catch(() => { /* 无本地服务时忽略 */ });
+    })().catch(() => {
+      setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（不再使用浏览器库）');
+    });
     /* 写生台：规模区空则从本页 assets URL 自动补（写进「本浏览器」草稿；与 Playwright 无头库无关） */
     (async () => {
       async function ensureScaleLong(pid) {

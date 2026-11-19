@@ -1,0 +1,21 @@
+#!/bin/sh
+# 每次提交自动带上淘宝确认页「最新权威草稿」（永远同一文件名）
+set -e
+
+DRAFT="自用工具文件_不部署/设计方案确认/drafts/tb-product-detail-slots.json"
+
+if [ ! -f "$DRAFT" ]; then
+  echo "[pre-commit] skip: latest TB draft not found"
+  exit 0
+fi
+
+# 体积提醒（不拦截）：内嵌 dataURL 时可能上百 MB
+SIZE_BYTES=$(wc -c < "$DRAFT" | tr -d ' ')
+SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
+if [ "$SIZE_MB" -ge 30 ]; then
+  echo "[pre-commit] warn: latest TB draft is ~${SIZE_MB}MB (prefer assets/ links over dataURL)"
+fi
+
+git add -- "$DRAFT"
+echo "[pre-commit] staged latest TB draft: $DRAFT"
+exit 0
