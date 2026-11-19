@@ -8493,6 +8493,146 @@
         });
       });
     }
+    /** 手机/电脑切换时：记住视口里正在看的详情块，切换后滚回大概同一处 */
+    function detailViewFocusY() {
+      return Math.max(80, Math.round(window.innerHeight * 0.38));
+    }
+    function detailViewAnchorSelector() {
+      return '.block, .overview-card, .dyn-pic, .ov-slot, [data-region-block], [data-overview-board], [data-mod-id]';
+    }
+    function closestDetailViewAnchor(node, frame) {
+      let el = node;
+      while (el && el !== frame) {
+        if (el.nodeType === 1 && el.matches && el.matches(detailViewAnchorSelector())) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+    function captureDetailViewScrollAnchor() {
+      const frame = document.getElementById('detailFrame');
+      if (!frame) return null;
+      const focusY = detailViewFocusY();
+      const fr = frame.getBoundingClientRect();
+      let anchor = null;
+      try {
+        const ae = document.activeElement;
+        if (ae && frame.contains(ae)) anchor = closestDetailViewAnchor(ae, frame);
+      } catch (_eAe) { /* ignore */ }
+      if (!anchor) {
+        try {
+          const sel = document.querySelector('#detailFrame .is-ov-selected, #detailFrame .is-ov-field-selected, #detailFrame .is-mb-selected');
+          if (sel) anchor = closestDetailViewAnchor(sel, frame);
+        } catch (_eSel) { /* ignore */ }
+      }
+      if (!anchor) {
+        const x = Math.min(Math.max(fr.left + Math.min(48, fr.width * 0.5), 8), window.innerWidth - 8);
+        let hit = null;
+        try { hit = document.elementFromPoint(x, focusY); } catch (_eHit) { hit = null; }
+        anchor = closestDetailViewAnchor(hit, frame);
+      }
+      if (!anchor) {
+        let best = null;
+        let bestDist = Infinity;
+        frame.querySelectorAll(detailViewAnchorSelector()).forEach((c) => {
+          const r = c.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > window.innerHeight) return;
+          const mid = (r.top + r.bottom) / 2;
+          const d = Math.abs(mid - focusY);
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        });
+        anchor = best;
+      }
+      if (!anchor) {
+        const progress = (focusY - fr.top) / Math.max(1, fr.height);
+        return { type: 'progress', progress: Math.max(0, Math.min(1, progress)) };
+      }
+      const ar = anchor.getBoundingClientRect();
+      const local = (focusY - ar.top) / Math.max(1, ar.height);
+      return {
+        type: 'el',
+        el: anchor,
+        local: Math.max(0, Math.min(1, local)),
+        modId: anchor.getAttribute('data-mod-id') || '',
+        regionBlock: anchor.getAttribute('data-region-block') || '',
+        itemId: anchor.getAttribute('data-item') || '',
+        ovKey: (anchor.getAttribute('data-kind') === 'overview' && anchor.getAttribute('data-key')) || '',
+        overviewIdx: (function () {
+          if (!anchor.classList || !anchor.classList.contains('overview-card')) return -1;
+          try {
+            return Array.prototype.indexOf.call(frame.querySelectorAll('.overview-card'), anchor);
+          } catch (_eIdx) {
+            return -1;
+          }
+        })()
+      };
+    }
+    function resolveDetailViewScrollAnchor(anchor) {
+      if (!anchor) return null;
+      if (anchor.type === 'el' && anchor.el && anchor.el.isConnected) return anchor.el;
+      const frame = document.getElementById('detailFrame');
+      if (!frame) return null;
+      if (anchor.modId) {
+        const hit = frame.querySelector('[data-mod-id="' + String(anchor.modId).replace(/"/g, '') + '"]');
+        if (hit) return hit;
+      }
+      if (anchor.regionBlock) {
+        const hit = frame.querySelector('[data-region-block="' + String(anchor.regionBlock).replace(/"/g, '') + '"]');
+        if (hit) return hit;
+      }
+      if (anchor.itemId) {
+        const hit = frame.querySelector('.dyn-pic[data-item="' + String(anchor.itemId).replace(/"/g, '') + '"]');
+        if (hit) return hit;
+      }
+      if (anchor.ovKey) {
+        const hit = frame.querySelector('.ov-slot[data-key="' + String(anchor.ovKey).replace(/"/g, '') + '"]');
+        if (hit) return hit;
+      }
+      if (Number.isFinite(anchor.overviewIdx) && anchor.overviewIdx >= 0) {
+        const cards = frame.querySelectorAll('.overview-card');
+        if (cards[anchor.overviewIdx]) return cards[anchor.overviewIdx];
+      }
+      return null;
+    }
+    function restoreDetailViewScrollAnchor(anchor) {
+      if (!anchor) return false;
+      const focusY = detailViewFocusY();
+      if (anchor.type === 'progress') {
+        const frame = document.getElementById('detailFrame');
+        if (!frame) return false;
+        const fr = frame.getBoundingClientRect();
+        const yAbs = window.scrollY + fr.top + fr.height * (Number(anchor.progress) || 0) - focusY;
+        window.scrollTo(0, Math.max(0, yAbs));
+        return true;
+      }
+      const el = resolveDetailViewScrollAnchor(anchor);
+      if (!el) return false;
+      const ar = el.getBoundingClientRect();
+      const local = Number.isFinite(anchor.local) ? anchor.local : 0.35;
+      const yAbs = window.scrollY + ar.top + ar.height * local - focusY;
+      window.scrollTo(0, Math.max(0, yAbs));
+      /* 若高度仍在变、一次没贴准：再用 center 兜底一次 */
+      const after = el.getBoundingClientRect();
+      if (Math.abs(after.top + after.height * local - focusY) > 140) {
+        try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' }); } catch (_eSi) { /* ignore */ }
+      }
+      return true;
+    }
+    function scheduleRestoreDetailViewScrollAnchor(anchor) {
+      if (!anchor) return;
+      const run = () => {
+        try { restoreDetailViewScrollAnchor(anchor); } catch (_eScr) { /* ignore */ }
+      };
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          run();
+          setTimeout(run, 60);
+          setTimeout(run, 180);
+        });
+      });
+    }
     function applyDetailView() {
       const phone = document.getElementById('detailFrame');
       if (phone) phone.classList.toggle('is-pc', detailView === 'pc');
@@ -11150,9 +11290,14 @@
       btn.addEventListener('click', () => {
         /* 先把当前端叠字冲进内存（不立刻 stringify），再切另一端 */
         flushLiveCopyFields();
-        detailView = btn.getAttribute('data-view') === 'pc' ? 'pc' : 'phone';
+        const next = btn.getAttribute('data-view') === 'pc' ? 'pc' : 'phone';
+        if (next === detailView) return;
+        const scrollAnchor = captureDetailViewScrollAnchor();
+        detailView = next;
         applyDetailView();
         clearOvLayoutSelection();
+        /* 高度/叠字布局重算后再滚回大概同一块（延后多拍，避开图高切换） */
+        scheduleRestoreDetailViewScrollAnchor(scrollAnchor);
         setSaveHint(detailView === 'pc'
           ? ('电脑详情：固定 ' + TB_DETAIL_PC_PX + ' 宽（淘宝个人店）· 叠字换行只影响电脑')
           : ('手机详情：固定 ' + TB_DETAIL_PHONE_PX + ' 宽 · 叠字换行只影响手机'));
