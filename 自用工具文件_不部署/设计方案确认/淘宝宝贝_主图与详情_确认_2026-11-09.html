@@ -99,25 +99,60 @@
       color: #d7e8c8;
       background: #0c120e;
     }
-    /* 常用浮层：左上=手机/电脑；右上=预览/导出 */
+    /* 顶栏：品类 + 手机/电脑 + 保存/预览，固定窗口顶部一串小按钮 */
     .float-dock {
       position: fixed;
-      top: max(10px, env(safe-area-inset-top, 0px));
+      top: max(8px, env(safe-area-inset-top, 0px));
       z-index: 10060;
       display: flex;
       flex-direction: row;
-      flex-wrap: wrap;
-      gap: 8px;
-      max-width: min(420px, calc(100vw - 20px));
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
       pointer-events: none;
     }
-    .float-dock-right {
-      right: max(10px, env(safe-area-inset-right, 0px));
-      justify-content: flex-end;
-    }
-    .float-dock-left {
-      left: max(10px, env(safe-area-inset-left, 0px));
+    .float-dock-top {
+      left: max(8px, env(safe-area-inset-left, 0px));
+      right: max(8px, env(safe-area-inset-right, 0px));
+      max-width: none;
+      width: auto;
       justify-content: flex-start;
+      pointer-events: auto;
+      padding: 5px 7px;
+      border-radius: 12px;
+      background: rgba(10, 8, 6, 0.94);
+      border: 1px solid rgba(203,184,146,0.32);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    .float-dock-top .top-tabs {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .float-dock-top .top-gap {
+      flex: 1 1 8px;
+      min-width: 8px;
+      pointer-events: none;
+    }
+    .float-dock-top .top-views,
+    .float-dock-top .top-ops {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .float-dock-right,
+    .float-dock-left {
+      /* 兼容旧类名；顶栏统一用 float-dock-top */
+      display: contents;
     }
     .float-dock button {
       pointer-events: auto;
@@ -125,15 +160,16 @@
       border: 1px solid rgba(203,184,146,0.38);
       background: rgba(14,12,10,0.92);
       color: #e8dfc8;
-      padding: 8px 14px;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 12px;
-      letter-spacing: 0.08em;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
       cursor: pointer;
       font-family: inherit;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      box-shadow: none;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
     .float-dock button:hover {
       border-color: rgba(203,184,146,0.62);
@@ -224,7 +260,7 @@
     /* 保存草稿：右上 Toast + 进度条 */
     #saveDraftToast {
       position: fixed;
-      top: max(58px, calc(env(safe-area-inset-top, 0px) + 52px));
+      top: max(46px, calc(env(safe-area-inset-top, 0px) + 40px));
       right: max(10px, env(safe-area-inset-right, 0px));
       z-index: 10070;
       width: min(300px, calc(100vw - 24px));
@@ -283,7 +319,8 @@
     }
     body.preview-detail #ovFieldDock,
     body.preview-detail #btnSaveDraft,
-    body.preview-detail #saveDraftToast {
+    body.preview-detail #saveDraftToast,
+    body.preview-detail .top-tabs {
       display: none !important;
     }
     /* —— 预览详情：只留买家在宝贝详情里会看到的图与字 —— */
@@ -520,28 +557,17 @@
       line-height: 1.55;
       text-align: center;
     }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0 22px;
+    /* 品类按钮已迁到顶栏 #tabs.top-tabs；页面内不再占位 */
+    .tabs:not(.top-tabs) {
+      display: none !important;
     }
-    .tabs button {
-      appearance: none;
-      border: 1px solid var(--line);
-      background: #0a0a0a;
-      color: var(--mute);
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      font-family: inherit;
+    .top-tabs button.on {
+      color: #f5ead2;
+      border-color: rgba(203,184,146,0.62);
+      background: rgba(36, 28, 20, 0.96);
     }
-    .tabs button.on {
-      color: var(--ink);
-      border-color: rgba(203,184,146,0.45);
-      background: #14110e;
+    body {
+      padding-top: calc(48px + env(safe-area-inset-top, 0px));
     }
     .layout {
       display: grid;
@@ -554,7 +580,9 @@
     }
     .stage { min-width: 0; }
     .phone {
-      width: 100%;
+      /* 手机详情预览壳：固定宽，不随浏览器变 */
+      width: 360px;
+      min-width: 360px;
       max-width: 360px;
       margin: 0 auto;
       background: var(--bg);
@@ -562,11 +590,17 @@
       border-radius: 18px;
       overflow: hidden;
       box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-      transition: max-width .2s ease;
+      box-sizing: border-box;
     }
     .phone.is-pc {
-      max-width: 790px;
+      /* 淘宝个人店 · 电脑端详情图宽 750；固定显示，不随浏览器变 */
+      width: 750px;
+      min-width: 750px;
+      max-width: 750px;
       border-radius: 10px;
+    }
+    .stage {
+      overflow-x: auto;
     }
     .view-toggle {
       display: flex;
@@ -599,7 +633,8 @@
     .main-board {
       border: 1px solid rgba(255,255,255,0.14);
       border-radius: 14px;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: hidden;
       background: #030303;
       margin-bottom: 18px;
       box-shadow: 0 16px 40px rgba(0,0,0,0.45);
@@ -607,6 +642,7 @@
     .main-block {
       border-top: 1px solid rgba(255,255,255,0.08);
       padding: 10px 10px 12px;
+      overflow-x: auto;
     }
     .main-block:first-of-type { border-top: 0; }
     .main-tip {
@@ -637,9 +673,104 @@
     }
     .main-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 176px;
+      /* 左列 = 固定显示边长（逻辑画布仍 1440，见 .main-view）；不随浏览器变宽变窄 */
+      grid-template-columns: var(--tb-main-view-px, 560px) 176px;
       gap: 12px;
       align-items: start;
+      width: max-content;
+      max-width: none;
+    }
+    /* 显示壳：固定可视尺寸；内部仍按 1440 布局再 scale，文本框 % 与字号相对 1440 稳定 */
+    .main-view {
+      --tb-main-view: var(--tb-main-view-px, 560px);
+      width: var(--tb-main-view);
+      height: var(--tb-main-view);
+      min-width: var(--tb-main-view);
+      min-height: var(--tb-main-view);
+      max-width: var(--tb-main-view);
+      max-height: var(--tb-main-view);
+      position: relative;
+      overflow: hidden;
+      border-radius: 4px;
+      flex-shrink: 0;
+      background: #0a0806;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-sizing: border-box;
+    }
+    .main-view-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1440px;
+      height: 1440px;
+      transform-origin: top left;
+      transform: scale(calc(560 / 1440));
+      will-change: transform;
+      --tb-main-ui-boost: 2.571428571; /* 1440/560；JS 会覆盖 */
+    }
+    .sync-thumb .sync-canvas {
+      --tb-main-ui-boost: 2.571428571;
+    }
+    /* 缩放到显示边长后，下列固定 px 控件/字需先放大，缩完才接近改 1440 画布前的观感 */
+    .main-view .edit-hit,
+    .main-view-canvas .edit-hit {
+      font-size: calc(10px * var(--tb-main-ui-boost, 1));
+      padding: calc(5px * var(--tb-main-ui-boost, 1)) calc(10px * var(--tb-main-ui-boost, 1));
+      right: calc(10px * var(--tb-main-ui-boost, 1));
+      top: calc(10px * var(--tb-main-ui-boost, 1));
+      border-radius: calc(4px * var(--tb-main-ui-boost, 1));
+      line-height: 1.2;
+    }
+    .main-view .main-slot .no,
+    .main-view-canvas .main-slot .no {
+      font-size: calc(11px * var(--tb-main-ui-boost, 1));
+      letter-spacing: 0.08em;
+      padding: calc(4px * var(--tb-main-ui-boost, 1)) calc(8px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .draft-badge,
+    .main-view-canvas .main-slot .draft-badge {
+      font-size: calc(9px * var(--tb-main-ui-boost, 1));
+      padding: calc(1px * var(--tb-main-ui-boost, 1)) calc(6px * var(--tb-main-ui-boost, 1));
+      margin-left: calc(6px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .mb-add,
+    .main-view-canvas .main-slot .mb-add {
+      font-size: calc(10px * var(--tb-main-ui-boost, 1));
+      padding: calc(4px * var(--tb-main-ui-boost, 1)) calc(12px * var(--tb-main-ui-boost, 1));
+      left: calc(8px * var(--tb-main-ui-boost, 1));
+      bottom: calc(8px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .mb-text,
+    .main-view-canvas .main-slot .mb-text,
+    .sync-thumb .main-slot .mb-text {
+      font-size: calc(13px * var(--tb-main-ui-boost, 1) * var(--mb-scale, 1));
+    }
+    .main-view .main-slot .mb-chrome,
+    .main-view-canvas .main-slot .mb-chrome {
+      top: calc(-22px * var(--tb-main-ui-boost, 1));
+      height: calc(20px * var(--tb-main-ui-boost, 1));
+      gap: calc(4px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .mb-drag,
+    .main-view .main-slot .mb-size button,
+    .main-view .main-slot .mb-orient,
+    .main-view .main-slot .mb-del,
+    .main-view-canvas .main-slot .mb-drag,
+    .main-view-canvas .main-slot .mb-size button,
+    .main-view-canvas .main-slot .mb-orient,
+    .main-view-canvas .main-slot .mb-del {
+      font-size: calc(10px * var(--tb-main-ui-boost, 1));
+      padding: calc(2px * var(--tb-main-ui-boost, 1)) calc(8px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .mb-color,
+    .main-view-canvas .main-slot .mb-color {
+      width: calc(22px * var(--tb-main-ui-boost, 1));
+      height: calc(18px * var(--tb-main-ui-boost, 1));
+    }
+    .main-view .main-slot .mb-box.is-mb-selected,
+    .main-view-canvas .main-slot .mb-box.is-mb-selected {
+      outline-width: calc(1px * var(--tb-main-ui-boost, 1));
+      outline-offset: calc(2px * var(--tb-main-ui-boost, 1));
     }
     .main-sync {
       display: flex;
@@ -676,13 +807,13 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 480px;
-      height: 480px;
+      width: 1440px;
+      height: 1440px;
       transform-origin: top left;
-      transform: scale(0.35); /* 168/480；JS 会按左侧实宽重算 */
+      transform: scale(0.116667); /* 168/1440；JS 会按左侧实宽重算 */
     }
     .sync-thumb.feed .sync-canvas {
-      transform: scale(0.25); /* 120/480 兜底 */
+      transform: scale(0.083333); /* 120/1440 兜底 */
     }
     .sync-thumb .main-slot {
       min-height: 0 !important;
@@ -748,6 +879,20 @@
       background:
         radial-gradient(ellipse 70% 55% at 40% 35%, rgba(120,80,50,0.28), transparent 70%),
         linear-gradient(165deg, #2a1810, #0a0705 75%);
+    }
+    /* 逻辑画布 1440×1440（上架尺寸）；经 .main-view-canvas scale 到固定显示边长 */
+    .main-view .main-slot:not([data-sync]) {
+      width: 1440px;
+      height: 1440px;
+      min-width: 1440px;
+      min-height: 1440px;
+      max-width: 1440px;
+      max-height: 1440px;
+      aspect-ratio: 1;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      border: 0;
+      border-radius: 0;
     }
     .mains.compact .main-slot {
       min-height: 0;
@@ -2724,13 +2869,17 @@
       回复例如 <strong>预览 OK</strong>。未定稿不实施千牛。
     </div>
 
-    <div class="float-dock float-dock-left" id="floatDockView" aria-label="详情宽度">
-      <button type="button" data-view="phone" class="on" title="手机端详情宽度预览">手机详情</button>
-      <button type="button" data-view="pc" title="电脑端详情宽度预览">电脑详情</button>
-    </div>
-    <div class="float-dock float-dock-right" id="floatDock" aria-label="常用操作">
-      <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
-      <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览详情</button>
+    <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
+      <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="品类"></div>
+      <div class="top-gap" aria-hidden="true"></div>
+      <div class="top-views float-dock-left" id="floatDockView" aria-label="详情宽度">
+        <button type="button" data-view="phone" class="on" title="手机端详情宽度预览（固定 360）">手机</button>
+        <button type="button" data-view="pc" title="电脑端详情宽度预览（淘宝个人店固定 750）">电脑</button>
+      </div>
+      <div class="top-ops float-dock-right" id="floatDock" aria-label="常用操作">
+        <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
+        <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览</button>
+      </div>
     </div>
     <div id="saveDraftToast" role="status" aria-live="polite" hidden>
       <span class="save-toast-msg" id="saveDraftToastMsg"></span>
@@ -2759,7 +2908,7 @@
     <input type="file" id="collageFilePick" accept="image/*" multiple style="display:none" />
     <input type="file" id="draftPick" accept="application/json,.json" style="display:none" />
 
-    <div class="tabs" id="tabs"></div>
+    <!-- 品类按钮已固定在顶栏 #tabs -->
 
     <div class="layout">
       <div class="stage" id="stage"></div>
@@ -2829,7 +2978,7 @@
           <div class="row"><span>起点</span><input type="range" id="rngG0" min="0" max="100" step="1" /><span class="val is-val-edit" id="valG0" title="双击改数值" tabindex="0">0%</span></div>
           <div class="row"><span>终点</span><input type="range" id="rngG1" min="0" max="100" step="1" /><span class="val is-val-edit" id="valG1" title="双击改数值" tabindex="0">100%</span></div>
           <div class="row"><span>浓度</span><input type="range" id="rngGOp" min="0" max="100" step="1" /><span class="val is-val-edit" id="valGOp" title="双击改数值" tabindex="0">0.55</span></div>
-          <p class="tip">主图建议：主体居中偏大、字少可读、导出 1440×1440。</p>
+          <p class="tip">上架尺寸 1440×1440（1:1）；页内用固定缩小显示编辑，文本框位置不跟窗口跑。</p>
         </div>
       </div>
     </div>
@@ -4167,8 +4316,16 @@
         return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
       } catch (e) { return null; }
     }
+    function slotHasCollage(slot) {
+      return !!(
+        slot &&
+        slot.collage &&
+        Array.isArray(slot.collage.layers) &&
+        slot.collage.layers.some((L) => L && typeof L.src === 'string' && L.src)
+      );
+    }
     function slotHasSrc(slot) {
-      return !!(slot && typeof slot.src === 'string' && slot.src);
+      return !!(slot && typeof slot.src === 'string' && slot.src) || slotHasCollage(slot);
     }
     function preferSlot(a, b) {
       if (slotHasSrc(a)) return normalizeSlot(a);
@@ -4191,6 +4348,7 @@
         shadeColor: b.shadeColor, shadeDir: b.shadeDir,
         viewH: b.viewH
       }));
+      if (!out.collage && b.collage) out.collage = normalizeCollageState(b.collage);
       /* 当前若已有说明文案，绝不被备份盖掉 */
       if (c.caption) out.caption = c.caption;
       return out;
@@ -4405,7 +4563,130 @@
     }
     let diskPushTimer = null;
     let lastDiskPushOk = null;
-    async function pushStoreToDisk() {
+    function countEmbeddedDataUrlSrc(root) {
+      let n = 0;
+      (function walk(o) {
+        if (!o || typeof o !== 'object') return;
+        if (typeof o.src === 'string' && o.src.indexOf('data:image') === 0) n += 1;
+        for (const k of Object.keys(o)) walk(o[k]);
+      })(root);
+      return n;
+    }
+    function healEmbeddedSrcsFromOther(memRoot, diskRoot) {
+      let healed = 0;
+      function walk(m, d) {
+        if (!m || typeof m !== 'object' || !d || typeof d !== 'object') return;
+        if (Array.isArray(m) && Array.isArray(d)) {
+          const n = Math.min(m.length, d.length);
+          for (let i = 0; i < n; i++) walk(m[i], d[i]);
+          return;
+        }
+        if (Array.isArray(m) || Array.isArray(d)) return;
+        if (typeof m.src === 'string' && m.src.indexOf('data:image') === 0) {
+          const ds = d.src;
+          if (typeof ds === 'string' && ds && ds.indexOf('data:image') !== 0) {
+            m.src = ds;
+            healed += 1;
+          }
+        }
+        for (const k of Object.keys(m)) {
+          if (!Object.prototype.hasOwnProperty.call(d, k)) continue;
+          walk(m[k], d[k]);
+        }
+      }
+      try { walk(memRoot, diskRoot); } catch (_e) { /* ignore */ }
+      return healed;
+    }
+    async function uploadDataUrlAsLink(dataUrl, hintName) {
+      const s = String(dataUrl || '');
+      if (s.indexOf('data:image') !== 0) throw new Error('not-dataurl');
+      const blob = await (await fetch(s)).blob();
+      if (!blob || !blob.size) throw new Error('empty-dataurl');
+      const mime = (blob.type && String(blob.type)) || 'image/jpeg';
+      const ext = mime.indexOf('png') >= 0 ? '.png' : (mime.indexOf('webp') >= 0 ? '.webp' : '.jpg');
+      const name = String(hintName || ('embedded_' + Date.now() + ext));
+      const file = new File([blob], name, { type: mime });
+      return uploadLocalImageAsLink(file);
+    }
+    async function migrateEmbeddedDataUrlsInStore(root, onProgress) {
+      const jobs = [];
+      (function walk(o, path) {
+        if (!o || typeof o !== 'object') return;
+        if (typeof o.src === 'string' && o.src.indexOf('data:image') === 0) {
+          jobs.push({ obj: o, path: path });
+        }
+        if (Array.isArray(o)) {
+          for (let i = 0; i < o.length; i++) walk(o[i], path + '[' + i + ']');
+          return;
+        }
+        for (const k of Object.keys(o)) walk(o[k], path ? (path + '.' + k) : k);
+      })(root, '');
+      let done = 0;
+      let ok = 0;
+      let fail = 0;
+      for (let i = 0; i < jobs.length; i++) {
+        const job = jobs[i];
+        if (typeof onProgress === 'function') {
+          try { onProgress(i, jobs.length, job.path); } catch (_eP) { /* ignore */ }
+        }
+        try {
+          const link = await uploadDataUrlAsLink(job.obj.src, 'embedded_' + i + '.jpg');
+          job.obj.src = link;
+          ok += 1;
+        } catch (_eUp) {
+          fail += 1;
+          console.warn('[tb-asset] migrate dataURL failed', job.path, _eUp);
+        }
+        done += 1;
+      }
+      return { total: jobs.length, ok: ok, fail: fail, done: done };
+    }
+    async function ensureStoreHasNoEmbeddedDataUrl(opts) {
+      const onProgress = opts && opts.onProgress;
+      let embedded = countEmbeddedDataUrlSrc(store);
+      if (embedded <= 0) return { ok: true, embedded: 0, healed: 0, migrated: 0 };
+      let healed = 0;
+      try {
+        const prevRes = await fetch(DISK_DRAFT_API, { cache: 'no-store' });
+        if (prevRes.ok) {
+          const prevData = await prevRes.json();
+          if (prevData && prevData.exists && prevData.store && countEmbeddedDataUrlSrc(prevData.store) === 0) {
+            healed = healEmbeddedSrcsFromOther(store, prevData.store);
+          }
+        }
+      } catch (_eHeal) { /* ignore */ }
+      embedded = countEmbeddedDataUrlSrc(store);
+      let migrated = 0;
+      if (embedded > 0) {
+        const r = await migrateEmbeddedDataUrlsInStore(store, onProgress);
+        migrated = (r && r.ok) || 0;
+        embedded = countEmbeddedDataUrlSrc(store);
+      }
+      return {
+        ok: embedded <= 0,
+        embedded: embedded,
+        healed: healed,
+        migrated: migrated
+      };
+    }
+    async function pushStoreToDisk(opts) {
+      const onProgress = opts && opts.onProgress;
+      const ensure = await ensureStoreHasNoEmbeddedDataUrl({ onProgress: onProgress });
+      if (!ensure.ok) {
+        lastDiskPushOk = false;
+        console.warn('[tb-draft] still has embedded dataURL after migrate', ensure);
+        return {
+          ok: false,
+          status: 409,
+          data: {
+            ok: false,
+            error: 'refuse-embedded-dataurl',
+            embedded: ensure.embedded,
+            healed: ensure.healed,
+            migrated: ensure.migrated
+          }
+        };
+      }
       const incomingSrc = countStoreSrc(store);
       /* 硬闸：禁止用明显更瘦的内存稿盖掉磁盘完整稿（刷新/库满后反复实踩） */
       try {
@@ -4566,11 +4847,17 @@
         const t = new Date().toLocaleTimeString();
         setSaveDraftToastProgress(12, '保存中… 整理文案');
         saveStoreNow({ quiet: true, skipDisk: true });
-        setSaveDraftToastProgress(42, '保存中… 写入本地磁盘');
+        setSaveDraftToastProgress(28, '保存中… 检查图片引用');
         let diskOk = false;
         let diskErr = '';
         try {
-          const r = await pushStoreToDisk();
+          const r = await pushStoreToDisk({
+            onProgress: (i, total) => {
+              const t0 = Math.max(1, Number(total) || 1);
+              const pct = 28 + Math.round((Math.min(i + 1, t0) / t0) * 40);
+              setSaveDraftToastProgress(pct, '保存中… 内嵌大图转 assets ' + (i + 1) + '/' + t0);
+            }
+          });
           setSaveDraftToastProgress(78, '保存中… 校验落盘');
           diskOk = !!(r && r.ok);
           if (!diskOk) {
@@ -4594,6 +4881,12 @@
           setSaveHint('已拦：当前内存图比磁盘少，未覆盖完整稿 ' + t);
           showSaveDraftToast(false, '保存失败 · 已拦瘦稿覆写');
           console.warn('[tb-draft] disk push refused thin overwrite', diskErr);
+          return false;
+        }
+        if (diskErr === 'refuse-embedded-dataurl' || String(diskErr).indexOf('refuse-embedded-dataurl') >= 0) {
+          setSaveHint('保存失败：仍有内嵌大图未能转到 assets，请确认 18080 后重试或刷新页面 ' + t);
+          showSaveDraftToast(false, '保存失败 · 内嵌大图未转完');
+          console.warn('[tb-draft] disk push refused embedded dataURL', diskErr);
           return false;
         }
         setSaveHint('保存失败：请先开本地 18080（只写磁盘，不再写浏览器） ' + t);
@@ -5377,6 +5670,13 @@
       if (g1 < g0) g1 = g0;
       return { g0: g0, g1: g1 };
     }
+    function stripBakedSrcIfCollage(slot) {
+      if (!slot || typeof slot !== 'object') return slot;
+      if (slotHasCollage(slot) && typeof slot.src === 'string' && slot.src) {
+        slot.src = '';
+      }
+      return slot;
+    }
     function normalizeSlot(raw) {
       const o = Object.assign({}, IMG_DEFAULTS, raw || {});
       o.id = o.id || uid();
@@ -5415,9 +5715,10 @@
       } else if (Object.prototype.hasOwnProperty.call(o, 'viewHPc') && (o.viewHPc == null || o.viewHPc === '')) {
         delete o.viewHPc;
       }
-      /* 拼图层：仅在有数据时保留；不参与 applyImg，未「保存拼图」不改 src */
+      /* 拼图层：有图层则只保留原始引用；清掉中间成品 src，预览现场合成 */
       if (raw && raw.collage && typeof raw.collage === 'object') {
         o.collage = normalizeCollageState(raw.collage);
+        stripBakedSrcIfCollage(o);
       } else {
         delete o.collage;
       }
@@ -5833,9 +6134,65 @@
       return false;
     }
 
-    function applyImg(img, s) {
+    /** 拼图预览缓存：仅内存，绝不写入草稿 JSON */
+    const collageDisplayCache = new Map();
+    function collageStateRev(st) {
+      try {
+        const layers = (st && st.layers) || [];
+        return JSON.stringify({
+          bg: st && st.bg,
+          aspectW: st && st.aspectW,
+          aspectH: st && st.aspectH,
+          stageW: st && st.stageW,
+          stageH: st && st.stageH,
+          exportSide: st && st.exportSide,
+          layers: layers.map((L) => ({
+            id: L && L.id,
+            src: L && L.src,
+            x: L && L.x,
+            y: L && L.y,
+            w: L && L.w,
+            opacity: L && L.opacity,
+            shadow: L && L.shadow,
+            radius: L && L.radius,
+            crop: L && L.crop,
+            natW: L && L.natW,
+            natH: L && L.natH
+          }))
+        });
+      } catch (_e) {
+        return String(Date.now());
+      }
+    }
+    function slotPaintToken(el, data) {
+      return [
+        el && el.getAttribute('data-kind'),
+        el && el.getAttribute('data-key'),
+        el && el.getAttribute('data-region'),
+        collageStateRev(data && data.collage),
+        data && data.src
+      ].join('|');
+    }
+    async function resolveSlotDisplaySrc(data) {
+      if (slotHasCollage(data)) {
+        const rev = collageStateRev(data.collage);
+        const hit = collageDisplayCache.get(rev);
+        if (hit) return hit;
+        const url = await exportCollageDataUrl(data.collage);
+        collageDisplayCache.set(rev, url);
+        /* 简单限容，避免会话内缓存无限涨 */
+        if (collageDisplayCache.size > 40) {
+          const first = collageDisplayCache.keys().next().value;
+          collageDisplayCache.delete(first);
+        }
+        return url;
+      }
+      return (data && data.src) ? String(data.src) : '';
+    }
+    function applyImg(img, s, srcOverride) {
       if (!img || !s) return;
-      if (s.src) img.src = s.src;
+      const src = (srcOverride != null && srcOverride !== '') ? srcOverride : s.src;
+      if (src) img.src = src;
       const z = Number(s.zoom) || 1;
       const x = clampPan(s.x);
       let y = clampPan(s.y);
@@ -5877,10 +6234,51 @@
       if (!(aw > 0 && ah > 0)) return null;
       return { aw, ah };
     }
-    /** 主图/总览格：有拼图则跟拼图画布比例；无拼图清掉覆写，回到 CSS 默认 1:1 */
+    /** 淘宝 1:1 主图推荐上传边长（像素）= 逻辑画布；上架保持此值 */
+    const TB_MAIN_EXPORT_PX = 1440;
+    /** 确认页固定显示边长（CSS 像素）；不随浏览器宽度变化 */
+    const TB_MAIN_VIEW_PX = 560;
+    /** 详情预览固定宽：手机壳 360；电脑端按淘宝个人店详情图 750 */
+    const TB_DETAIL_PHONE_PX = 360;
+    const TB_DETAIL_PC_PX = 750;
+    function applyMainViewScale() {
+      const viewPx = TB_MAIN_VIEW_PX;
+      const exportPx = TB_MAIN_EXPORT_PX;
+      const scale = viewPx / exportPx;
+      /* 逻辑 1440 再缩小显示：固定 px 的控件/文本框字需按 EXPORT/VIEW 放大，缩完才接近原观感 */
+      const uiBoost = exportPx / viewPx;
+      document.documentElement.style.setProperty('--tb-main-view-px', viewPx + 'px');
+      document.documentElement.style.setProperty('--tb-main-ui-boost', String(uiBoost));
+      document.querySelectorAll('.main-view-canvas, .sync-thumb .sync-canvas').forEach((canvas) => {
+        canvas.style.setProperty('--tb-main-ui-boost', String(uiBoost));
+      });
+      document.querySelectorAll('.main-view-canvas').forEach((canvas) => {
+        canvas.style.width = exportPx + 'px';
+        canvas.style.height = exportPx + 'px';
+        canvas.style.transformOrigin = 'top left';
+        canvas.style.transform = 'scale(' + scale + ')';
+      });
+      document.querySelectorAll('.main-view').forEach((view) => {
+        view.style.width = viewPx + 'px';
+        view.style.height = viewPx + 'px';
+      });
+    }
+    /** 主图/总览格：主图逻辑钉死 1440 方图；总览有拼图则跟拼图画布比例 */
     function applyHostCollageAspect(el, data, kind) {
       if (!el) return;
       if (kind !== 'main' && kind !== 'overview') return;
+      if (kind === 'main') {
+        /* 逻辑画布固定 1440×1440（上架尺寸）；页内由 .main-view 缩小显示 */
+        const px = TB_MAIN_EXPORT_PX + 'px';
+        el.style.width = px;
+        el.style.height = px;
+        el.style.minWidth = px;
+        el.style.minHeight = px;
+        el.style.maxWidth = px;
+        el.style.maxHeight = px;
+        el.style.aspectRatio = '1';
+        return;
+      }
       const asp = slotCollageAspect(data);
       if (asp) {
         el.style.aspectRatio = asp.aw + ' / ' + asp.ah;
@@ -5895,8 +6293,8 @@
       if (!data) return;
       const asp = slotCollageAspect(data);
       if (!asp) return;
-      data.viewH = naturalViewHForWidth(asp.aw, asp.ah, 360);
-      data.viewHPc = naturalViewHForWidth(asp.aw, asp.ah, 790);
+      data.viewH = naturalViewHForWidth(asp.aw, asp.ah, TB_DETAIL_PHONE_PX);
+      data.viewHPc = naturalViewHForWidth(asp.aw, asp.ah, TB_DETAIL_PC_PX);
     }
     /* 总览贴图取景只走 applyImg（与编辑预览同一套 zoom/x/y）。
      * 曾用「检测灰脚 + 贴顶放大」只改舞台、不改预览 → 所见即所得断裂；已撤。灰脚靠出图去掉。 */
@@ -5967,7 +6365,8 @@
       if (!slotEl) return;
       const shade = slotEl.querySelector('.shade');
       const copy = slotEl.querySelector('.copy');
-      if (data && data.src) {
+      /* 拼图槽 src 为空：仍要用 slotHasSrc（含 collage）套用编辑贴图滑块压暗 */
+      if (data && slotHasSrc(data)) {
         /* 主图只保留整框 .shade；标题条 .copy 不再铺渐变，避免两层叠出底边纯黑条 */
         if (shade) shade.style.background = shadeCss(data);
         if (copy) copy.style.background = 'transparent';
@@ -6402,7 +6801,7 @@
           <img class="fg" alt="" draggable="false" />
           <div class="shade"></div>
           ${editable ? '<button type="button" class="edit-hit" data-edit="1">编辑贴图</button>' : ''}
-          ${editable ? `<div class="no">设计稿 · 主图 ${i + 1}/5 · 1:1 <span class="draft-badge">${draftHint}</span></div>` : ''}
+          ${editable ? `<div class="no">设计稿 · 主图 ${i + 1}/5 · 逻辑1440 · 显示固定 · 1:1 <span class="draft-badge">${draftHint}</span></div>` : ''}
           ${mainCopyHtml(c, { editable: editable, mirror: sync || editable, allowBoxes: allowBoxes })}
         </div>`;
     }
@@ -6537,7 +6936,7 @@
     function renderMains(p) {
       if (p.mainCards && p.mainCards.length) {
         return `<div class="main-board">
-          <div class="phone-h">淘宝主图 · 极短版 · ${esc(p.name)} · 点左侧大图文字可改 · 右列＝同图缩小 · 详情五屏另贴</div>
+          <div class="phone-h">淘宝主图 · 极短版 · ${esc(p.name)} · 逻辑 1440×1440（上架尺寸）· 页内固定缩小显示（不随窗口变）· 点字可改 · 右列＝同图缩小</div>
           ${p.mainCards.map((_base, i) => {
             const c = resolveMainCard(p, i);
             const allowBoxes = mainAllowsBoxes(p.id);
@@ -6545,7 +6944,9 @@
           <div class="main-block">
             ${mainTipHtml(i, p.id)}
             <div class="main-row">
-              ${mainSlotInner(c, i, { editable: true, allowBoxes: allowBoxes })}
+              <div class="main-view" data-main-view="1" title="显示固定；逻辑画布 1440×1440">
+                <div class="main-view-canvas">${mainSlotInner(c, i, { editable: true, allowBoxes: allowBoxes })}</div>
+              </div>
               <div class="main-sync" aria-hidden="true">
                 <div class="sync-block">
                   <div class="lab">同图缩小 · 搜索约168</div>
@@ -6597,9 +6998,22 @@
           el.style.height = hh + 'px';
           el.style.setProperty('--dyn-view-h', hh + 'px');
         }
-        if (data.src) {
+        if (slotHasSrc(data)) {
           el.classList.add('has-img');
-          applyImg(img, data);
+          const token = slotPaintToken(el, data);
+          el.dataset.paintToken = token;
+          if (slotHasCollage(data)) {
+            /* 有拼图时只按原始图层现场合成，不依赖中间成品 src */
+            resolveSlotDisplaySrc(data).then((url) => {
+              if (el.dataset.paintToken !== token) return;
+              applyImg(img, data, url);
+            }).catch(() => {
+              if (el.dataset.paintToken !== token) return;
+              if (data.src) applyImg(img, data, data.src);
+            });
+          } else {
+            applyImg(img, data);
+          }
           if (kind === 'main') applyMainShadeLayers(el, data);
           else {
             const shade = el.querySelector('.shade');
@@ -6607,6 +7021,7 @@
           }
         } else {
           el.classList.remove('has-img');
+          delete el.dataset.paintToken;
           if (img) {
             img.removeAttribute('src');
             img.style.filter = '';
@@ -6645,12 +7060,13 @@
 
     /** 右列小图 = 左侧大图的真实缩小（字图比例一致）；淘宝搜索/推荐也是同一张 1:1 缩小 */
     function syncThumbScales() {
+      try { applyMainViewScale(); } catch (_eView) { /* ignore */ }
       document.querySelectorAll('#stage .main-row').forEach((row) => {
         const large = row.querySelector('.main-slot:not([data-sync])');
         if (!large) return;
-        const br = large.getBoundingClientRect();
-        const refW = Math.max(240, Math.round(br.width)) || 480;
-        const refH = Math.max(120, Math.round(br.height) || refW);
+        /* 用逻辑尺寸（offsetWidth=1440），勿用 getBoundingClientRect（已被 scale 成显示边长） */
+        const refW = Math.max(TB_MAIN_EXPORT_PX, Math.round(large.offsetWidth) || TB_MAIN_EXPORT_PX);
+        const refH = Math.max(TB_MAIN_EXPORT_PX, Math.round(large.offsetHeight) || refW);
         row.querySelectorAll('.sync-thumb').forEach((thumb) => {
           const canvas = thumb.querySelector('.sync-canvas');
           const slot = canvas && canvas.querySelector('.main-slot');
@@ -8519,21 +8935,28 @@
       if (!draft) return;
       const img = document.getElementById('previewImg');
       const shade = document.getElementById('previewShade');
-      if (draft.src) {
-        applyImg(img, draft);
+      const token = 'preview|' + collageStateRev(draft.collage) + '|' + String(draft.src || '');
+      img.dataset.paintToken = token;
+      if (slotHasSrc(draft)) {
         img.style.display = 'block';
-        /* 拼图：src 解码后按真实像素再量一次画布，避免拉高后 stage/aspect 差一截顶空 */
-        if (draft.collage) {
-          const syncOnce = () => {
-            if (!draft || !draft.collage) return;
-            sizePreviewToSourceSlot();
-            paintPreviewOverlay({ rebuild: true });
-          };
-          if (img.complete && img.naturalWidth > 0) {
-            requestAnimationFrame(syncOnce);
-          } else {
-            img.addEventListener('load', syncOnce, { once: true });
+        const applyAndSync = (url) => {
+          if (img.dataset.paintToken !== token) return;
+          applyImg(img, draft, url || draft.src || '');
+          if (draft.collage) {
+            const syncOnce = () => {
+              if (!draft || !draft.collage) return;
+              if (img.dataset.paintToken !== token) return;
+              sizePreviewToSourceSlot();
+              paintPreviewOverlay({ rebuild: true });
+            };
+            if (img.complete && img.naturalWidth > 0) requestAnimationFrame(syncOnce);
+            else img.addEventListener('load', syncOnce, { once: true });
           }
+        };
+        if (slotHasCollage(draft)) {
+          resolveSlotDisplaySrc(draft).then(applyAndSync).catch(() => applyAndSync(draft.src || ''));
+        } else {
+          applyAndSync(draft.src || '');
         }
       } else {
         img.removeAttribute('src');
@@ -8835,7 +9258,7 @@
         <p>手机/电脑同一套叙事，可切换预览宽度。</p>
         <h3>淘宝高质量主图 · 本店对齐</h3>
         <ul class="check">
-          <li class="ok">比例 1:1 · 建议导出 1440×1440</li>
+          <li class="ok">比例 1:1 · 画布/导出 1440×1440（淘宝推荐）</li>
           <li class="ok">第 1 张字少主体清；缩略图也要能认</li>
           <li class="ok">原图质量导出，避免二次压缩</li>
           <li class="ok">禁价格/联系方式/二维码/极限词/「永久」</li>
@@ -8994,7 +9417,7 @@
       });
 
       return (async () => {
-        /* 优先：原图落 drafts/assets，草稿只记链接（可继续用大图，不撑爆浏览器库） */
+        /* 只走 assets 链接；禁止再把整图 dataURL 写进草稿 */
         try {
           setSaveHint('正在把原图存到本机 assets（草稿只记链接）…');
           const linkUrl = await uploadLocalImageAsLink(file);
@@ -9004,28 +9427,14 @@
             return true;
           }
         } catch (_eLink) {
-          console.warn('[tb-asset] upload failed, fallback dataURL', _eLink);
+          console.warn('[tb-asset] upload failed', _eLink);
+          setSaveHint('换图失败：请确认本地 18080 已开（现已禁止内嵌大图）');
+          return false;
         }
-        try {
-          const dataUrl = await fileToDataUrl(file);
-          const ok = await finishOk(dataUrl);
-          if (ok) {
-            setSaveHint('已换图（内嵌方式；库易满，建议开 18080 用链接存）');
-            return true;
-          }
-        } catch (_e3) { /* try canvas */ }
-        try {
-          const dataUrl2 = await canvasDataUrlFromFile(file);
-          const ok2 = await finishOk(dataUrl2);
-          if (ok2) {
-            setSaveHint('已换图（内嵌方式；库易满，建议开 18080 用链接存）');
-            return true;
-          }
-        } catch (_e4) { /* keep preview blob if any */ }
         if (previewBlobUrl && draft && draft.src === previewBlobUrl) {
           rememberPickMeta(file, via);
-          setSaveHint('已显示预览（持久化读入不完整，点「完成」前请勿刷新）');
-          return true;
+          setSaveHint('已显示预览，但未写入 assets；请开 18080 后重试换图');
+          return false;
         }
         setSaveHint('读图失败，请再点「换成本机图片」重试（需本地 18080）');
         return false;
@@ -9296,7 +9705,7 @@
       pickViaLegacyInput();
     }
     /* ========== 拼图编辑 ==========
-       状态挂在 draft.collage；仅「保存拼图」才写 draft.src。
+       状态挂在 draft.collage；「保存拼图」只写原始图层引用，预览现场合成，不写中间成品 src。
        未保存关闭不改父槽已有图。 */
     let collageState = null;
     let collageSelId = '';
@@ -10076,14 +10485,13 @@
     }
     async function saveCollageToDraft() {
       if (!draft || !collageState) return;
-      setSaveHint('正在写入拼图…');
+      setSaveHint('正在写入拼图（只存原始图层引用）…');
       try {
-        /* 先贴顶去掉顶空带，再导出；状态一并写回便于再开续编 */
+        /* 先贴顶去掉顶空带；只持久化 collage 图层原图引用，不生成中间成品图 */
         flushCollageLayersToTop(collageState);
-        const dataUrl = await exportCollageDataUrl(collageState);
         const exportSize = collageExportPixelSize(collageState);
         draft.collage = normalizeCollageState(collageState);
-        draft.src = dataUrl;
+        draft.src = '';
         /* 拼图已是整幅构图：水平居中、垂直贴顶（勿 y=50，拉高画布后 cover/比例差会顶空） */
         draft.zoom = 1;
         draft.x = 50;
@@ -10092,16 +10500,18 @@
           syncRegionViewHFromCollage(draft);
         }
         closeCollageEditor();
-        /* 先按拼图比例拉高/拉宽编辑画布，再画图，避免仍按方框 fill 压扁 */
+        /* 先按拼图比例拉高/拉宽编辑画布，再按原图层现场合成预览 */
         sizePreviewToSourceSlot();
         paintPreview();
+        paintStageSlots();
         requestAnimationFrame(() => {
           sizePreviewToSourceSlot();
           paintPreviewOverlay({ rebuild: true });
         });
-        let hint = '拼图已写入本槽预览（' + exportSize.W + '×' + exportSize.H + ' · 再点「完成」写入草稿）';
+        markStoreDirty();
+        let hint = '拼图已写入（仅原始图层引用 · ' + exportSize.W + '×' + exportSize.H + ' 预览现场合成 · 再点「保存草稿」落盘）';
         if (exportSize.fromSrc > exportSize.fromUi) {
-          hint = '拼图已写入（' + exportSize.W + '×' + exportSize.H + '，已按图层原图抬清晰度 · 再点「完成」写入草稿）';
+          hint = '拼图已写入（仅原始图层引用 · 预览按原图抬清晰度现场合成 · 再点「保存草稿」落盘）';
         }
         setSaveHint(hint);
       } catch (e) {
@@ -10150,26 +10560,29 @@
         setSaveHint('未选到可用图片');
         return;
       }
+      let okCount = 0;
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        let dataUrl = '';
+        let linkUrl = '';
         try {
-          dataUrl = await fileToDataUrl(file);
-        } catch (_e1) {
-          try { dataUrl = await canvasDataUrlFromFile(file); } catch (_e2) { dataUrl = ''; }
+          setSaveHint('正在把拼图层原图存入 assets（' + (i + 1) + '/' + files.length + '）…');
+          linkUrl = await uploadLocalImageAsLink(file);
+        } catch (_eUp) {
+          console.warn('[tb-collage] layer upload failed', _eUp);
+          linkUrl = '';
         }
-        if (!dataUrl) continue;
+        if (!linkUrl) continue;
         let natW = 0;
         let natH = 0;
         try {
-          const im = await loadImgPromise(dataUrl);
+          const im = await loadImgPromise(linkUrl);
           natW = im.naturalWidth || im.width || 0;
           natH = im.naturalHeight || im.height || 0;
         } catch (_eDim) { /* onload 再补 */ }
         const n = collageState.layers.length;
         const layer = normalizeCollageLayer({
           id: uid(),
-          src: dataUrl,
+          src: linkUrl,
           natW,
           natH,
           x: 8 + (n % 4) * 6,
@@ -10179,9 +10592,14 @@
         });
         collageState.layers.push(layer);
         collageSelId = layer.id;
+        okCount += 1;
       }
       renderCollageStage();
-      setSaveHint('已插入 ' + files.length + ' 张到拼图（未保存前不影响父槽）');
+      if (!okCount) {
+        setSaveHint('拼图层插入失败：请确认本地 18080 已开（禁止内嵌大图）');
+        return;
+      }
+      setSaveHint('已插入 ' + okCount + ' 张原图链接到拼图（未点「保存拼图」前不影响父槽）');
     }
     function pickCollageImages() {
       const el = document.getElementById('collageFilePick');
@@ -10736,8 +11154,8 @@
         applyDetailView();
         clearOvLayoutSelection();
         setSaveHint(detailView === 'pc'
-          ? '电脑详情：叠字换行只影响电脑（改完点保存草稿）'
-          : '手机详情：叠字换行只影响手机（改完点保存草稿）');
+          ? ('电脑详情：固定 ' + TB_DETAIL_PC_PX + ' 宽（淘宝个人店）· 叠字换行只影响电脑')
+          : ('手机详情：固定 ' + TB_DETAIL_PHONE_PX + ' 宽 · 叠字换行只影响手机'));
       });
     });
     const btnSaveDraft = document.getElementById('btnSaveDraft');
@@ -10821,8 +11239,8 @@
         if (!res.ok) throw new Error('找不到长图资源（HTTP ' + res.status + '）· ' + targetPid);
         const dataUrl = await blobToDataUrl(await res.blob());
         const nat = await loadImageNaturalSize(dataUrl);
-        const viewHPhone = naturalViewHForWidth(nat.w, nat.h, 360);
-        const viewHPc = naturalViewHForWidth(nat.w, nat.h, 790);
+        const viewHPhone = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PHONE_PX);
+        const viewHPc = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PC_PX);
         const bag = productBag(targetPid);
         /* 顺手钉死规模区标题口径（勿写课/课表） */
         if (!bag.detailText) bag.detailText = {};
@@ -10909,8 +11327,12 @@
     const tabs = document.getElementById('tabs');
     PRODUCTS.forEach((p) => {
       const b = document.createElement('button');
-      b.textContent = p.sample ? (p.name + ' · 样板') : p.name;
+      b.type = 'button';
+      /* 顶栏空间紧：只用品名，去掉「样板」 */
+      b.textContent = p.name;
+      b.title = p.sample ? (p.name + ' · 样板') : p.name;
       b.dataset.id = p.id;
+      b.setAttribute('role', 'tab');
       b.onclick = () => render(p.id);
       tabs.appendChild(b);
     });
@@ -10946,8 +11368,8 @@
         if (clampViewH(it.viewH) >= 1200 && (it.viewHPc == null || clampViewH(it.viewHPc) >= 1200)) return;
         try {
           const nat = await loadImageNaturalSize(it.src);
-          const phoneH = naturalViewHForWidth(nat.w, nat.h, 360);
-          const pcH = naturalViewHForWidth(nat.w, nat.h, 790);
+          const phoneH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PHONE_PX);
+          const pcH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PC_PX);
           writeViewH(it, phoneH, 'phone');
           writeViewH(it, pcH, 'pc');
           saveStore();

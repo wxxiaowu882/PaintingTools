@@ -813,6 +813,62 @@ function countTbDraftStoreSrc(root) {
   return n;
 }
 
+function collectTbDraftAssetNames(store) {
+  const names = new Set();
+  (function walk(o) {
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.src === 'string' && o.src.indexOf('/drafts/assets/') >= 0) {
+      try {
+        const base = decodeURIComponent(String(o.src).split('/').pop() || '');
+        if (base) names.add(base);
+      } catch (_e) {
+        const base2 = String(o.src).split('/').pop() || '';
+        if (base2) names.add(base2);
+      }
+    }
+    for (const v of Object.values(o)) walk(v);
+  })(store);
+  return names;
+}
+
+/** 自动清理未被当前草稿引用的 assets；不需人工确认。桌面原图备份不在此目录。 */
+function gcUnreferencedTbAssets(store) {
+  const result = { scanned: 0, referenced: 0, deleted: 0, skippedRecent: 0, errors: 0 };
+  try {
+    fs.mkdirSync(TB_PRODUCT_DETAIL_ASSET_DIR, { recursive: true });
+    const refs = collectTbDraftAssetNames(store);
+    result.referenced = refs.size;
+    const files = fs.readdirSync(TB_PRODUCT_DETAIL_ASSET_DIR);
+    const now = Date.now();
+    for (const name of files) {
+      const abs = path.join(TB_PRODUCT_DETAIL_ASSET_DIR, name);
+      let st;
+      try {
+        st = fs.statSync(abs);
+      } catch (_e) {
+        continue;
+      }
+      if (!st.isFile()) continue;
+      result.scanned += 1;
+      if (refs.has(name)) continue;
+      /* 刚上传未写入草稿的短窗口，避免误删 */
+      if (now - st.mtimeMs < 120000) {
+        result.skippedRecent += 1;
+        continue;
+      }
+      try {
+        fs.unlinkSync(abs);
+        result.deleted += 1;
+      } catch (_eDel) {
+        result.errors += 1;
+      }
+    }
+  } catch (_e) {
+    result.errors += 1;
+  }
+  return result;
+}
+
 function writeTbProductDetailDraftFile(storePayload, slotRaw) {
   const paths = resolveTbProductDetailDraftPaths(slotRaw);
   fs.mkdirSync(TB_PRODUCT_DETAIL_DRAFT_DIR, { recursive: true });
@@ -862,6 +918,14 @@ function writeTbProductDetailDraftFile(storePayload, slotRaw) {
   envelope.draftFile = path.basename(paths.draftPath);
   envelope.prevFile = path.basename(paths.prevPath);
   envelope.historyDir = 'history';
+  /* 主稿保存后自动回收未引用 assets；qa 冒烟槽不扫主 assets，避免误伤 */
+  if (paths.slot === 'main') {
+    try {
+      envelope.assetGc = gcUnreferencedTbAssets(envelope.store);
+    } catch (_eGc) {
+      envelope.assetGc = { ok: false, error: String((_eGc && _eGc.message) || _eGc) };
+    }
+  }
   return { envelope, paths };
 }
 
@@ -1061,6 +1125,7 @@ async function handleTbProductDetailDraftApi(req, res) {
         prevPath: paths.prevPath,
         savedAt: envelope.savedAt,
         updatedAt: envelope.updatedAt,
+        assetGc: envelope.assetGc || null,
       })
     );
   } catch (e) {
