@@ -2212,6 +2212,20 @@
     .block.prose-poem [data-detail-field="paras"] {
       line-height: 1.85;
     }
+    /* 诗后过渡：短句门闩，居中，不与货文挤一框 */
+    .block.prose-bridge {
+      padding-top: 8px;
+      padding-bottom: 4px;
+    }
+    .block.prose-bridge h3 {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      margin: 12px 0 8px;
+      color: var(--copy-on-black);
+    }
     /* 学习心态：段首缩进；行距紧、段距开，层次才分开；借口列表去圆点 */
     .block.psy p {
       text-indent: 2em;
@@ -3165,10 +3179,13 @@
       { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
     ];
     /* Pro：厚归位货图 + 决策（图后补）；理念/诗走 textProse */
+    /* 诗后货架：无 ⅠⅡⅢⅣ 阅读序编号；课件拆基础/人像；房间硬图单独一槽 */
     const PRO_REGIONS = [
-      { id: 'desk', bh: '货 · 写生台', title: 'Ⅰ · 3D 写生台' },
-      { id: 'tools', bh: '货 · 三工具', title: 'Ⅱ · 三工具' },
-      { id: 'course', bh: '货 · 视觉领悟课件', title: 'ⅢⅣ · 视觉领悟系列（Pro 专属）' },
+      { id: 'room', bh: '先进来看一眼', title: '｢那间房间｣' },
+      { id: 'courseBase', bh: '货 · 基础课件', title: '基础课件 · 视觉领悟（Pro 专属）' },
+      { id: 'coursePort', bh: '货 · 人像课件', title: '人像课件 · 视觉领悟（Pro 专属）' },
+      { id: 'desk', bh: '货 · 写生台', title: '3D 写生台' },
+      { id: 'tools', bh: '货 · 三工具', title: '三工具' },
       { id: 'term', bh: '决策 · 单买与 Pro', title: '单买，还是 Pro' }
     ];
     function regionsFor(pid) {
@@ -3218,8 +3235,9 @@
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
     /**
-     * Pro 详情 · 顶栏→心态→换挡→理念→诗→课件→写生台→三工具→决策→拍前…
-     * 2026-11-20：撤独立证图旁文；相近（课件/写生台）靠前，三工具靠后。
+     * Pro 详情 · 诗后重做（2026-11-20）：
+     * 过渡 → 房间硬图 → 基础课件 → 人像课件 → 写生台 → 三工具 → 决策 → 拍前…
+     * 撤证图旁文；货段标题不用 ⅠⅡⅢⅣ。
      */
     const MODULE_PRESET_PRO = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
@@ -3227,7 +3245,10 @@
       { id: 'overview', type: 'overview', label: '换挡图（总览）', on: true },
       { id: 'ideology', type: 'textProse', blockId: 'ideology', bh: '理念短篇', label: '理念短篇', on: true },
       { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗', label: '诗·那间房间', on: true },
-      { id: 'region-course', type: 'region', regionId: 'course', label: '货·视觉领悟课件', on: true },
+      { id: 'bridge', type: 'textProse', blockId: 'bridge', bh: '过渡', label: '诗后过渡', on: true },
+      { id: 'region-room', type: 'region', regionId: 'room', label: '房间硬图', on: true },
+      { id: 'region-course-base', type: 'region', regionId: 'courseBase', label: '货·基础课件', on: true },
+      { id: 'region-course-port', type: 'region', regionId: 'coursePort', label: '货·人像课件', on: true },
       { id: 'region-desk', type: 'region', regionId: 'desk', label: '货·写生台', on: true },
       { id: 'region-tools', type: 'region', regionId: 'tools', label: '货·三工具', on: true },
       { id: 'region-term', type: 'region', regionId: 'term', label: '决策·单买与Pro', on: true },
@@ -3243,11 +3264,19 @@
     const MU_NARRATIVE_V = 1;
     const PRO_NARRATIVE_V = 5;
     function orderProModules(list) {
-      const drop = { thinlist: 1, proof: 1 };
+      const drop = {
+        thinlist: 1,
+        proof: 1,
+        'region-course': 1
+      };
       const map = new Map();
       (list || []).forEach((m) => {
         if (!m || !m.id || drop[m.id]) return;
-        if (!map.has(m.id)) map.set(m.id, m);
+        if (!map.has(m.id)) map.set(m.id, Object.assign({}, m));
+      });
+      /* 缺块从预设补上，避免旧草稿少新槽 */
+      MODULE_PRESET_PRO.forEach((preset) => {
+        if (!map.has(preset.id)) map.set(preset.id, Object.assign({}, preset));
       });
       const out = [];
       PRO_MODULE_ORDER.forEach((id) => {
@@ -3413,14 +3442,16 @@
           if (bag.detailText) {
             if (bag.detailText.thinlist) { delete bag.detailText.thinlist; dirty = true; }
             if (bag.detailText.proof) { delete bag.detailText.proof; dirty = true; }
+            if (bag.detailText.region_course) { delete bag.detailText.region_course; dirty = true; }
           }
           const ids = new Set(bag.modules.map((m) => m && m.id));
           const need = [
-            'topbar', 'psyche', 'overview', 'ideology', 'poem',
-            'region-course', 'region-desk', 'region-tools', 'region-term', 'important', 'copyright'
+            'topbar', 'psyche', 'overview', 'ideology', 'poem', 'bridge',
+            'region-room', 'region-course-base', 'region-course-port',
+            'region-desk', 'region-tools', 'region-term', 'important', 'copyright'
           ];
           if (need.some((id) => !ids.has(id))) {
-            bag.modules = orderProModules(defaultModulesFor('pro').concat(bag.modules || []));
+            bag.modules = orderProModules(bag.modules);
             dirty = true;
           }
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
@@ -3780,8 +3811,11 @@
           '有人用千言万语描一束光，\n有人在想象里把影子背熟。\n可美若只住在句子里，\n心总隔着一层纱。\n\n你本就活在看得见的世界——\n何须处处请语言来翻译。\n会走路的人，偶尔也想放下拐杖，\n用自己的眼睛，重新遇见光。\n\n于是我们留了一间\n沙盒——可实验的场景，能改的房间。\n灯可近可远，影可柔可利，\n你拧一下，世界就答你一声。\n\n这里的光比日常更纯粹些，\n像把散碎的天光，轻轻收成一条可辨的路。\n注解只站在侧旁，指一指去处；\n主角回到灯下，与你相对而坐。\n\n快照只给你一个答案，\n沙盒给你一整段变化——\n连贯的，亲历的，像自己做过的事。\n记得住的，往往不是定义，\n是那一盏灯下，某一侧脸的明暗。\n\n百闻不如一见。\n千言万语，不如一眼。\n见过，就会；\n熟了以后，改一幅人像的光影去贴合心意，\n会像站起身来走路，\n像下一秒的呼吸——\n不是算出来的，\n是涌出来的。\n\n若你愿意，\n请进来看看。\n美学，是看会的。'
         ]
       },
-      /* 证图旁文已撤：旁证交给课件本身；保留空对象以免旧引用报错 */
       proof: { h3: '', items: [] },
+      bridge: {
+        h3: '下面，就让我们进｢那间房间｣看一看。',
+        paras: []
+      },
       important: {
         h3: '拍前看清',
         lead: '拍下得到的是兑换短码，用来开通；不是账号密码，不是网盘整包课，也不是录播视频。',
@@ -3883,23 +3917,35 @@
         h3: '',
         foot: '名词可以后记。先看光落在哪儿。'
       },
+      region_room: {
+        bh: '先进来看一眼',
+        h3: '｢那间房间｣',
+        hint: '不是视频进度条；是进得去的场景。',
+        foot: '图位：1～2 张（灯可拧 / 视角可转 / 标注在侧）。'
+      },
+      region_courseBase: {
+        bh: '货 · 基础课件',
+        h3: '基础课件 · 视觉领悟（Pro 专属）',
+        hint: '光影结构、色彩、构图、氛围。\n进得去、拧得动；旁边有标注和童画师解析指路。',
+        foot: '图位：每主题精选，宁少勿杂。'
+      },
+      region_coursePort: {
+        bh: '货 · 人像课件',
+        h3: '人像课件 · 视觉领悟（Pro 专属）',
+        hint: '头骨·骨点·肌肉·五官结构基础，以及头部造型规律。\n人像这条线上的看与懂。',
+        foot: '图位：结构 / 造型精选。\n单买写生台或三工具，不含本系列。'
+      },
       region_desk: {
         bh: '货 · 写生台',
-        h3: 'Ⅰ · 3D 写生台',
+        h3: '3D 写生台',
         hint: '几何体·静物写生台、人像写生台——两间能写生的房间。\n灯能调，视角能转，氛围、环境、色阶都能设，尽量贴近画室里那种光。\n店内也可以分开看这两品的详情。',
-        foot: '图后补：两台各至少一帧（认货清晰即可）。'
+        foot: '图位：两台各至少一帧（认货清晰即可）。'
       },
       region_tools: {
         bh: '货 · 三工具',
-        h3: 'Ⅱ · 三工具',
+        h3: '三工具',
         hint: '晓阶（看色阶为主，网格是带的）、晓色（调色与练习）、晓摹（叠图起型、核对形）。\n写生台让你看见；这三件帮你看准一点。\n店内亦可单看详情。',
-        foot: '图后补：晓阶突出色阶，勿把网格画成主卖点。'
-      },
-      region_course: {
-        bh: '货 · 视觉领悟课件',
-        h3: 'ⅢⅣ · 视觉领悟系列（Pro 专属）',
-        hint: '下面，就让我们进｢那间房间｣看一看。\n\nⅢ · 基础课件：光影结构、色彩、构图、氛围。\n不是视频课；是进得去、拧得动的 3D 理论场景——旁边有标注和童画师解析指路。\n\nⅣ · 人像课件：头骨·骨点·肌肉·五官的结构基础，以及头部造型规律。\n同上，视觉领悟系列；人像这条线上的看与懂。\n\n写生台 · 三工具 · 基础课件 · 人像课件\n单买写生台或三工具不含本系列。',
-        foot: '图后补：少而精彩；禁止播放器进度条观感。'
+        foot: '图位：晓阶突出色阶，勿把网格画成主卖点。'
       },
       region_term: {
         bh: '决策 · 单买与 Pro',
@@ -6752,9 +6798,11 @@
       const bh = mod.bh || mod.label || blockId;
       const paras = Array.isArray(txt.paras) ? txt.paras : [];
       const foot = String(txt.foot || '').trim();
-      const poemClass = blockId === 'poem' ? ' prose-poem' : '';
+      const proseClass = blockId === 'poem'
+        ? ' prose-poem'
+        : (blockId === 'bridge' ? ' prose-bridge' : '');
       return `
-        <div class="block${poemClass}" data-mod-id="${esc(mod.id)}">
+        <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
           ${edDetail(blockId, 'h3', txt.h3 || '', { tag: 'h3' })}
           ${paras.map((t, i) =>
