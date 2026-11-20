@@ -2203,6 +2203,37 @@
     .block ul { margin: 0; padding-left: 1.15em; }
     .block.warm { background: rgba(68,31,11,0.35); }
     .block.psy { background: #090909; }
+    /* 学习心态：段首缩进；行距紧、段距开，层次才分开；借口列表去圆点 */
+    .block.psy p {
+      text-indent: 2em;
+      line-height: 1.72;
+      margin: 0 0 1.2em;
+    }
+    .block.psy h3 {
+      text-indent: 0;
+      margin: 0 0 1em;
+    }
+    .block.psy .imp-points {
+      list-style: none;
+      margin: 0 0 1.2em;
+      padding-left: 0;
+    }
+    .block.psy .imp-points li {
+      list-style: none;
+      margin: 0 0 0.45em;
+      padding-left: 2em;
+      text-indent: 0;
+      line-height: 1.65;
+    }
+    .block.psy [data-detail-field="bridge"] {
+      text-indent: 0;
+      text-align: right;
+      margin: 1.6em 0 0.35em;
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(198, 188, 168, 0.72);
+      letter-spacing: 0.04em;
+    }
     .block.visual { background: #070706; }
     /* 详情前方「重要说明」框图 */
     .block.important {
@@ -3124,12 +3155,12 @@
       { id: 'check', bh: '长图 · 型准核对', title: '形体画偏？叠回去核对' },
       { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
     ];
-    /* Pro：写生台 / 三工具 / 课件库 / 时长（图后补）+ 学习心态文案块 */
+    /* Pro：厚归位货图 + 决策（图后补）；理念/诗走 textProse */
     const PRO_REGIONS = [
-      { id: 'desk', bh: '长图 · 写生台', title: '「几何体 · 静物」与人物肖像写生台' },
-      { id: 'tools', bh: '长图 · 三工具', title: '晓阶 · 晓色 · 晓摹' },
-      { id: 'course', bh: '长图 · 课件库', title: '3D 课件库（Pro 独有）' },
-      { id: 'term', bh: '长图 · 时长与单买', title: '按时长 · 和单买怎么选' }
+      { id: 'desk', bh: '货 · 写生台', title: 'Ⅰ · 3D 写生台' },
+      { id: 'tools', bh: '货 · 三工具', title: 'Ⅱ · 三工具' },
+      { id: 'course', bh: '货 · 视觉领悟课件', title: 'ⅢⅣ · 视觉领悟系列（Pro 专属）' },
+      { id: 'term', bh: '决策 · 单买与 Pro', title: '单买，还是 Pro' }
     ];
     function regionsFor(pid) {
       if (pid === 'port') return PORT_REGIONS;
@@ -3177,15 +3208,19 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    /** Pro 详情 · 拍前看清 → 学习心态 → 总览 → 四段长图 → 版权/补充 */
+    /** Pro 详情 · 顶栏→心态→换挡→薄名单→理念→诗→证图旁文→货归位→决策→拍前…（基线可迭代） */
     const MODULE_PRESET_PRO = [
-      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
       { id: 'psyche', type: 'psyche', label: '学习心态', on: true },
-      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
-      { id: 'region-desk', type: 'region', regionId: 'desk', label: '长图·写生台', on: true },
-      { id: 'region-tools', type: 'region', regionId: 'tools', label: '长图·三工具', on: true },
-      { id: 'region-course', type: 'region', regionId: 'course', label: '长图·课件库', on: true },
-      { id: 'region-term', type: 'region', regionId: 'term', label: '长图·时长与单买', on: true },
+      { id: 'overview', type: 'overview', label: '换挡图（总览）', on: true },
+      { id: 'ideology', type: 'textProse', blockId: 'ideology', bh: '理念短篇', label: '理念短篇', on: true },
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗', label: '诗·能改的房间', on: true },
+      { id: 'proof', type: 'textList', blockId: 'proof', bh: '证图旁文', label: '证图旁文', on: true },
+      { id: 'region-desk', type: 'region', regionId: 'desk', label: '货·写生台', on: true },
+      { id: 'region-tools', type: 'region', regionId: 'tools', label: '货·三工具', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '货·视觉领悟课件', on: true },
+      { id: 'region-term', type: 'region', regionId: 'term', label: '决策·单买与Pro', on: true },
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
       { id: 'copyright', type: 'textList', blockId: 'copyright', bh: '版权声明', label: '版权声明', on: true },
       { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
       { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
@@ -3194,7 +3229,7 @@
     ];
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
-    const PRO_NARRATIVE_V = 2;
+    const PRO_NARRATIVE_V = 5;
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
       MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
       MODULE_PRESET_MU.filter((m) =>
@@ -3332,15 +3367,16 @@
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
-      /* Pro 叙事定稿：学习心态 + 总览 + 四段长图；贴图不碰；文案回落到 DETAIL_DEFAULTS_PRO */
+      /* Pro 叙事 v3：顶栏→心态→换挡→薄名单→理念→诗→证→货→决策→拍前；贴图不碰；文案回落 DETAIL_DEFAULTS_PRO */
       if (pid === 'pro') {
         let dirty = false;
         if (bag.proNarrativeV !== PRO_NARRATIVE_V) {
           bag.modules = defaultModulesFor('pro');
-          bag.overviewCopy = {};
+          /* 禁止清空 overviewCopy：用户换挡叠字/分端换行会丢（2026-11-20 事故） */
           if (!bag.detailText) bag.detailText = {};
           [
             'overviewBoard', 'important', 'psyche',
+            'topbar', 'thinlist', 'ideology', 'poem', 'proof',
             'region_desk', 'region_tools', 'region_course', 'region_term',
             'copyright', 'supplement', 'combo', 'after', 'series'
           ].forEach((k) => { delete bag.detailText[k]; });
@@ -3350,8 +3386,18 @@
           dirty = true;
         } else {
           seedProMainBoxesIfEmpty(bag);
+          const nThin = bag.modules.length;
+          bag.modules = bag.modules.filter((m) => m && m.id !== 'thinlist');
+          if (bag.modules.length !== nThin) dirty = true;
+          if (bag.detailText && bag.detailText.thinlist) {
+            delete bag.detailText.thinlist;
+            dirty = true;
+          }
           const ids = new Set(bag.modules.map((m) => m && m.id));
-          const need = ['psyche', 'region-desk', 'region-tools', 'region-course', 'region-term', 'copyright'];
+          const need = [
+            'topbar', 'psyche', 'overview', 'ideology', 'poem', 'proof',
+            'region-desk', 'region-tools', 'region-course', 'region-term', 'important', 'copyright'
+          ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = defaultModulesFor('pro');
             dirty = true;
@@ -3405,9 +3451,9 @@
         if (Array.isArray(cur)) return;
         bag.mainCopy[k].boxes = boxes.map((x) => Object.assign({}, x));
       };
-      ensure(0, [{ id: 'pro-m1-sub', text: '按时长', left: 62, top: 58, scale: 1.1, orient: 'h', color: '#ffffff' }]);
-      ensure(2, [{ id: 'pro-m3-sub', text: '3D 课件 · 不是录播视频', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
-      ensure(4, [{ id: 'pro-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
+      ensure(0, [{ id: 'pro-m1-sub', text: '合辑', left: 62, top: 58, scale: 1.1, orient: 'h', color: '#ffffff' }]);
+      ensure(2, [{ id: 'pro-m3-sub', text: '视觉领悟 · 不是录播视频', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
+      ensure(4, [{ id: 'pro-m5-sub', text: '人像课件 · 头骨·骨点·肌肉·五官·造型规律', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
     function saveModules(pid, list) {
       const bag = productBag(pid);
@@ -3674,14 +3720,68 @@
         foot: '这是使用边界说明。买的是工具开通权益，不是包学会，更不是替你过考。'
       }
     };
-    /** Pro · 详情默认文案（策划上屏稿定稿；学习心态已定；图后补） */
+    /** Pro · 详情默认文案（2026-11-20 粗糙基线：取长补短修订稿；学习心态正文不动；页上迭代） */
     const DETAIL_DEFAULTS_PRO = {
+      topbar: {
+        h3: '本品｢Pro｣含以下 11 项使用权益：',
+        items: [
+          '① 几何体·静物写生台（亦可单买）',
+          '② 人像写生台（亦可单买）',
+          '③ 晓阶（亦可单买）',
+          '④ 晓色（亦可单买）',
+          '⑤ 晓摹（亦可单买）',
+          '⑥ 光影结构 · 视觉领悟课件（Pro 专属）',
+          '⑦ 色彩 · 视觉领悟课件（Pro 专属）',
+          '⑧ 构图 · 视觉领悟课件（Pro 专属）',
+          '⑨ 氛围 · 视觉领悟课件（Pro 专属）',
+          '⑩ 头骨·骨点·肌肉·五官结构基础 · 视觉领悟课件（Pro 专属）',
+          '⑪ 头部造型规律 · 视觉领悟课件（Pro 专属）'
+        ]
+      },
+      thinlist: {
+        h3: '合辑就这四部分',
+        items: [
+          '写生台、三工具、基础课件、人像课件',
+          '名字点到为止；真正要懂的，在下面'
+        ]
+      },
+      ideology: {
+        h3: '视觉领悟',
+        paras: [
+          '这里给人的，不是一串工具名。\n是一种看见的方式——\n进得去的房间，看得见的光，旁边有一张地图。',
+          '课件里的场景，不是拍死的一张图。\n它是沙盒——可实验的场景，能改的房间：灯能挪，角度能转，氛围、环境、色阶都能改。\n外头的光往往又杂又散，规律不好抓；在这里，光收得干净些，你可以直接跟它打交道。',
+          '场景上的标注，还有「童画师解析」，是地图，不是风景。\n字不用背。顺着意思，去看光和影就行——\n地图背得再熟，也不等于你到过那儿。',
+          '想试，就大胆拧、大胆转。\n若要回到解析说的那一版，点控制面板上的重置。',
+          '用久了你会发觉：动笔时脑里先冒出来的，常常不是名词，\n而是一间有明暗的空间。\n那才是留下来的东西。'
+        ]
+      },
+      poem: {
+        h3: '《能改的房间》',
+        paras: [
+          '有人用千言万语描一束光，\n有人在想象里把影子背熟。\n可美若只住在句子里，\n心总隔着一层纱。',
+          '你本就活在看得见的世界——\n何须处处请语言来翻译。\n会走路的人，偶尔也想放下拐杖，\n用自己的眼睛，重新遇见光。',
+          '于是我们留了一间\n沙盒——可实验的场景，能改的房间。\n灯可近可远，影可柔可利，\n你拧一下，世界就答你一声。',
+          '这里的光比日常更纯粹些，\n像把散碎的天光，轻轻收成一条可辨的路。\n注解只站在侧旁，指一指去处；\n主角回到灯下，与你相对而坐。',
+          '快照只给你一个答案，\n沙盒给你一整段变化——\n连贯的，亲历的，像自己做过的事。\n记得住的，往往不是定义，\n是那一盏灯下，某一侧脸的明暗。',
+          '百闻不如一见。\n千言万语，不如一眼。\n见过，就会；\n熟了以后，改一幅人像的光影去贴合心意，\n会像站起身来走路，\n像下一秒的呼吸——\n不是算出来的，\n是涌出来的。',
+          '若你愿意，\n请进来看看。\n美学，是看会的。'
+        ],
+        foot: '说了这么多，看几眼真场景。'
+      },
+      proof: {
+        h3: '证图旁文（图后补）',
+        items: [
+          '图一 · 变化：灯挪一寸，明暗跟着走——是一段变化，不是一张死角。',
+          '图二 · 地图在侧：解析只在旁边指一下；中间仍是光和影。',
+          '图三 · 图景：记住的，往往是某盏灯下，半边脸的样子。'
+        ]
+      },
       important: {
         h3: '拍前看清',
-        lead: '本链接是「高级会员 Pro」时长开通码；不是账号密码，不是网盘整站课。',
+        lead: '拍下得到的是兑换短码，用来开通；不是账号密码，不是网盘整包课，也不是录播视频。',
         items: [
-          '本链时长：三个月 / 一年 / 三年（只写本链实际售卖档）',
-          '期内：两台写生台 + 晓阶 / 晓色 / 晓摹 + 课件库（3D 课件，非视频）',
+          '合辑含：写生台、三工具、基础课件、人像课件（后两组为视觉领悟系列 · Pro 专属）',
+          '课件是要自己看的 3D 理论课件，配合标注与「童画师解析」；字是指路的，不是默写材料',
           '电脑 · 手机 · 平板：浏览器即可；安卓 App 见发货说明'
         ],
         flows: [
@@ -3689,7 +3789,7 @@
           '② 按发货说明打开官网 → 登录',
           '③ 会员页「权益兑换」粘贴短码 → 即时开通'
         ],
-        foot: '开通地址写在拍后发货说明里，详情不印网址。'
+        foot: '开通多久以拍下所选为准。开通地址写在发货说明里，详情不印网址。'
       },
       psyche: {
         h3: '【必读】请先看这一段',
@@ -3736,22 +3836,22 @@
           '至于写生台、工具、课件，乃至世间种种「更好用的东西」：相对心态而言，都不过是浮云。它们的价值，首先取决于执笔的人是否站得住自己的心。心若不在，再贵的纸、再齐的笔、再完备的课，也只是抽屉里的静物——就像那年春节，三百多支水彩笔安安静静躺着，一根都没被唤醒。不是笔不肯画，是人先把「继续」放下了。',
           '所以，你哪怕只带走上面这一点点提醒，暂时不去碰任何工具，也完全够了。画得好不好，从来不只是手上的事；先把心安顿在「还能回到 ①」的地方，其余的，才谈得上用不用、买不买。'
         ],
-        bridge: '若你仍愿了解本链接具体包含什么，往下看即可。'
+        bridge: '—— 童画师吴晓 2026.12'
       },
       supplement: {
         h3: '补充说明',
         items: [
-          '时长以本链为准；期内权益以兑换后会员页为准',
+          '权益以兑换后会员页为准',
           '苹果可用手机浏览器；同时在线与设备数见会员说明',
-          '课件库为 Pro 期内独有；单买写生台或三工具不含课件库'
+          '基础课件与人像课件为 Pro 专属；单买写生台或三工具不含'
         ]
       },
       combo: {
         h3: '和别的品什么关系',
         items: [
-          '只缺一件 → 买单品（长期可用）',
-          '要一段时间内写生 + 三工具 + 课件库 → 买 Pro（按时长）',
-          '录播另链；约画是要画不是要课'
+          '只缺一件 → 去店里看那一件就够',
+          '想把合辑收齐，并带上基础与人像两组课件 → 选 Pro',
+          '录播另看；约画是要画不是要课'
         ]
       },
       after: {
@@ -3775,30 +3875,30 @@
       series: { h3: '还可以搭配' },
       overviewBoard: {
         h3: '',
-        foot: '写生台 · 三工具 · 3D 课件库'
+        foot: '名词可以后记。先看光落在哪儿。'
       },
       region_desk: {
-        bh: '长图 · 写生台',
-        h3: '「几何体 · 静物」与人物肖像写生台',
-        hint: '会员期内可用：\n\n「几何体 · 静物」写生台：体积、转折、大面，对着 3D 场景练。\n人物肖像写生台：五官关系与明暗，可转头、可调光。\n\n不是再卖一张桌子，是把两台写生台放进你的会员期。只想长期单买某一台，看对应单品链接。',
-        foot: '图后补：两台分开各至少一帧。'
+        bh: '货 · 写生台',
+        h3: 'Ⅰ · 3D 写生台',
+        hint: '几何体·静物写生台、人像写生台——两间能写生的房间。\n灯能调，视角能转，氛围、环境、色阶都能设，尽量贴近画室里那种光。\n店内也可以分开看这两品的详情。',
+        foot: '图后补：两台各至少一帧（认货清晰即可）。'
       },
       region_tools: {
-        bh: '长图 · 三工具',
-        h3: '晓阶 · 晓色 · 晓摹',
-        hint: '晓阶：主力是色阶——明暗拆成几档看清楚；网格是附带辅助，需要起形时再用。\n晓色：配方、练习、颜料盒、分享。\n晓摹：叠图描形、线稿再叠、型准核对。\n\n单品页写得更细；Pro 页要记住——会员期内三件都在。',
-        foot: '图后补：晓阶突出色阶分析，勿把网格画成主卖点。'
+        bh: '货 · 三工具',
+        h3: 'Ⅱ · 三工具',
+        hint: '晓阶（看色阶为主，网格是带的）、晓色（调色与练习）、晓摹（叠图起型、核对形）。\n写生台让你看见；这三件帮你看准一点。\n店内亦可单看详情。',
+        foot: '图后补：晓阶突出色阶，勿把网格画成主卖点。'
       },
       region_course: {
-        bh: '长图 · 课件库',
-        h3: '3D 课件库（Pro 独有）',
-        hint: '课件库是 Pro 期内独有的一块（单买写生台或三工具，不含这一库）。\n\n它是什么：有参考价值的可交互 3D 场景课件——你可以转、看、对照，把光影、色彩、空间关系摊在眼前。\n\n它不是：不是教学视频；不是录播视频 / 网课进度条；不是网盘打包下载的「看完即学完」。\n\n主题：光影、色彩、氛围、构图、头部造型规律等（以站内实际上架为准）。\n\n光影\n光一变，面就变。课件把光照在「几何体 · 静物」或物象上的结果摊开，让你看见亮部、暗部、交界，而不是背口诀。转一转角度，同一套光也会说话——练的是看见光压在形上的关系。\n\n色彩\n色不是名字，是关系。课件帮你看色相、冷暖、灰度在空间里怎么挂在一起。对照着看，比只听「再灰一点」更落地——练的是敢判断、敢改。\n\n氛围\n氛围不是滤镜贴纸，是调子、空气感和主次压出来的整体感觉。在 3D 场景里感受「整张画一口气」——哪里抢、哪里让，心里有数再动手。\n\n构图\n构图是安排：什么大、什么小，什么靠前、什么安静。课件用可转的空间帮你验证取舍——不是背死板的「三分法」口号，而是看见结构怎么站稳画面。\n\n头部造型规律\n头不是五官贴片，是体积上的起伏与朝向。课件把头部造型的大关系摊开看（骨点、大面、转折），和肖像写生台、站内造形口径对照着练——先稳住大形，再谈像不像。\n\n打开、转看、对照、再画——课件是参考，不是替你交作业。进度在你的纸上，不在播放条上。',
-        foot: '图后补：总述 1 张 + 五主题分帧；禁止播放器进度条构图。'
+        bh: '货 · 视觉领悟课件',
+        h3: 'ⅢⅣ · 视觉领悟系列（Pro 专属）',
+        hint: 'Ⅲ 基础课件：光影结构、色彩、构图、氛围。\nⅣ 人像课件：头骨·骨点·肌肉·五官结构基础，以及头部造型规律。\n\n不是视频课；是进得去、拧得动的 3D 理论场景——旁边有标注和童画师解析指路。\n单买写生台或三工具不含本系列。',
+        foot: '图后补：少而精彩；禁止播放器进度条观感。'
       },
       region_term: {
-        bh: '长图 · 时长与单买',
-        h3: '按时长 · 和单买怎么选',
-        hint: '按时长：三个月 / 一年 / 三年。到期按会员说明续费或改单买。\n只缺一件 → 买单品（长期可用）。\n要一段时间内写生 + 三工具 + 课件库 → 买 Pro。\n不含录播课包、不含约画。要画找约画；要录播看课预告。',
+        bh: '决策 · 单买与 Pro',
+        h3: '单买，还是 Pro',
+        hint: '只缺一件：去店里看那一件就够。\n想把合辑收齐，并带上基础与人像两组课件：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
         foot: ''
       }
     };
@@ -4245,57 +4345,28 @@
         detailFull: true,
         detailModules: true,
         title: 'Pro',
-        one: '写生台 + 三工具 + 课件库（非视频 · 3D 课件）',
-        pain: '想一段时间内系统练，又不想东拼西凑',
+        one: '合辑：写生台 + 三工具 + 视觉领悟课件（非视频）',
+        pain: '想一次收齐练场与课件，又不想东拼西凑',
         get: [
-          '会员期内：两台写生台 + 晓阶 / 晓色 / 晓摹',
-          '课件库：可交互 3D 场景课件（非录播）',
-          '按时长：三个月 / 一年 / 三年（以本链为准）'
+          '写生台 ×2 + 晓阶 / 晓色 / 晓摹',
+          '视觉领悟系列课件（基础 + 人像 · Pro 专属）',
+          '开通多久：拍下时选'
         ],
-        mains: ['身份卡', '期内有什么', '课件防误会', '时长', '三步开通'],
+        mains: ['身份', '写生台', '三工具', '基础课件', '人像课件'],
         mainCards: [
           { kicker: '', title: 'Pro', body: '', tag: '', badge: '' },
-          { kicker: '', title: '写生台 + 三工具 + 课件库', body: '', tag: '' },
-          { kicker: '', title: '3D 课件 · 不是录播视频', body: '', tag: '' },
-          { kicker: '', title: '三个月 / 一年 / 三年', body: '', tag: '' },
-          { kicker: '', title: '三步开通', body: '', tag: '' }
+          { kicker: '', title: '3D写生台', body: '', tag: '几何体·静物·人像' },
+          { kicker: '', title: '三工具', body: '', tag: '晓阶+晓色+晓摹' },
+          { kicker: '', title: '基础课件', body: '', tag: '光影 色彩 构图 氛围' },
+          { kicker: '', title: '人像课件', body: '', tag: '头骨·骨点·肌肉·五官·造型规律' }
         ],
         overviewCards: [
           {
-            role: '这是什么',
-            kicker: '高级会员 Pro',
-            title: '按时长 Pro',
-            body: '期内写生台 + 三工具 + 课件库。\n课件是可交互 3D 参考课件，不是录播。',
-            tag: '开通码 · 按时长'
-          },
-          {
-            role: '写生台',
-            kicker: '两台都能用',
-            title: '几何体·静物\n与肖像',
-            body: '「几何体 · 静物」与人物肖像写生台，分开练、都能用。',
-            tag: '转角度 · 调灯光'
-          },
-          {
-            role: '三工具',
-            kicker: '会员期内都在',
-            title: '晓阶 · 晓色 · 晓摹',
-            body: '晓阶：色阶为主，网格附带。\n晓色：配方与颜料盒。\n晓摹：叠图描形与型准核对。',
-            tag: '色阶为主'
-          },
-          {
-            role: '课件库',
-            kicker: 'Pro 独有',
-            title: '3D 参考课件',
-            body: '光影 / 色彩 / 氛围 / 构图 / 头部造型规律。\n可转、可看、可对照——不是教学视频。',
-            tag: '非录播 · 非进度条'
-          },
-          {
-            role: '怎么开通',
-            kicker: '怎么开始用',
-            title: '三步开通',
-            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
-            bullets: [],
-            tag: '不是账号密码 · 不是网盘整站课'
+            role: '换挡',
+            kicker: '视觉领悟',
+            title: 'Pro ｢视觉领悟｣\n美，是看会的。',
+            body: '千言万语，不如一眼',
+            tag: '核心理念'
           }
         ],
         custom: false
@@ -4563,6 +4634,9 @@
     }
     let diskPushTimer = null;
     let lastDiskPushOk = null;
+    /* hydrate 完成前禁止写盘，避免默认/空内存盖掉磁盘权威稿（2026-11-20 防写坏） */
+    let diskReady = false;
+    let diskReadyReason = 'boot';
     function countEmbeddedDataUrlSrc(root) {
       let n = 0;
       (function walk(o) {
@@ -4669,8 +4743,81 @@
         migrated: migrated
       };
     }
+    /** 纯字相同前提下：若磁盘侧带 \\n、内存侧被冲扁，则把磁盘换行/nl 写回内存（写盘前护栏） */
+    function preserveOverviewNewlinesFromDisk(memRoot, diskRoot) {
+      let fixed = 0;
+      if (!memRoot || !diskRoot || typeof memRoot !== 'object' || typeof diskRoot !== 'object') {
+        return { fixed: 0 };
+      }
+      const pids = new Set([...Object.keys(memRoot), ...Object.keys(diskRoot)]);
+      pids.forEach((pid) => {
+        if (!pid || pid.charAt(0) === '_') return;
+        const mBag = memRoot[pid];
+        const dBag = diskRoot[pid];
+        if (!mBag || !dBag || typeof mBag !== 'object' || typeof dBag !== 'object') return;
+        const mOv = mBag.overviewCopy;
+        const dOv = dBag.overviewCopy;
+        if (!mOv || !dOv || typeof mOv !== 'object' || typeof dOv !== 'object') return;
+        const keys = new Set([...Object.keys(mOv), ...Object.keys(dOv)]);
+        keys.forEach((key) => {
+          const mCard = mOv[key];
+          const dCard = dOv[key];
+          if (!mCard || !dCard || typeof mCard !== 'object' || typeof dCard !== 'object') return;
+          ['title', 'body'].forEach((field) => {
+            const mShared = String(mCard[field] == null ? '' : mCard[field]).replace(/\r\n/g, '\n');
+            const dShared = String(dCard[field] == null ? '' : dCard[field]).replace(/\r\n/g, '\n');
+            const plainM = ovPlainText(mShared);
+            const plainD = ovPlainText(dShared);
+            if (plainM && plainD && plainM === plainD) {
+              if (!/\n/.test(mShared) && /\n/.test(dShared)) {
+                mCard[field] = dShared;
+                fixed += 1;
+              }
+            }
+            const dNl = dCard.nl && dCard.nl[field] && typeof dCard.nl[field] === 'object' ? dCard.nl[field] : null;
+            if (!dNl) return;
+            if (!mCard.nl || typeof mCard.nl !== 'object') mCard.nl = {};
+            if (!mCard.nl[field] || typeof mCard.nl[field] !== 'object') mCard.nl[field] = {};
+            const mNl = mCard.nl[field];
+            ['phone', 'pc'].forEach((mk) => {
+              const dv = dNl[mk] != null ? String(dNl[mk]).replace(/\r\n/g, '\n') : null;
+              if (dv == null) return;
+              const mv = mNl[mk] != null ? String(mNl[mk]).replace(/\r\n/g, '\n') : '';
+              if (ovPlainText(dv) && ovPlainText(dv) === ovPlainText(mv || mCard[field] || '') && /\n/.test(dv) && !/\n/.test(mv)) {
+                mNl[mk] = dv;
+                fixed += 1;
+              }
+              if (!mv && /\n/.test(dv) && ovPlainText(dv) === ovPlainText(String(mCard[field] || ''))) {
+                mNl[mk] = dv;
+                fixed += 1;
+              }
+            });
+            /* 共用字段仍扁时，优先用任一端富换行抬回去 */
+            const rich = (/\n/.test(String(mNl.pc || '')) && mNl.pc)
+              || (/\n/.test(String(mNl.phone || '')) && mNl.phone)
+              || (/\n/.test(dShared) && dShared)
+              || null;
+            if (rich && !/\n/.test(String(mCard[field] || '')) && ovPlainText(rich) === ovPlainText(String(mCard[field] || ''))) {
+              mCard[field] = String(rich).replace(/\r\n/g, '\n');
+              fixed += 1;
+            }
+          });
+        });
+      });
+      return { fixed: fixed };
+    }
     async function pushStoreToDisk(opts) {
       const onProgress = opts && opts.onProgress;
+      const force = !!(opts && opts.force);
+      if (!diskReady && !force) {
+        lastDiskPushOk = false;
+        console.warn('[tb-draft] refuse push before diskReady', diskReadyReason);
+        return {
+          ok: false,
+          status: 409,
+          data: { ok: false, error: 'refuse-before-disk-ready', reason: diskReadyReason }
+        };
+      }
       const ensure = await ensureStoreHasNoEmbeddedDataUrl({ onProgress: onProgress });
       if (!ensure.ok) {
         lastDiskPushOk = false;
@@ -4709,6 +4856,12 @@
                 }
               };
             }
+            try {
+              const nlFix = preserveOverviewNewlinesFromDisk(store, prevData.store);
+              if (nlFix && nlFix.fixed) {
+                console.warn('[tb-draft] preserved overview newlines from disk', nlFix);
+              }
+            } catch (_eNl) { /* ignore */ }
           }
         }
       } catch (_eGuard) { /* 读不到旧稿时仍允许写入 */ }
@@ -4749,6 +4902,8 @@
         try { clearBrowserDraftCaches(); } catch (_eClr) {}
         storeDirty = false;
         syncSaveDraftBtn();
+        diskReady = true;
+        diskReadyReason = 'disk-authority';
         const diskMs = Math.max(
           storeUpdatedAtMs(data.store),
           Date.parse(String(data.updatedAt || '')) || 0
@@ -5130,19 +5285,22 @@
       const sharedStr = String(shared == null ? '' : shared).replace(/\r\n/g, '\n');
       if (!OV_NL_FIELDS[field]) return sharedStr;
       const mk = ovModeKey(mode);
+      const other = mk === 'pc' ? 'phone' : 'pc';
       const bag = over && over.nl && over.nl[field] && typeof over.nl[field] === 'object' ? over.nl[field] : null;
       const plain = ovPlainText(sharedStr);
-      if (bag && bag[mk] != null) {
-        const cand = String(bag[mk]).replace(/\r\n/g, '\n');
-        if (ovPlainText(cand) === plain) return cand;
-      }
-      /* 另一端分端稿 */
-      const other = mk === 'pc' ? 'phone' : 'pc';
-      if (bag && bag[other] != null) {
-        const cand2 = String(bag[other]).replace(/\r\n/g, '\n');
-        if (ovPlainText(cand2) === plain && /\n/.test(cand2)) return cand2;
-      }
-      /* 共用稿可含换行（writeOvFieldText 已改为正文保留换行，刷新不丢） */
+      const candMk = bag && bag[mk] != null ? String(bag[mk]).replace(/\r\n/g, '\n') : null;
+      const candOt = bag && bag[other] != null ? String(bag[other]).replace(/\r\n/g, '\n') : null;
+      /*
+       * 根因修复（2026-11-20）：手机/电脑分端稿若一端被冲成「无换行」、另一端仍有换行，
+       * 旧逻辑优先返回当前端 → 切到手机预览就像「换行没了」。
+       * 规则：纯字相同的前提下，优先返回「带换行」的那一份。
+       */
+      const sameMk = candMk != null && ovPlainText(candMk) === plain;
+      const sameOt = candOt != null && ovPlainText(candOt) === plain;
+      if (sameMk && /\n/.test(candMk)) return candMk;
+      if (sameOt && /\n/.test(candOt)) return candOt;
+      if (sameMk) return candMk;
+      if (/\n/.test(sharedStr)) return sharedStr;
       return sharedStr;
     }
     function writeOvFieldText(over, field, mode, editorVal) {
@@ -5163,14 +5321,29 @@
         bag.pc = legacy;
       }
       const oldOther = String(bag[other] != null ? bag[other] : (over[field] || ''));
-      bag[mk] = raw;
       const newPlain = ovPlainText(raw);
+      /*
+       * 本端 DOM 偶发读丢换行，另一端仍有换行且纯字相同：
+       * 禁止用「扁的」盖掉本端/共用稿，否则切预览端就像换行蒸发。
+       */
+      if (!/\n/.test(raw) && /\n/.test(oldOther) && newPlain === ovPlainText(oldOther)) {
+        bag[mk] = oldOther;
+        over[field] = oldOther;
+        return;
+      }
+      bag[mk] = raw;
       /*
        * 正文必须保留换行。旧逻辑写成 ovPlainText 导致刷新只剩纯字、分行全靠 nl；
        * 一旦保存时 DOM 读丢换行把 nl 盖掉，就会出现「字还在、换行没了」。
        */
       over[field] = raw;
-      if (newPlain === oldPlain) return;
+      if (newPlain === oldPlain) {
+        /* 纯字没变：把有换行的版本同步到另一端，避免手机/电脑各执一词 */
+        if (/\n/.test(raw) && ovPlainText(oldOther) === newPlain && !/\n/.test(oldOther)) {
+          bag[other] = raw;
+        }
+        return;
+      }
       bag[other] = remapOvBreaks(oldOther, oldPlain, newPlain);
     }
     /** 总览叠字框默认版式（相对图槽 %）；手机/电脑各一份 */
@@ -5972,6 +6145,14 @@
     function escField(field, text) {
       return isMultilineCopyField(field) ? nl2br(text) : esc(text);
     }
+    /** 叠字首屏直接建成 ov-lh-line，避免只靠事后 ensureOvLhStack / 被 textContent 盖掉 */
+    function ovNlStackHtml(text) {
+      const lines = String(text == null ? '' : text).replace(/\r\n/g, '\n').split('\n');
+      return (lines.length ? lines : ['']).map((l) => {
+        const t = esc(l);
+        return '<div class="ov-lh-line">' + (t ? t : '<br>') + '</div>';
+      }).join('');
+    }
     /** 四屏以下图外文案：允许 <b>/<strong>/<br>；Ctrl/⌘+B 切换粗体 + 按背景自动醒目字色 */
     function looksLikeRichHtml(s) {
       return /<\/?(?:b|strong|br)\b/i.test(String(s || ''));
@@ -6558,6 +6739,23 @@
           ${listItemsHtml(blockId, txt.items)}
         </div>`;
     }
+    /** 长文段落块（理念 / 诗等）：h3 + paras，可点改 */
+    function textProseBlockHtml(pid, mod) {
+      const blockId = mod.blockId || mod.id;
+      const txt = resolveDetailBlock(pid, blockId);
+      const bh = mod.bh || mod.label || blockId;
+      const paras = Array.isArray(txt.paras) ? txt.paras : [];
+      const foot = String(txt.foot || '').trim();
+      return `
+        <div class="block" data-mod-id="${esc(mod.id)}">
+          <div class="bh">${esc(bh)}</div>
+          ${edDetail(blockId, 'h3', txt.h3 || '', { tag: 'h3' })}
+          ${paras.map((t, i) =>
+            edDetail(blockId, 'paras', t, { tag: 'p', index: i })
+          ).join('')}
+          ${foot ? edDetail(blockId, 'foot', foot, { tag: 'p', extraClass: 'imp-foot' }) : ''}
+        </div>`;
+    }
     function psycheBlockHtml(pid) {
       const psy = resolveDetailBlock(pid, 'psyche');
       const paras = Array.isArray(psy.paras) ? psy.paras : [];
@@ -6606,6 +6804,7 @@
         return regionBlockHtml(pid, preset);
       }
       if (mod.type === 'textList') return textListBlockHtml(pid, mod);
+      if (mod.type === 'textProse') return textProseBlockHtml(pid, mod);
       if (mod.type === 'series') return seriesBlockHtml(p, mod);
       return '';
     }
@@ -6783,8 +6982,8 @@
             <div class="ov-add-fields">${addBtns || '<span class="ov-add-none">字段已齐</span>'}</div>
           </div>
           ${want.kicker ? wrap('kicker', '眉题', `<div class="k${blankClass(c.kicker)}"${attr('kicker', '眉题')}${tint('kicker')}>${esc(c.kicker || '')}</div>`) : ''}
-          ${want.title ? wrap('title', '标题', `<div class="t${blankClass(c.title)}"${attr('title', '标题')}${tint('title')}>${escField('title', c.title || '')}</div>`) : ''}
-          ${want.body ? wrap('body', '说明', `<div class="s${blankClass(c.body)}"${attr('body', '说明')}${tint('body')}>${escField('body', c.body || '')}</div>`) : ''}
+          ${want.title ? wrap('title', '标题', `<div class="t ov-lh-stack${blankClass(c.title)}"${attr('title', '标题')}${tint('title')}>${ovNlStackHtml(c.title || '')}</div>`) : ''}
+          ${want.body ? wrap('body', '说明', `<div class="s ov-lh-stack${blankClass(c.body)}"${attr('body', '说明')}${tint('body')}>${ovNlStackHtml(c.body || '')}</div>`) : ''}
           ${bulletsHtml}
           ${want.tag ? wrap('tag', '角标', `<div class="tag${blankClass(c.tag)}"${attr('tag', '角标')}${tint('tag')}>${esc(c.tag || '')}</div>`) : ''}
         </div>`;
@@ -8477,6 +8676,24 @@
     }
 
     /** 切换手机/电脑预览时，把总览叠字换成当前端的换行稿（字句仍共用） */
+    /** 把带 \\n 的叠字写进 DOM，并建成 ov-lh-line（禁止 textContent 直接盖掉后不建栈） */
+    function paintOvNlFieldEl(el, next) {
+      if (!el) return;
+      const text = String(next == null ? '' : next).replace(/\r\n/g, '\n');
+      const cur = readCopyFieldText(el);
+      if (cur === text && el.querySelector(':scope > .ov-lh-line')) {
+        ensureOvLhStack(el);
+        syncBlankClass(el);
+        return;
+      }
+      const lines = text.split('\n');
+      el.classList.add('ov-lh-stack');
+      el.innerHTML = (lines.length ? lines : ['']).map((l) => {
+        const t = esc(l);
+        return '<div class="ov-lh-line">' + (t ? t : '<br>') + '</div>';
+      }).join('');
+      syncBlankClass(el);
+    }
     function applyOvNlTexts() {
       const p = PRODUCTS.find((x) => x.id === currentId) || PRODUCTS[0];
       document.querySelectorAll('#stage .ov-slot[data-ov-edit="1"]').forEach((slot) => {
@@ -8487,9 +8704,7 @@
           const el = slot.querySelector('[data-ov-field="' + field + '"]');
           if (!el) return;
           const next = field === 'title' ? card.title : card.body;
-          if (readCopyFieldText(el) === next) return;
-          el.textContent = next;
-          syncBlankClass(el);
+          paintOvNlFieldEl(el, next);
         });
       });
     }
@@ -8646,8 +8861,9 @@
           : '手机端 · 图高/叠字框位/换行只记手机；字句两端共用';
       }
       applyRegionViewHeights();
-      applyOvCopyLayouts();
+      /* 先写入分端换行并建 ov-lh-line，再套版式；旧顺序 layouts→nlTexts(textContent) 会拆掉刚建好的分行 */
       applyOvNlTexts();
+      applyOvCopyLayouts();
     }
 
     /** 定位舞台上正在编辑的那块真实图槽（用于预览同像素尺寸） */
@@ -11481,20 +11697,30 @@
       b.onclick = () => render(p.id);
       tabs.appendChild(b);
     });
-    render(readInitialTab());
-    /* 启动：只认磁盘权威稿；成功后清空浏览器旧草稿缓存 */
+    /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */
+    currentId = readInitialTab();
+    setSaveHint('正在载入本地磁盘稿…');
     (async () => {
       const h = await hydrateStoreFromDiskIfNewer();
       if (h && h.ok && h.used === 'disk') {
         render(currentId, { skipLiveFlush: true });
         setSaveHint('已载入本地磁盘最新稿（浏览器库已停用）');
       } else if (h && h.ok && h.used === 'empty') {
+        diskReady = true;
+        diskReadyReason = 'empty-disk';
+        render(currentId, { skipLiveFlush: true });
         setSaveHint('磁盘尚无草稿；编辑后请点「保存草稿」写入本地最新文件');
       } else {
-        setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（不再使用浏览器库）');
+        diskReady = false;
+        diskReadyReason = (h && h.reason) || 'hydrate-fail';
+        render(currentId, { skipLiveFlush: true });
+        setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（暂禁止覆盖写盘）');
       }
     })().catch(() => {
-      setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（不再使用浏览器库）');
+      diskReady = false;
+      diskReadyReason = 'hydrate-exception';
+      try { render(currentId || readInitialTab(), { skipLiveFlush: true }); } catch (_eR) { /* ignore */ }
+      setSaveHint('未能读取本地磁盘稿：请确认 18080 已开（暂禁止覆盖写盘）');
     });
     /* 写生台：规模区空则从本页 assets URL 自动补（写进「本浏览器」草稿；与 Playwright 无头库无关） */
     (async () => {
