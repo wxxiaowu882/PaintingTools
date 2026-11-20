@@ -3217,17 +3217,19 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    /** Pro 详情 · 顶栏→心态→换挡→薄名单→理念→诗→证图旁文→货归位→决策→拍前…（基线可迭代） */
+    /**
+     * Pro 详情 · 顶栏→心态→换挡→理念→诗→课件→写生台→三工具→决策→拍前…
+     * 2026-11-20：撤独立证图旁文；相近（课件/写生台）靠前，三工具靠后。
+     */
     const MODULE_PRESET_PRO = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
       { id: 'psyche', type: 'psyche', label: '学习心态', on: true },
       { id: 'overview', type: 'overview', label: '换挡图（总览）', on: true },
       { id: 'ideology', type: 'textProse', blockId: 'ideology', bh: '理念短篇', label: '理念短篇', on: true },
-      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗', label: '诗·能改的房间', on: true },
-      { id: 'proof', type: 'textList', blockId: 'proof', bh: '证图旁文', label: '证图旁文', on: true },
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗', label: '诗·那间房间', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '货·视觉领悟课件', on: true },
       { id: 'region-desk', type: 'region', regionId: 'desk', label: '货·写生台', on: true },
       { id: 'region-tools', type: 'region', regionId: 'tools', label: '货·三工具', on: true },
-      { id: 'region-course', type: 'region', regionId: 'course', label: '货·视觉领悟课件', on: true },
       { id: 'region-term', type: 'region', regionId: 'term', label: '决策·单买与Pro', on: true },
       { id: 'important', type: 'important', label: '拍前看清', on: true },
       { id: 'copyright', type: 'textList', blockId: 'copyright', bh: '版权声明', label: '版权声明', on: true },
@@ -3236,9 +3238,27 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
+    const PRO_MODULE_ORDER = MODULE_PRESET_PRO.map((m) => m.id);
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
     const PRO_NARRATIVE_V = 5;
+    function orderProModules(list) {
+      const drop = { thinlist: 1, proof: 1 };
+      const map = new Map();
+      (list || []).forEach((m) => {
+        if (!m || !m.id || drop[m.id]) return;
+        if (!map.has(m.id)) map.set(m.id, m);
+      });
+      const out = [];
+      PRO_MODULE_ORDER.forEach((id) => {
+        if (map.has(id)) {
+          out.push(map.get(id));
+          map.delete(id);
+        }
+      });
+      map.forEach((m) => out.push(m));
+      return out.length ? out : cloneModules(MODULE_PRESET_PRO);
+    }
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
       MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
       MODULE_PRESET_MU.filter((m) =>
@@ -3376,39 +3396,31 @@
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
-      /* Pro 叙事 v3：顶栏→心态→换挡→薄名单→理念→诗→证→货→决策→拍前；贴图不碰；文案回落 DETAIL_DEFAULTS_PRO */
+      /* Pro：只修模块序/缺块；禁止清空 overviewCopy / detailText（2026-11-20） */
       if (pid === 'pro') {
         let dirty = false;
         if (bag.proNarrativeV !== PRO_NARRATIVE_V) {
-          bag.modules = defaultModulesFor('pro');
-          /* 禁止清空 overviewCopy：用户换挡叠字/分端换行会丢（2026-11-20 事故） */
-          if (!bag.detailText) bag.detailText = {};
-          [
-            'overviewBoard', 'important', 'psyche',
-            'topbar', 'thinlist', 'ideology', 'poem', 'proof',
-            'region_desk', 'region_tools', 'region_course', 'region_term',
-            'copyright', 'supplement', 'combo', 'after', 'series'
-          ].forEach((k) => { delete bag.detailText[k]; });
+          bag.modules = orderProModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('pro'));
           seedProMainBoxesIfEmpty(bag);
           repairProPsychePushedFingerprint(bag);
           bag.proNarrativeV = PRO_NARRATIVE_V;
           dirty = true;
         } else {
           seedProMainBoxesIfEmpty(bag);
-          const nThin = bag.modules.length;
-          bag.modules = bag.modules.filter((m) => m && m.id !== 'thinlist');
-          if (bag.modules.length !== nThin) dirty = true;
-          if (bag.detailText && bag.detailText.thinlist) {
-            delete bag.detailText.thinlist;
-            dirty = true;
+          const before = JSON.stringify((bag.modules || []).map((m) => m && m.id));
+          bag.modules = orderProModules(bag.modules);
+          if (JSON.stringify((bag.modules || []).map((m) => m && m.id)) !== before) dirty = true;
+          if (bag.detailText) {
+            if (bag.detailText.thinlist) { delete bag.detailText.thinlist; dirty = true; }
+            if (bag.detailText.proof) { delete bag.detailText.proof; dirty = true; }
           }
           const ids = new Set(bag.modules.map((m) => m && m.id));
           const need = [
-            'topbar', 'psyche', 'overview', 'ideology', 'poem', 'proof',
-            'region-desk', 'region-tools', 'region-course', 'region-term', 'important', 'copyright'
+            'topbar', 'psyche', 'overview', 'ideology', 'poem',
+            'region-course', 'region-desk', 'region-tools', 'region-term', 'important', 'copyright'
           ];
           if (need.some((id) => !ids.has(id))) {
-            bag.modules = defaultModulesFor('pro');
+            bag.modules = orderProModules(defaultModulesFor('pro').concat(bag.modules || []));
             dirty = true;
           }
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
@@ -3765,17 +3777,11 @@
         h3: '《能改的房间》',
         /* 正文单框；节与节空行；落款并入正文，避免再出第二个框 */
         paras: [
-          '有人用千言万语描一束光，\n有人在想象里把影子背熟。\n可美若只住在句子里，\n心总隔着一层纱。\n\n你本就活在看得见的世界——\n何须处处请语言来翻译。\n会走路的人，偶尔也想放下拐杖，\n用自己的眼睛，重新遇见光。\n\n于是我们留了一间\n沙盒——可实验的场景，能改的房间。\n灯可近可远，影可柔可利，\n你拧一下，世界就答你一声。\n\n这里的光比日常更纯粹些，\n像把散碎的天光，轻轻收成一条可辨的路。\n注解只站在侧旁，指一指去处；\n主角回到灯下，与你相对而坐。\n\n快照只给你一个答案，\n沙盒给你一整段变化——\n连贯的，亲历的，像自己做过的事。\n记得住的，往往不是定义，\n是那一盏灯下，某一侧脸的明暗。\n\n百闻不如一见。\n千言万语，不如一眼。\n见过，就会；\n熟了以后，改一幅人像的光影去贴合心意，\n会像站起身来走路，\n像下一秒的呼吸——\n不是算出来的，\n是涌出来的。\n\n若你愿意，\n请进来看看。\n美学，是看会的。\n\n说了这么多，看几眼真场景。'
+          '有人用千言万语描一束光，\n有人在想象里把影子背熟。\n可美若只住在句子里，\n心总隔着一层纱。\n\n你本就活在看得见的世界——\n何须处处请语言来翻译。\n会走路的人，偶尔也想放下拐杖，\n用自己的眼睛，重新遇见光。\n\n于是我们留了一间\n沙盒——可实验的场景，能改的房间。\n灯可近可远，影可柔可利，\n你拧一下，世界就答你一声。\n\n这里的光比日常更纯粹些，\n像把散碎的天光，轻轻收成一条可辨的路。\n注解只站在侧旁，指一指去处；\n主角回到灯下，与你相对而坐。\n\n快照只给你一个答案，\n沙盒给你一整段变化——\n连贯的，亲历的，像自己做过的事。\n记得住的，往往不是定义，\n是那一盏灯下，某一侧脸的明暗。\n\n百闻不如一见。\n千言万语，不如一眼。\n见过，就会；\n熟了以后，改一幅人像的光影去贴合心意，\n会像站起身来走路，\n像下一秒的呼吸——\n不是算出来的，\n是涌出来的。\n\n若你愿意，\n请进来看看。\n美学，是看会的。'
         ]
       },
-      proof: {
-        h3: '说了这么多，看几眼真场景。',
-        items: [
-          '图一 · 变化：灯挪一寸，明暗跟着走——是一段变化，不是一张死角。',
-          '图二 · 地图在侧：解析只在旁边指一下；中间仍是光和影。',
-          '图三 · 图景：记住的，往往是某盏灯下，半边脸的样子。'
-        ]
-      },
+      /* 证图旁文已撤：旁证交给课件本身；保留空对象以免旧引用报错 */
+      proof: { h3: '', items: [] },
       important: {
         h3: '拍前看清',
         lead: '拍下得到的是兑换短码，用来开通；不是账号密码，不是网盘整包课，也不是录播视频。',
@@ -3892,7 +3898,7 @@
       region_course: {
         bh: '货 · 视觉领悟课件',
         h3: 'ⅢⅣ · 视觉领悟系列（Pro 专属）',
-        hint: 'Ⅲ · 基础课件：光影结构、色彩、构图、氛围。\n不是视频课；是进得去、拧得动的 3D 理论场景——旁边有标注和童画师解析指路。\n\nⅣ · 人像课件：头骨·骨点·肌肉·五官的结构基础，以及头部造型规律。\n同上，视觉领悟系列；人像这条线上的看与懂。\n\n写生台 · 三工具 · 基础课件 · 人像课件\n单买写生台或三工具不含本系列。',
+        hint: '下面，就让我们进｢那间房间｣看一看。\n\nⅢ · 基础课件：光影结构、色彩、构图、氛围。\n不是视频课；是进得去、拧得动的 3D 理论场景——旁边有标注和童画师解析指路。\n\nⅣ · 人像课件：头骨·骨点·肌肉·五官的结构基础，以及头部造型规律。\n同上，视觉领悟系列；人像这条线上的看与懂。\n\n写生台 · 三工具 · 基础课件 · 人像课件\n单买写生台或三工具不含本系列。',
         foot: '图后补：少而精彩；禁止播放器进度条观感。'
       },
       region_term: {
