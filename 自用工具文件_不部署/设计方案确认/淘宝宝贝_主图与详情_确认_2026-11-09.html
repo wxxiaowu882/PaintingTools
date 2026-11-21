@@ -3179,12 +3179,12 @@
       { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
     ];
     /* Pro：厚归位货图 + 决策（图后补）；理念/诗走 textProse */
-    /* 诗后货架：无 ⅠⅡⅢⅣ 阅读序编号；课件拆基础/人像；房间硬图单独一槽 */
+    /* 诗后：房间感性图文 → 规模证明（统计+列表图）；货段不写 ⅠⅡⅢⅣ */
     const PRO_REGIONS = [
       { id: 'room', bh: '先进来看一眼', title: '｢那间房间｣' },
-      { id: 'courseBase', bh: '货 · 基础课件', title: '基础课件 · 视觉领悟（Pro 专属）' },
-      { id: 'coursePort', bh: '货 · 人像课件', title: '人像课件 · 视觉领悟（Pro 专属）' },
-      { id: 'desk', bh: '货 · 写生台', title: '3D 写生台' },
+      { id: 'courseBase', bh: '规模 · 基础', title: '视觉领悟 · 基础　74 间' },
+      { id: 'coursePort', bh: '规模 · 人像', title: '视觉领悟 · 人像　110 间' },
+      { id: 'desk', bh: '规模 · 写生台', title: '写生台　208 间' },
       { id: 'tools', bh: '货 · 三工具', title: '三工具' },
       { id: 'term', bh: '决策 · 单买与 Pro', title: '单买，还是 Pro' }
     ];
@@ -3235,9 +3235,8 @@
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
     /**
-     * Pro 详情 · 诗后重做（2026-11-20）：
-     * 过渡 → 房间硬图 → 基础课件 → 人像课件 → 写生台 → 三工具 → 决策 → 拍前…
-     * 撤证图旁文；货段标题不用 ⅠⅡⅢⅣ。
+     * Pro 详情 · 诗后：
+     * 进房过渡 → 房间感性图文 → 规模门闩 → 基础/人像/写生规模图 → 三工具薄述 → 决策…
      */
     const MODULE_PRESET_PRO = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
@@ -3247,9 +3246,10 @@
       { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗', label: '诗·那间房间', on: true },
       { id: 'bridge', type: 'textProse', blockId: 'bridge', bh: '过渡', label: '诗后过渡', on: true },
       { id: 'region-room', type: 'region', regionId: 'room', label: '房间硬图', on: true },
-      { id: 'region-course-base', type: 'region', regionId: 'courseBase', label: '货·基础课件', on: true },
-      { id: 'region-course-port', type: 'region', regionId: 'coursePort', label: '货·人像课件', on: true },
-      { id: 'region-desk', type: 'region', regionId: 'desk', label: '货·写生台', on: true },
+      { id: 'scaleGate', type: 'textProse', blockId: 'scaleGate', bh: '规模门闩', label: '规模门闩', on: true },
+      { id: 'region-course-base', type: 'region', regionId: 'courseBase', label: '规模·基础', on: true },
+      { id: 'region-course-port', type: 'region', regionId: 'coursePort', label: '规模·人像', on: true },
+      { id: 'region-desk', type: 'region', regionId: 'desk', label: '规模·写生台', on: true },
       { id: 'region-tools', type: 'region', regionId: 'tools', label: '货·三工具', on: true },
       { id: 'region-term', type: 'region', regionId: 'term', label: '决策·单买与Pro', on: true },
       { id: 'important', type: 'important', label: '拍前看清', on: true },
@@ -3262,7 +3262,7 @@
     const PRO_MODULE_ORDER = MODULE_PRESET_PRO.map((m) => m.id);
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
-    const PRO_NARRATIVE_V = 5;
+    const PRO_NARRATIVE_V = 6;
     function orderProModules(list) {
       const drop = {
         thinlist: 1,
@@ -3447,7 +3447,8 @@
           const ids = new Set(bag.modules.map((m) => m && m.id));
           const need = [
             'topbar', 'psyche', 'overview', 'ideology', 'poem', 'bridge',
-            'region-room', 'region-course-base', 'region-course-port',
+            'region-room', 'scaleGate',
+            'region-course-base', 'region-course-port',
             'region-desk', 'region-tools', 'region-term', 'important', 'copyright'
           ];
           if (need.some((id) => !ids.has(id))) {
@@ -3816,12 +3817,18 @@
         h3: '下面，就让我们进｢那间房间｣看一看。',
         paras: []
       },
+      scaleGate: {
+        h3: '房间按知识点来，不按相册来。',
+        paras: [
+          '上面是「看会」与「练会」的走法。\n这些｢房间｣按美学知识体系排开：一间对应一个点，顺序即架构。\n下面只报规模——体系现在铺开了多少。'
+        ]
+      },
       important: {
         h3: '拍前看清',
         lead: '拍下得到的是兑换短码，用来开通；不是账号密码，不是网盘整包课，也不是录播视频。',
         items: [
-          '合辑含：写生台、三工具、基础课件、人像课件（后两组为视觉领悟系列 · Pro 专属）',
-          '课件是要自己看的 3D 理论课件，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
+          '合辑含：写生台、三工具、视觉领悟·基础与人像（后两组为 Pro 专属）',
+          '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
           '电脑、手机、平板，浏览器即可；安卓 App 见发货说明'
         ],
         flows: [
@@ -3924,33 +3931,33 @@
         foot: '图位：1～2 张（灯可拧 / 视角可转 / 标注在侧）。'
       },
       region_courseBase: {
-        bh: '货 · 基础课件',
-        h3: '基础课件 · 视觉领悟（Pro 专属）',
-        hint: '光影结构、色彩、构图、氛围。\n进得去、拧得动；旁边有标注和童画师解析指路。',
-        foot: '图位：每主题精选，宁少勿杂。'
+        bh: '规模 · 基础',
+        h3: '视觉领悟 · 基础　74 间',
+        hint: '光影结构 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可拧灯、可转视角）。',
+        foot: '下贴：基础课表 / 场景列表长图。'
       },
       region_coursePort: {
-        bh: '货 · 人像课件',
-        h3: '人像课件 · 视觉领悟（Pro 专属）',
-        hint: '头骨·骨点·肌肉·五官结构基础，以及头部造型规律。\n人像这条线上的看与懂。',
-        foot: '图位：结构 / 造型精选。\n单买写生台或三工具，不含本系列。'
+        bh: '规模 · 人像',
+        h3: '视觉领悟 · 人像　110 间',
+        hint: '头骨·骨点·肌肉 3 间 · 五官 5 间——3D 结构房间（专攻结构，光影面板从简）。\n头部造型规律 102 间——外轮廓 / 明暗交界。\n合计人像理论房间 110。',
+        foot: '下贴：结构目录、造型规律课表长图。\n单买写生台或三工具，不含本系列。'
       },
       region_desk: {
-        bh: '货 · 写生台',
-        h3: '3D 写生台',
-        hint: '几何体·静物写生台、人像写生台——两间能写生的房间。\n灯能调，视角能转，氛围、环境、色阶都能设，尽量贴近画室里那种光。\n店内也可以分开看这两品的详情。',
-        foot: '图位：两台各至少一帧（认货清晰即可）。'
+        bh: '规模 · 写生台',
+        h3: '写生台　208 间',
+        hint: '静物写生 61 · 肖像写生 147。\n专门用来「练会」的房间。',
+        foot: '下贴：写生场景列表长图。'
       },
       region_tools: {
         bh: '货 · 三工具',
         h3: '三工具',
-        hint: '晓阶（看色阶为主，网格是带的）、晓色（调色与练习）、晓摹（叠图起型、核对形）。\n写生台让你看见；这三件帮你看准一点。\n店内亦可单看详情。',
-        foot: '图位：晓阶突出色阶，勿把网格画成主卖点。'
+        hint: '晓阶、晓色、晓摹：把看见的再看准一点。\n此处不占主戏；店内可单看详情。',
+        foot: ''
       },
       region_term: {
         bh: '决策 · 单买与 Pro',
         h3: '单买，还是 Pro',
-        hint: '只缺一件：去店里看那一件就够。\n想把合辑收齐，并带上基础与人像两组课件：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
+        hint: '只缺一件：去店里看那一件就够。\n想收齐写生台，并带上视觉领悟（基础 + 人像）与三工具：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
         foot: ''
       }
     };
@@ -6817,7 +6824,7 @@
       const foot = String(txt.foot || '').trim();
       const proseClass = blockId === 'poem'
         ? ' prose-poem'
-        : (blockId === 'bridge' ? ' prose-bridge' : '');
+        : ((blockId === 'bridge' || blockId === 'scaleGate') ? ' prose-bridge' : '');
       return `
         <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
