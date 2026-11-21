@@ -6207,7 +6207,8 @@
     }
     /** 四屏以下图外文案：允许 <b>/<strong>/<br>；Ctrl/⌘+B 切换粗体 + 按背景自动醒目字色 */
     function looksLikeRichHtml(s) {
-      return /<\/?(?:b|strong|br)\b/i.test(String(s || ''));
+      /* 含 div/p：回车时常被 CE 写成块；须走富文本消毒，不能当纯字转义 */
+      return /<\/?(?:b|strong|br|div|p|span)\b/i.test(String(s || ''));
     }
     function plainFromMaybeHtml(s) {
       const raw = String(s == null ? '' : s);
@@ -6311,9 +6312,19 @@
             return;
           }
           if (tag === 'div' || tag === 'p') {
-            const br = document.createElement('br');
+            /*
+             * 回车在 contenteditable 里常变成 <div>下一行</div>。
+             * 旧逻辑先拆出子节点再在块后插 <br>，会变成「上一行下一行<br>」——换行看起来丢了。
+             * 正确：若前面已有内容且不是 <br>，先在块前插 <br>，再拆开块。
+             */
+            const prev = child.previousSibling;
+            const prevIsBr = prev && prev.nodeType === 1 && String(prev.tagName || '').toLowerCase() === 'br';
+            const hasPrevContent = !!(prev && !prevIsBr && (
+              (prev.nodeType === 3 && String(prev.textContent || '').length) ||
+              (prev.nodeType === 1)
+            ));
+            if (hasPrevContent) node.insertBefore(document.createElement('br'), child);
             while (child.firstChild) node.insertBefore(child.firstChild, child);
-            if (child.nextSibling) node.insertBefore(br, child.nextSibling);
             child.remove();
             return;
           }
@@ -6337,7 +6348,13 @@
     function readRichFieldHtml(el) {
       if (!el) return '';
       applyRichBoldAccents(el);
-      return sanitizeRichHtml(el.innerHTML || '');
+      /* 消毒前先记下可见换行：若块级回车被洗丢，用 innerText 的 \\n 兜底成 <br> */
+      const plainBefore = String(el.innerText || '').replace(/\u00a0/g, ' ').replace(/\r/g, '');
+      let html = sanitizeRichHtml(el.innerHTML || '');
+      if (/\n/.test(plainBefore) && !/<br\s*\/?>/i.test(html)) {
+        html = nl2br(plainBefore.replace(/\n+$/g, ''));
+      }
+      return html;
     }
     function richFieldLooksBlank(el) {
       if (!el) return true;
