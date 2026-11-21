@@ -42,13 +42,23 @@
     /* 顶栏按钮（左上场景选择 + 右上菜单）：弱化亮度 + 上移，兼容刘海安全区；左边贴边 */
     /* 顶栏 z-index 高于提示条(4500)；加载遮罩 #scene-loader 须更高，避免进度条期间露出可点控件 */
     /* 与右上问号/汉堡同高同行：固定 44px，避免矮盒子顶对齐后视觉偏上 */
-    #top-left-scene-btn{top:20px !important; left:max(6px, env(safe-area-inset-left, 0px)) !important; height:44px !important; box-sizing:border-box !important; padding:0 8px 0 6px !important; display:flex !important; align-items:center !important; opacity:0.82; transform:translateY(calc(env(safe-area-inset-top, 0px) - 16px)); z-index:7001 !important;}
+    /* 高度随换行增高；min 44 与右上问号/汉堡视觉对齐 */
+    #top-left-scene-btn{top:20px !important; left:max(6px, env(safe-area-inset-left, 0px)) !important; height:auto !important; min-height:44px !important; max-width:min(78vw, 380px); box-sizing:border-box !important; padding:6px 8px 6px 6px !important; display:flex !important; align-items:center !important; opacity:0.82; transform:translateY(calc(env(safe-area-inset-top, 0px) - 16px)); z-index:7001 !important;}
     /* 防回归：模型画布区域保持固定铺满，不受顶栏位移影响 */
     #canvas-container{top:0 !important; right:0 !important; bottom:0 !important; left:0 !important;}
     #top-left-scene-btn span{color:rgba(255,255,255,0.78) !important;}
     #top-left-scene-btn .solid-scene-label, #top-left-scene-btn #scene-trigger-top { font-size:12px !important; }
+    /* 课名过长换行，避免单行省略看不全编号+标题 */
+    #top-left-scene-btn .solid-scene-label { flex-shrink:0; align-self:flex-start; margin-top:0.15em; }
+    #top-left-scene-btn #scene-trigger-top {
+      white-space:normal !important; overflow:visible !important; text-overflow:unset !important;
+      line-height:1.35; word-break:break-word; overflow-wrap:anywhere;
+      max-width:min(68vw, 320px); display:inline-block; vertical-align:middle;
+    }
+    #top-left-scene-btn .solid-scene-chevron { flex-shrink:0; align-self:flex-start; margin-top:0.2em; }
     @media (min-width: 900px) {
       #top-left-scene-btn .solid-scene-label, #top-left-scene-btn #scene-trigger-top { font-size:14px !important; }
+      #top-left-scene-btn #scene-trigger-top { max-width:min(52vw, 360px); }
     }
     .control-panel{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:96%;max-width:380px;background:rgba(15,15,15,0.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px 14px;z-index:100;color:#fff;touch-action:none;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);box-shadow:0 10px 40px rgba(0,0,0,0.8);}
     .control-panel input[type=range]{touch-action:pan-x;} .control-panel.minimized { bottom: 15px; padding-bottom: 6px; } .control-panel.minimized .panel-content { display: none; }
@@ -286,7 +296,7 @@
     </script>
     <div id="perf-test-overlay" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9100;pointer-events:none;background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 14px;align-items:center;justify-content:center;gap:10px;flex-direction:row;border-bottom:1px solid rgba(255,255,255,0.06);"> <div class="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin shrink-0"></div> <div style="min-width:0;text-align:left;"> <div class="font-hairline text-[10px] tracking-[0.14em] text-white/80">首次进入：后台检测设备渲染…</div> <div id="perf-test-phase" class="text-[8px] text-white/40 mt-0.5">可先浏览课程列表</div> </div> </div>
     <div id="top-left-scene-btn" style="position:fixed; top:20px; left:max(6px, env(safe-area-inset-left, 0px)); z-index:7001; cursor:pointer; background:rgba(15,15,15,0.7); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.1); border-radius:10px; display:flex; align-items:center; gap:4px; box-shadow:0 4px 15px rgba(0,0,0,0.5); transition:all 0.3s;" onclick="openSceneGridModal()"> <span class="solid-scene-label" style="color:#fff; font-weight:400; letter-spacing:0;">场景：</span>
-    <span id="scene-trigger-top" style="color:#fff; font-weight:normal; max-width:min(72vw, 320px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">点击选择...</span> <span style="color:#666; font-size:10px;">▼</span> </div>
+    <span id="scene-trigger-top" style="color:#fff; font-weight:normal;">点击选择...</span> <span class="solid-scene-chevron" style="color:#666; font-size:10px;">▼</span> </div>
     <button type="button" id="solid-lesson-nav-prev" class="solid-lesson-nav" hidden aria-label="上一课" title="上一课"><span class="solid-lesson-nav-chevron" aria-hidden="true">‹</span><span class="solid-lesson-nav-label">上一课</span></button>
     <button type="button" id="solid-lesson-nav-next" class="solid-lesson-nav" hidden aria-label="下一课" title="下一课"><span class="solid-lesson-nav-chevron" aria-hidden="true">›</span><span class="solid-lesson-nav-label">下一课</span></button>
     <div id="menu-trigger-overlay" onclick="toggleMenu()"><span class="menu-line line-1"></span><span class="menu-line line-2"></span><span class="menu-line line-3"></span></div>
@@ -2283,6 +2293,8 @@
     else if (s === 'intersect_pyramid') { const g1 = _solidGetBuiltinGeoCache('intersect_pyramid_g1', () => { const g = new THREE.ConeGeometry(2.2, 4, 4).toNonIndexed(); g.computeVertexNormals(); return g; }); const m1 = new THREE.Mesh(g1, sysMaterials.flat.clone()); m1.rotation.y = Math.PI / 4; const g2 = _solidGetBuiltinGeoCache('intersect_pyramid_g2', () => { const g = new THREE.BoxGeometry(4.5, 1.2, 1.2).toNonIndexed(); g.computeVertexNormals(); return g; }); const m2 = new THREE.Mesh(g2, sysMaterials.flat.clone()); m2.rotation.y = Math.PI / 4; m2.position.y = -0.5; obj3d.add(m1); obj3d.add(m2); yOffset = 2.0; }
     obj3d.position.set(...item.pos); obj3d.rotation.set(...item.rot); obj3d.scale.set(...item.scale);
     obj3d.userData = { type: 'builtin', shape: s, isFlat: false, customColor: item.color }; obj3d.traverse(c => { if(c.isMesh) { c.material.color.set(item.color); c.userData.customColor = item.color; } }); sceneGroup.add(obj3d);
+    // 与单形体/画框一致：组合体也须 onLoadItem，否则引出线/取色线/探针等插件标注不会恢复（701 组合体曾因此「丢标注」）
+    if (window.PluginManager) window.PluginManager.trigger('onLoadItem', { obj: obj3d, itemData: item });
     solidSceneApplyItemMaterial(obj3d, item, _sceneEnvDefaultMat);
     } else {
     let geo; if(s === 'sphere') { geo = _solidGetBuiltinGeoCache('sphere', () => new THREE.SphereGeometry(2, 64, 64)); }
@@ -2596,14 +2608,21 @@
             } catch (_e) {}
             return '';
         }
-        /** 对外沟通用场景编号：优先 uid；肖像名称前缀「01 桌上…」亦可 */
+        /** 对外沟通用场景编号：优先 uid；其次 id；名称前缀「01 桌上…」亦可 */
         function solidScenePublicId(sceneData) {
             try {
                 if (sceneData && sceneData.uid != null && String(sceneData.uid).trim() !== '') {
                     return String(sceneData.uid).trim();
                 }
+                if (sceneData && sceneData.id != null) {
+                    const id = String(sceneData.id).trim();
+                    // 纯课号或「913_…」类，避免把 UUID 整段贴上顶栏
+                    if (/^\d{1,4}[a-z]?$/i.test(id)) return id;
+                    const idm = id.match(/^(\d{1,4}[a-z]?)(?:[_-]|$)/i);
+                    if (idm) return idm[1];
+                }
                 const nm = sceneData && sceneData.name != null ? String(sceneData.name).trim() : '';
-                const m = nm.match(/^(\d{1,4})(?:\s+|·)/);
+                const m = nm.match(/^(\d{1,4}[a-z]?)(?:\s+|·)/i);
                 if (m) return m[1];
             } catch (_e) {}
             return '';
@@ -2767,12 +2786,14 @@
         }
         function solidSceneTriggerLabel(sceneData, idx) {
             const name = (sceneData && sceneData.name) ? String(sceneData.name) : (`场景 ${(Number(idx) || 0) + 1}`);
-            if (!solidIsHeadformSandbox()) return name;
+            // 与课表列表一致：顶栏也带对外编号，便于口头对课
+            const titled = (typeof solidSceneListTitle === 'function') ? solidSceneListTitle(sceneData, name) : name;
+            if (!solidIsHeadformSandbox()) return titled;
             try {
                 const lab = sceneData && sceneData.meta && sceneData.meta.modelLabel != null ? String(sceneData.meta.modelLabel).trim() : '';
-                if (lab) return name + ' · ' + lab;
+                if (lab) return titled + ' · ' + lab;
             } catch (_e) {}
-            return name;
+            return titled;
         }
         function solidHeadformLessonMemKey() {
             return 'SolidConsumer_HeadformLesson_v1';

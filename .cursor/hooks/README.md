@@ -6,6 +6,7 @@
 
 | 事件 | 脚本 | 作用 |
 |------|------|------|
+| `preToolUse`（AskQuestion） | `hooks/block-ask-question.js` | **硬拦** Questions 弹框（`failClosed: true`）；意见写正文 |
 | `preToolUse`（Write / StrReplace / Delete / EditNotebook） | `hooks/protect-docs-json.js` | 拦截对手改 `docs/json` 权威产物 |
 | `beforeShellExecution` | `hooks/protect-docs-json-shell.js` | 拦截重定向 / sed 等疑似手改 `docs/json`；**允许** `node …/scripts`、`npm run` 等生成脚本 |
 | `afterShellExecution` | `hooks/after-shell-fail-mark.js` | 识别 `FAILED in shell` / wait 失败等，写入临时标记（系统临时目录，不进仓库） |
@@ -24,6 +25,9 @@
 在仓库根：
 
 ```bash
+echo '{"tool_name":"AskQuestion","tool_input":{"title":"x"}}' | node .cursor/hooks/block-ask-question.js
+# 期望含 "deny"
+
 echo '{"tool_name":"Write","tool_input":{"path":"docs/json/foo.json"}}' | node .cursor/hooks/protect-docs-json.js
 # 期望含 "deny"
 

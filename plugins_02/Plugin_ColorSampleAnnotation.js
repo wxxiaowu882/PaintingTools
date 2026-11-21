@@ -61,22 +61,24 @@ window.ColorSampleAnnotationManager = {
     },
 
     ensureDOM: function () {
-        if (!document.getElementById('anno-cs-style-inject')) {
-            const style = document.createElement('style');
-            style.id = 'anno-cs-style-inject';
-            style.innerHTML = `
+        const cssText = `
                 #anno-cs-layer { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 52 !important; overflow: hidden; }
                 #anno-cs-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
                 .anno-cs-end { pointer-events: auto; cursor: grab; }
                 .anno-cs-ring { pointer-events: auto; cursor: pointer; fill: none; }
                 /* 取色标签对齐经典引线：暖米白字，边框/引线仍跟 lineColor（勿死白抢戏） */
                 /* width:max-content 避免贴边时 absolute+width:auto 的 shrink-to-fit 把框压成一字竖条 */
-                .anno-cs-label { position:absolute; pointer-events:auto; cursor:pointer; border:1px solid #0df; color:rgba(232, 224, 212, 0.92); padding:4px 8px; font-size:11px; line-height:1.45; box-sizing:border-box; font-weight:700; font-family:'Inter', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto; white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; user-select:none; border-radius:2px; transition:opacity 0.2s; box-shadow:0 4px 10px rgba(0,0,0,0.5); transform:translate(0,-50%); width:max-content; max-width:260px; display:inline-flex; align-items:center; justify-content:flex-start; }
+                .anno-cs-label { position:absolute; pointer-events:auto; cursor:pointer; border:1px solid #0df; color:rgba(232, 224, 212, 0.92); padding:2px 6px; font-size:13px; line-height:1.4; box-sizing:border-box; font-weight:700; font-family:'Inter', ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto; white-space:pre-wrap; overflow-wrap:break-word; word-break:normal; user-select:none; border-radius:2px; transition:opacity 0.2s; box-shadow:0 4px 10px rgba(0,0,0,0.5); transform:translate(0,-50%); width:max-content; max-width:260px; display:inline-flex; align-items:center; justify-content:flex-start; }
                 /* 编辑态完全对齐经典引线 */
                 .anno-cs-label.editing { background:#fff !important; color:#000 !important; outline:none; border-color:#fff !important; box-shadow:0 0 10px rgba(0,210,255,0.5) !important; user-select:text !important; cursor:text !important; }
             `;
+        let style = document.getElementById('anno-cs-style-inject');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'anno-cs-style-inject';
             document.head.appendChild(style);
         }
+        style.innerHTML = cssText;
         if (!document.getElementById('anno-cs-layer')) {
             const layer = document.createElement('div');
             layer.id = 'anno-cs-layer';
