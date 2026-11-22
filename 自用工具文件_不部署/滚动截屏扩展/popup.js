@@ -1,7 +1,36 @@
 /**
  * 启动器：记住目标页 → 靠右打开紧凑面板 → 关闭自己
+ * 点扩展图标时（用户手势内）尝试拉起本机写入服务——不是开机自启。
  */
+
+/** 用户手势下唤起 scrollshot-write://（需已跑过一次「一点即启_注册协议.bat」） */
+function wakeWriteHelperNow() {
+  try {
+    const a = document.createElement("a");
+    a.href = "scrollshot-write://ensure";
+    a.rel = "noopener";
+    a.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (_) {}
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.src = "scrollshot-write://ensure";
+    iframe.style.cssText = "position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none";
+    document.body.appendChild(iframe);
+    setTimeout(() => {
+      try {
+        iframe.remove();
+      } catch (_) {}
+    }, 800);
+  } catch (_) {}
+}
+
 (async () => {
+  // 先在点击扩展图标的手势里拉服务，再开面板（面板里还会再 ensure 一次）
+  wakeWriteHelperNow();
+
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id && tab.url && /^https?:/i.test(tab.url)) {

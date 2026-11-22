@@ -1,7 +1,8 @@
-' 无黑窗后台确保写入服务在跑（供协议 / 快捷方式调用）
+' 兼容旧名：转调 wake-write.vbs（点开插件拉起；非开机自启）
+Option Explicit
+Dim fso, sh, dir, wake
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
-sh.CurrentDirectory = dir
-' 0 = 隐藏窗口；False = 不等待
-sh.Run "cmd /c node write-server-ensure.mjs", 0, False
+wake = dir & "\wake-write.vbs"
+sh.Run "wscript.exe //B """ & wake & """", 0, True

@@ -1,6 +1,6 @@
 /**
  * 若 19528 已在跑则直接退出；否则后台拉起 write-server.mjs（无控制台窗）。
- * 供 bat / 协议一点即启 / 面板自动确保使用。
+ * 供 bat / 协议 / 点开插件自动确保使用（非开机自启）。
  */
 import { spawn } from "child_process";
 import path from "path";

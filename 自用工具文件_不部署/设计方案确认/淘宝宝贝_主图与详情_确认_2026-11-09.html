@@ -343,6 +343,7 @@
     body.preview-detail .h-handle,
     body.preview-detail .dyn-acts,
     body.preview-detail .btn-add-pic,
+    body.preview-detail .gap-plus,
     body.preview-detail .btn-insert-pic,
     body.preview-detail .dyn-sort,
     body.preview-detail .ov-copy-chrome,
@@ -403,8 +404,9 @@
     body.preview-detail .annot {
       border: 0;
       background: transparent;
-      padding: 0 2px 2px;
-      margin: 0 0 8px;
+      /* 上边距 > 下边距：说明归属下方图片 */
+      padding: 0 2px 0;
+      margin: 14px 0 4px;
       border-radius: 0;
     }
     body.preview-detail .annot textarea,
@@ -412,9 +414,10 @@
       border: 0;
       background: transparent;
       color: var(--copy-on-black);
-      padding: 0 0 10px;
+      padding: 0;
       resize: none;
-      /* 预览必须露出全文：编辑态固定 height 会裁字，看起来像被下面的图盖住 */
+      /* 预览：几行字就几行高；清掉编辑态 min-height / 固定 height */
+      min-height: 0 !important;
       height: auto !important;
       max-height: none !important;
       overflow: visible !important;
@@ -1878,7 +1881,6 @@
     .annot textarea,
     .annot .cap-edit {
       width: 100%;
-      min-height: 44px;
       max-height: 480px;
       resize: vertical;
       border: 0;
@@ -1891,6 +1893,15 @@
       letter-spacing: normal;
       line-height: 1.7;
       color: var(--copy-on-black);
+    }
+    /* 空说明保留可点编辑高度；有字则随内容，勿强撑两行 */
+    .annot.is-empty textarea,
+    .annot.is-empty .cap-edit {
+      min-height: 44px;
+    }
+    .annot:not(.is-empty) textarea,
+    .annot:not(.is-empty) .cap-edit {
+      min-height: 0;
     }
     .annot .cap-edit {
       display: block;
@@ -2026,6 +2037,204 @@
       letter-spacing: 0.22em;
       color: rgba(203,184,146,0.78);
       white-space: nowrap;
+    }
+    /* 可插拔分割条（复用总览「场景与功能」气质；多样式） */
+    .sec-divider-wrap {
+      padding: 4px 0 8px;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+    .sec-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 18px 0 10px;
+      padding: 0 8px;
+    }
+    .sec-divider .sec-divider-text {
+      margin: 0;
+      flex: 0 1 auto;
+      text-align: center;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      color: rgba(203,184,146,0.78);
+      line-height: 1.5;
+      white-space: nowrap;
+      max-width: 70%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      outline: none;
+      min-width: 2em;
+    }
+    .sec-divider[data-style="gold"]::before,
+    .sec-divider[data-style="gold"]::after,
+    .sec-divider[data-style="gold-wide"]::before,
+    .sec-divider[data-style="gold-wide"]::after {
+      content: '';
+      flex: 1 1 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203,184,146,0.45),
+        transparent
+      );
+    }
+    .sec-divider[data-style="gold"]::before,
+    .sec-divider[data-style="gold"]::after {
+      max-width: 72px;
+    }
+    .sec-divider[data-style="gold-wide"]::before,
+    .sec-divider[data-style="gold-wide"]::after {
+      max-width: 120px;
+    }
+    .sec-divider[data-style="hairline"]::before,
+    .sec-divider[data-style="hairline"]::after {
+      content: '';
+      flex: 1 1 0;
+      max-width: 96px;
+      height: 1px;
+      background: rgba(255,255,255,0.14);
+    }
+    .sec-divider[data-style="plain"] {
+      gap: 0;
+    }
+    .sec-divider[data-style="plain"] .sec-divider-text {
+      letter-spacing: 0.14em;
+      color: rgba(180, 170, 150, 0.7);
+      white-space: normal;
+      max-width: 88%;
+    }
+    /* 纯金线：无字，左右渐隐一条线 */
+    .sec-divider[data-style="gold-line"] {
+      gap: 0;
+      padding: 0 18px;
+    }
+    .sec-divider[data-style="gold-line"] .sec-divider-line {
+      flex: 1 1 auto;
+      height: 1px;
+      border: 0;
+      margin: 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203,184,146,0.18) 12%,
+        rgba(203,184,146,0.55) 50%,
+        rgba(203,184,146,0.18) 88%,
+        transparent
+      );
+    }
+    .sec-divider-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin: 0 0 6px;
+      padding: 0 12px;
+    }
+    .sec-divider-tools select,
+    .sec-divider-tools button {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(0,0,0,0.55);
+      color: rgba(245,234,210,0.95);
+      cursor: pointer;
+    }
+    .sec-divider-tools button[data-divider-act="remove"],
+    .sec-divider-tools button[data-region-divider-act="remove"] {
+      border-color: rgba(200,120,100,0.55);
+      color: rgba(255,210,190,0.92);
+    }
+    /* 统一轻巧「＋」：点开再选插入什么 */
+    .gap-plus {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+      margin: 1px 0 2px;
+      z-index: 3;
+    }
+    .gap-plus-btn {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(203,184,146,0.28);
+      background: rgba(12,10,8,0.4);
+      color: rgba(203,184,146,0.55);
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0.4;
+      transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+    .gap-plus:hover .gap-plus-btn,
+    .gap-plus.is-open .gap-plus-btn {
+      opacity: 1;
+      border-color: rgba(203,184,146,0.65);
+      color: #f5ead2;
+      background: rgba(20,18,16,0.75);
+    }
+    .gap-plus-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      min-width: 152px;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(203,184,146,0.35);
+      background: rgba(16,14,12,0.97);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 40;
+    }
+    .gap-plus.is-open .gap-plus-menu {
+      display: flex;
+    }
+    .gap-plus-menu button {
+      appearance: none;
+      font: inherit;
+      font-size: 12px;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 0;
+      background: transparent;
+      color: rgba(236,226,208,0.92);
+      cursor: pointer;
+    }
+    .gap-plus-menu button:hover {
+      background: rgba(203,184,146,0.14);
+    }
+    body.preview-detail .sec-divider-wrap {
+      margin: 0;
+      padding: 0 14px;
+      box-sizing: border-box;
+    }
+    body.preview-detail .sec-divider {
+      margin: 20px 0 12px;
+    }
+    body.preview-detail .sec-divider-tools,
+    body.preview-detail .gap-plus {
+      display: none !important;
+    }
+    .dyn-divider {
+      margin: 4px 0;
+      padding: 4px 0;
     }
     .dyn-acts {
       display: flex;
@@ -2929,7 +3138,7 @@
       <div class="top-views float-dock-left" id="floatDockView" aria-label="详情宽度">
         <button type="button" data-view="phone" class="on" title="手机端详情宽度预览（固定 360）">手机</button>
         <button type="button" data-view="pc" title="电脑端详情宽度预览（淘宝个人店固定 750）">电脑</button>
-      </div>
+    </div>
       <div class="top-ops float-dock-right" id="floatDock" aria-label="常用操作">
         <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
         <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览</button>
@@ -3092,7 +3301,7 @@
             <button type="button" class="btn" data-col-ratio="9:16">9:16</button>
           </div>
           <div class="row"><span>导出边</span><input type="range" id="colExport" min="720" max="3200" step="40" value="2000" /><span class="val" id="colExportVal">2000</span></div>
-          <p class="tip">比例改画布形状；也可按住 <strong>Ctrl</strong> 拖画布边框改长宽。「导出边」是较长边目标像素；保存时会按图层原图自动抬到够用（上限 3200），避免先缩后放大发糊。</p>
+          <p class="tip">比例改画布形状；也可按住 <strong>Ctrl</strong> 拖画布边框<strong>剪裁</strong>长宽（图层不跟着伸缩）。「导出边」是较长边目标像素；保存时会按图层原图自动抬到够用（上限 3200），避免先缩后放大发糊。</p>
           <h4>选中图层</h4>
           <div class="btn-row">
             <button type="button" class="btn" id="btnColUp" title="与上一层对调">上浮1</button>
@@ -3288,6 +3497,18 @@
       map.forEach((m) => out.push(m));
       return out.length ? out : cloneModules(MODULE_PRESET_PRO);
     }
+    const DIVIDER_STYLES = [
+      { id: 'gold-line', label: '纯金线（无字）' },
+      { id: 'gold', label: '金线＋文案（短）' },
+      { id: 'gold-wide', label: '金线＋文案（宽）' },
+      { id: 'hairline', label: '细灰线＋文案' },
+      { id: 'plain', label: '纯文字' }
+    ];
+    const DIVIDER_STYLE_IDS = DIVIDER_STYLES.map((s) => s.id);
+    const DIVIDER_TEXT_DEFAULT = '场景与功能';
+    function isBareDividerStyle(style) {
+      return normalizeDividerStyle(style) === 'gold-line';
+    }
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
       MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
       MODULE_PRESET_MU.filter((m) =>
@@ -3306,7 +3527,22 @@
       blockId: m.blockId,
       bh: m.bh,
       label: m.label
-    }));
+    })).concat([
+      /* 可重复添加；真正入库 id 为 divider-<uid> */
+      { id: 'divider', type: 'divider', label: '分割条（可重复）' }
+    ]);
+    function normalizeDividerStyle(s) {
+      const v = String(s || '');
+      return DIVIDER_STYLE_IDS.indexOf(v) >= 0 ? v : 'gold';
+    }
+    function normalizeDividerText(t, style) {
+      const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+      if (isBareDividerStyle(style)) return '';
+      return s || DIVIDER_TEXT_DEFAULT;
+    }
+    function isRegionDividerItem(it) {
+      return !!(it && (it.kind === 'divider' || it.type === 'divider'));
+    }
     function cloneModules(list) {
       return (list || []).map((m) => Object.assign({}, m));
     }
@@ -3339,8 +3575,25 @@
       const o = raw && typeof raw === 'object' ? raw : {};
       const id = String(o.id || '');
       const cat = MODULE_CATALOG.find((c) => c.id === id) || null;
-      const type = String(o.type || (cat && cat.type) || '');
+      let type = String(o.type || (cat && cat.type) || '');
+      /* 存量：id 形如 divider-xxx 且未写 type */
+      if (!type && /^divider-/.test(id)) type = 'divider';
       if (!id || !type) return null;
+      if (type === 'divider') {
+        /* 目录占位 id「divider」不能直接入库；须带唯一后缀 */
+        if (id === 'divider') return null;
+        const style = normalizeDividerStyle(o.style);
+        const text = normalizeDividerText(o.text != null ? o.text : DIVIDER_TEXT_DEFAULT, style);
+        const bare = isBareDividerStyle(style);
+        return {
+          id,
+          type: 'divider',
+          label: String(o.label || (bare ? '分割·金线' : ('分割·' + text))),
+          on: o.on !== false,
+          style,
+          text
+        };
+      }
       return {
         id,
         type,
@@ -5056,8 +5309,8 @@
         btn.disabled = true;
       }
       try {
-        try { flushCaptionFields(); } catch (_e) { /* ignore */ }
-        try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
+      try { flushCaptionFields(); } catch (_e) { /* ignore */ }
+      try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
         const t = new Date().toLocaleTimeString();
         setSaveDraftToastProgress(12, '保存中… 整理文案');
         saveStoreNow({ quiet: true, skipDisk: true });
@@ -5839,6 +6092,7 @@
             const reg = bag.regions[rid];
             if (!reg || !Array.isArray(reg.items)) return;
             reg.items = reg.items.map((it) => {
+              if (isRegionDividerItem(it)) return it;
               const before = Number(it && it.g0);
               const next = applyBelowOverviewG0(it);
               if (before !== next.g0) changed += 1;
@@ -5960,7 +6214,19 @@
       const bag = productBag(pid);
       if (!bag.regions[rid]) bag.regions[rid] = { items: [] };
       if (!Array.isArray(bag.regions[rid].items)) bag.regions[rid].items = [];
-      bag.regions[rid].items = bag.regions[rid].items.map((it) => normalizeSlot(it));
+      bag.regions[rid].items = bag.regions[rid].items.map((it) => {
+        /* 区内分割线勿走贴图 normalizeSlot，否则会冲掉 kind/style */
+        if (isRegionDividerItem(it)) {
+          const style = normalizeDividerStyle(it && it.style);
+          return {
+            id: String((it && it.id) || uid()),
+            kind: 'divider',
+            style,
+            text: normalizeDividerText(it && it.text, style)
+          };
+        }
+        return normalizeSlot(it);
+      });
       return bag.regions[rid].items;
     }
     function findRegionItem(pid, rid, itemId) {
@@ -6025,7 +6291,7 @@
           const nextVal = field === 'hint' ? sanitizeBuyerHint(val) : val;
           if (bag.detailText[blockId][field] !== nextVal) {
             bag.detailText[blockId][field] = nextVal;
-            n += 1;
+          n += 1;
           }
         }
       });
@@ -6094,6 +6360,16 @@
           if (wrap) wrap.classList.toggle('is-empty', blank);
           ta.classList.toggle('is-blank', blank);
         };
+        const fitCapToContent = () => {
+          const blank = isRich()
+            ? richFieldLooksBlank(ta)
+            : !String(ta.value || '').trim();
+          if (blank) return;
+          ta.style.minHeight = '0';
+          ta.style.height = 'auto';
+          const sh = Math.max(24, Math.ceil(ta.scrollHeight || 0));
+          ta.style.height = sh + 'px';
+        };
         const writeCapMemory = (commit) => {
           const rid = ta.getAttribute('data-region-caption');
           const iid = ta.getAttribute('data-item-id');
@@ -6108,6 +6384,7 @@
           }
           item.captionH = readCaptionBoxH(ta);
           syncCapBlank();
+          fitCapToContent();
         };
         const persist = (why) => {
           writeCapMemory(true);
@@ -6119,6 +6396,7 @@
           writeCapMemory(false);
           markStoreDirty();
         });
+        fitCapToContent();
         ta.addEventListener('keydown', (e) => {
           if (!isBelowOverviewRichTarget(ta)) return;
           if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
@@ -6633,22 +6911,43 @@
       }
     }
 
-    function insertGapHtml(rid, atIndex) {
-      return `<button type="button" class="btn-insert-pic" data-insert-region="${esc(rid)}" data-insert-at="${atIndex}">＋ 在此插入</button>`;
+    function gapPlusHtml(opts) {
+      const o = opts || {};
+      const scope = o.scope === 'region' ? 'region' : 'modules';
+      const at = Number(o.at);
+      const atAttr = Number.isFinite(at) ? String(at) : '0';
+      const rid = scope === 'region' ? String(o.region || '') : '';
+      const regionOpts = scope === 'region'
+        ? `<button type="button" data-gap-action="pic">插入长图</button>`
+        : '';
+      return `
+        <div class="gap-plus editor-only" data-gap-scope="${scope}" data-gap-at="${esc(atAttr)}"${rid ? ` data-gap-region="${esc(rid)}"` : ''}>
+          <button type="button" class="gap-plus-btn" data-gap-toggle="1" title="在此插入" aria-label="在此插入">+</button>
+          <div class="gap-plus-menu" role="menu">
+            ${regionOpts}
+            <button type="button" data-gap-action="divider">分割条（带文案）</button>
+            <button type="button" data-gap-action="gold-line">纯金线（无字）</button>
+          </div>
+        </div>`;
     }
 
     function dynPicHtml(pid, rid, item, idx) {
       const has = !!item.src;
       const h = readViewH(item);
+      const capPlain = String(plainFromMaybeHtml(item.caption || '')).trim();
+      /* 有文案：随内容增高；空框：保留可拖编辑高度 */
+      const capStyle = capPlain
+        ? 'height:auto;min-height:0'
+        : ('height:' + clampCaptionH(item.captionH) + 'px');
       return `
         <div class="dyn-pic" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
           <div class="dyn-sort">
             <button type="button" class="drag-handle" data-drag-handle="1" title="按住拖动改变顺序">⋮⋮ 拖动排序</button>
             <span class="ord">第 ${idx + 1} 张</span>
           </div>
-          <div class="annot${String(plainFromMaybeHtml(item.caption || '')).trim() ? '' : ' is-empty'}">
+          <div class="annot${capPlain ? '' : ' is-empty'}">
             <label>图片说明（写在图上方 · 离开框即保存 · 拖高也会记住 · 选中文字 Ctrl/⌘+B 加粗）</label>
-            <div class="cap-edit${String(plainFromMaybeHtml(item.caption || '')).trim() ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：可转视角 · 看清转折" style="height:${clampCaptionH(item.captionH)}px">${renderDetailRichHtml('paras', item.caption || '')}</div>
+            <div class="cap-edit${capPlain ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：可转视角 · 看清转折" style="${capStyle}">${renderDetailRichHtml('paras', item.caption || '')}</div>
           </div>
           <div class="pic-slot${has ? ' has-img' : ''}" data-kind="region" data-region="${esc(rid)}" data-key="${esc(item.id)}" data-label="详情图 ${idx + 1}" style="height:${h}px;--dyn-view-h:${h}px">
             <img class="fg" alt="" draggable="false" />
@@ -6700,13 +6999,17 @@
         if (/课表|课程/.test(String(footText || ''))) footText = region.foot || '更多场景持续增加…';
       }
       let listHtml = '';
+      let picOrd = 0;
       if (!items.length) {
-        listHtml = '<p class="dyn-hint editor-only" style="margin:0">暂无图片，点下方添加。</p>';
+        listHtml = gapPlusHtml({ scope: 'region', region: region.id, at: 0 }) +
+          '<p class="dyn-hint editor-only" style="margin:0">暂无内容，点「+」插入长图或分割线。</p>';
       } else {
         items.forEach((it, i) => {
-          listHtml += insertGapHtml(region.id, i);
-          listHtml += dynPicHtml(pid, region.id, it, i);
+          listHtml += gapPlusHtml({ scope: 'region', region: region.id, at: i });
+          if (isRegionDividerItem(it)) listHtml += regionDividerHtml(region.id, it);
+          else listHtml += dynPicHtml(pid, region.id, it, picOrd++);
         });
+        listHtml += gapPlusHtml({ scope: 'region', region: region.id, at: items.length });
       }
       return `
         <div class="block visual" data-region-block="${esc(region.id)}">
@@ -6716,7 +7019,6 @@
           <div class="dyn-list" data-dyn-list="${esc(region.id)}">
             ${listHtml}
           </div>
-          <button type="button" class="btn-add-pic" data-add-region="${esc(region.id)}">＋ 添加图片（末尾）</button>
           ${footText !== '' ? edDetail(blockId, 'foot', footText, { tag: 'p', extraClass: 'region-foot' }) : ''}
         </div>`;
     }
@@ -6867,6 +7169,109 @@
           </div>
         </div>`;
     }
+    function makeDividerModule(partial) {
+      const style = normalizeDividerStyle(partial && partial.style);
+      const text = normalizeDividerText(
+        partial && partial.text != null ? partial.text : DIVIDER_TEXT_DEFAULT,
+        style
+      );
+      const bare = isBareDividerStyle(style);
+      return normalizeModule({
+        id: 'divider-' + uid(),
+        type: 'divider',
+        on: true,
+        style,
+        text,
+        label: bare ? '分割·金线' : ('分割·' + text)
+      });
+    }
+    function insertDividerAt(pid, atIndex, partial) {
+      const mods = productModules(pid).slice();
+      const fresh = makeDividerModule(partial || {});
+      if (!fresh) return null;
+      let idx = Number(atIndex);
+      if (!Number.isFinite(idx) || idx < 0) idx = mods.length;
+      if (idx > mods.length) idx = mods.length;
+      mods.splice(idx, 0, fresh);
+      saveModules(pid, mods);
+      return fresh;
+    }
+    function makeRegionDividerItem(partial) {
+      const style = normalizeDividerStyle(partial && partial.style);
+      const text = normalizeDividerText(
+        partial && partial.text != null ? partial.text : DIVIDER_TEXT_DEFAULT,
+        style
+      );
+      return {
+        id: uid(),
+        kind: 'divider',
+        style,
+        text
+      };
+    }
+    function addRegionDividerItem(pid, rid, atIndex, partial) {
+      const bag = productBag(pid);
+      const items = regionItems(pid, rid);
+      const item = makeRegionDividerItem(partial || {});
+      let idx = Number(atIndex);
+      if (!Number.isFinite(idx) || idx < 0) idx = items.length;
+      if (idx > items.length) idx = items.length;
+      items.splice(idx, 0, item);
+      bag.regions[rid].items = items;
+      saveStore();
+      return item;
+    }
+    function dividerStyleSelectHtml(style, extraAttrs) {
+      const cur = normalizeDividerStyle(style);
+      const opts = DIVIDER_STYLES.map((s) =>
+        `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${esc(s.label)}</option>`
+      ).join('');
+      return `<select data-divider-style="1" ${extraAttrs || ''}>${opts}</select>`;
+    }
+    function secDividerVisualHtml(style, text, textAttrs) {
+      const st = normalizeDividerStyle(style);
+      if (isBareDividerStyle(st)) {
+        return `<div class="sec-divider" data-style="gold-line"><div class="sec-divider-line" aria-hidden="true"></div></div>`;
+      }
+      const t = normalizeDividerText(text, st);
+      return `
+        <div class="sec-divider" data-style="${esc(st)}">
+          <div class="sec-divider-text" contenteditable="true" data-divider-text="1" ${textAttrs || ''} spellcheck="false">${esc(t)}</div>
+        </div>`;
+    }
+    function dividerBlockHtml(mod) {
+      const style = normalizeDividerStyle(mod && mod.style);
+      const text = normalizeDividerText(mod && mod.text, style);
+      const bare = isBareDividerStyle(style);
+      return `
+        <div class="block sec-divider-wrap" data-mod-id="${esc(mod.id)}" data-divider="1">
+          ${secDividerVisualHtml(style, text, `data-mod-id="${esc(mod.id)}"`)}
+          <div class="sec-divider-tools editor-only">
+            <label style="font-size:11px;color:rgba(180,170,150,0.7);letter-spacing:0.08em">样式</label>
+            ${dividerStyleSelectHtml(style, `data-mod-id="${esc(mod.id)}"`)}
+            <button type="button" data-divider-act="up" data-mod-id="${esc(mod.id)}">上移</button>
+            <button type="button" data-divider-act="down" data-mod-id="${esc(mod.id)}">下移</button>
+            <button type="button" data-divider-act="remove" data-mod-id="${esc(mod.id)}">删除</button>
+            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${bare ? '无文字金线' : '点中间文字可改'}</span>
+          </div>
+        </div>`;
+    }
+    function regionDividerHtml(rid, item) {
+      const style = normalizeDividerStyle(item && item.style);
+      const text = normalizeDividerText(item && item.text, style);
+      const bare = isBareDividerStyle(style);
+      const id = String(item && item.id || '');
+      return `
+        <div class="dyn-divider sec-divider-wrap" data-region="${esc(rid)}" data-item="${esc(id)}" data-region-divider="1">
+          ${secDividerVisualHtml(style, text, `data-region="${esc(rid)}" data-item-id="${esc(id)}"`)}
+          <div class="sec-divider-tools editor-only">
+            <label style="font-size:11px;color:rgba(180,170,150,0.7);letter-spacing:0.08em">样式</label>
+            ${dividerStyleSelectHtml(style, `data-region="${esc(rid)}" data-item-id="${esc(id)}"`)}
+            <button type="button" data-region-divider-act="remove" data-region="${esc(rid)}" data-item-id="${esc(id)}">删除</button>
+            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${bare ? '无文字金线' : '点中间文字可改'}</span>
+          </div>
+        </div>`;
+    }
     function renderOneModule(p, mod) {
       if (!mod || mod.on === false) return '';
       const pid = p.id;
@@ -6885,12 +7290,17 @@
       if (mod.type === 'textList') return textListBlockHtml(pid, mod);
       if (mod.type === 'textProse') return textProseBlockHtml(pid, mod);
       if (mod.type === 'series') return seriesBlockHtml(p, mod);
+      if (mod.type === 'divider') return dividerBlockHtml(mod);
       return '';
     }
     function moduleToolbarHtml(pid) {
       const mods = productModules(pid);
       const used = new Set(mods.map((m) => m.id));
-      const addOpts = MODULE_CATALOG.filter((c) => !used.has(c.id))
+      /* 分割条可重复添加，其它模块仍只允许一份 */
+      const addOpts = MODULE_CATALOG.filter((c) => {
+        if (c.type === 'divider' || c.id === 'divider') return true;
+        return !used.has(c.id);
+      })
         .map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`)
         .join('');
       const rows = mods.map((m, i) => `
@@ -6915,7 +7325,13 @@
     }
     function modularDetailBlocks(p) {
       const mods = productModules(p.id);
-      return moduleToolbarHtml(p.id) + mods.map((m) => renderOneModule(p, m)).join('');
+      let html = moduleToolbarHtml(p.id);
+      html += gapPlusHtml({ scope: 'modules', at: 0 });
+      mods.forEach((m, i) => {
+        html += renderOneModule(p, m);
+        html += gapPlusHtml({ scope: 'modules', at: i + 1 });
+      });
+      return html;
     }
     /** @deprecated 名称保留：内部已走模块列表 */
     function geoDetailBlocks(p) {
@@ -7290,7 +7706,7 @@
               if (data.src) applyImg(img, data, data.src);
             });
           } else {
-            applyImg(img, data);
+          applyImg(img, data);
           }
           if (kind === 'main') applyMainShadeLayers(el, data);
           else {
@@ -7324,7 +7740,7 @@
         const rid = card.getAttribute('data-region');
         const iid = card.getAttribute('data-item');
         const item = findRegionItem(currentId, rid, iid);
-        if (!item) return;
+        if (!item || isRegionDividerItem(item)) return;
         const h = readViewH(item);
         const slot = card.querySelector('.pic-slot');
         const val = card.querySelector('.h-val');
@@ -7409,13 +7825,13 @@
       const padR = parseFloat(cs.paddingRight) || 0;
       /* 可用内宽 = copy 内容区（外沿相对主图仍有 7% 留白） */
       const maxW = Math.max(20, copy.clientWidth - padL - padR);
-      /* 上限给足，靠二分+比例贴齐可用宽；字距固定走 CSS，禁止用字距/scaleX 撑满 */
+      /* 上限给足：勿再硬顶 120（短句如「晓阶」看透明暗 会贴不满框）；靠二分贴齐可用宽；字距走 CSS，禁 scaleX */
       const maxPx = compact
         ? Math.min(14, Math.max(8, maxW * 0.14))
-        : Math.min(120, Math.max(28, maxW * 0.28));
+        : Math.max(48, maxW * 0.72);
       const minPx = compact
         ? Math.max(5, maxW * 0.045)
-        : Math.max(12, maxW * 0.03);
+        : Math.max(16, maxW * 0.035);
       el.style.whiteSpace = 'nowrap';
       el.style.letterSpacing = '';
       el.style.width = '100%';
@@ -7452,16 +7868,16 @@
         }
       }
       el.style.fontSize = best + 'px';
-      /* 删一字后二分可能仍略欠宽：按比例一次贴齐，再防溢出压回 */
+      /* 欠宽则按比例贴满可用宽（短标题常见），再二分压回防溢出 */
       const w0 = measureMainTitleWidth(el);
-      if (w0 > 1 && w0 < maxW - 0.75 && best < maxPx - 0.05) {
+      if (w0 > 1 && w0 < maxW - 0.5 && best < maxPx - 0.05) {
         const scaled = Math.min(maxPx, best * (maxW / w0));
         el.style.fontSize = scaled + 'px';
         if (measureMainTitleWidth(el) > maxW + 0.5) {
           let lo2 = best;
           let hi2 = scaled;
           let best2 = best;
-          for (let j = 0; j < 14; j++) {
+          for (let j = 0; j < 16; j++) {
             const mid2 = (lo2 + hi2) / 2;
             el.style.fontSize = mid2 + 'px';
             if (measureMainTitleWidth(el) <= maxW + 0.5) {
@@ -7988,8 +8404,8 @@
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx >= 0) {
                 boxes[idx].text = readCopyFieldText(textEl);
-                writeMainBoxes(currentId, key, boxes);
-                syncMainBoxPeers(stage, key, boxes[idx]);
+              writeMainBoxes(currentId, key, boxes);
+              syncMainBoxPeers(stage, key, boxes[idx]);
               }
               syncBlankClass(textEl);
             });
@@ -8021,7 +8437,7 @@
               writeMainBoxes(currentId, key, boxes);
               applyMainBoxStyle(boxEl, boxes[idx]);
               if (syncPeers) {
-                syncMainBoxPeers(stage, key, boxes[idx]);
+              syncMainBoxPeers(stage, key, boxes[idx]);
                 setSaveHint('文本框字色 ' + boxes[idx].color + ' · 未落盘');
               }
             };
@@ -8217,7 +8633,7 @@
                 ovPlainText(val) === ovPlainText(prevDisp)
               )
             ) {
-              writeOvFieldText(bag.overviewCopy[key], field, detailView, val);
+            writeOvFieldText(bag.overviewCopy[key], field, detailView, val);
             }
             bag.overviewCopy[key].show[field] = true;
           }
@@ -8650,6 +9066,165 @@
       });
     }
 
+    function closeGapPlusMenus(except) {
+      document.querySelectorAll('.gap-plus.is-open').forEach((el) => {
+        if (except && el === except) return;
+        el.classList.remove('is-open');
+      });
+    }
+    function bindGapPlusEditors(stage) {
+      stage.querySelectorAll('.gap-plus').forEach((wrap) => {
+        const toggle = wrap.querySelector('[data-gap-toggle]');
+        if (toggle) {
+          toggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const open = wrap.classList.contains('is-open');
+            closeGapPlusMenus();
+            if (!open) wrap.classList.add('is-open');
+          });
+        }
+        wrap.querySelectorAll('[data-gap-action]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const action = btn.getAttribute('data-gap-action');
+            const scope = wrap.getAttribute('data-gap-scope') || 'modules';
+            const at = Number(wrap.getAttribute('data-gap-at'));
+            closeGapPlusMenus();
+            if (scope === 'region') {
+              const rid = wrap.getAttribute('data-gap-region') || '';
+              if (!rid) return;
+              flushCaptionFields();
+              if (action === 'pic') {
+                addRegionItem(currentId, rid, at);
+                setSaveHint('已插入长图');
+              } else if (action === 'gold-line') {
+                addRegionDividerItem(currentId, rid, at, { style: 'gold-line', text: '' });
+                setSaveHint('已插入纯金线');
+              } else {
+                addRegionDividerItem(currentId, rid, at, { style: 'gold', text: DIVIDER_TEXT_DEFAULT });
+                setSaveHint('已插入分割条');
+              }
+              render(currentId);
+              return;
+            }
+            if (action === 'gold-line') {
+              insertDividerAt(currentId, at, { style: 'gold-line', text: '' });
+              setSaveHint('已插入纯金线');
+            } else {
+              insertDividerAt(currentId, at, { style: 'gold', text: DIVIDER_TEXT_DEFAULT });
+              setSaveHint('已插入分割条');
+            }
+            render(currentId);
+          });
+        });
+      });
+    }
+    function bindDividerEditors(stage) {
+      stage.querySelectorAll('[data-divider-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-divider-act');
+          const mid = btn.getAttribute('data-mod-id') || '';
+          let mods = productModules(currentId).slice();
+          const idx = mods.findIndex((m) => m && m.id === mid);
+          if (idx < 0) return;
+          if (act === 'remove') {
+            if (!confirm('删除此分割条？')) return;
+            mods.splice(idx, 1);
+          } else if (act === 'up' && idx > 0) {
+            const t = mods[idx - 1];
+            mods[idx - 1] = mods[idx];
+            mods[idx] = t;
+          } else if (act === 'down' && idx < mods.length - 1) {
+            const t = mods[idx + 1];
+            mods[idx + 1] = mods[idx];
+            mods[idx] = t;
+          } else return;
+          saveModules(currentId, mods);
+          render(currentId);
+        });
+      });
+      stage.querySelectorAll('[data-region-divider-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-region-divider-act');
+          const rid = btn.getAttribute('data-region') || '';
+          const iid = btn.getAttribute('data-item-id') || '';
+          if (act !== 'remove' || !rid || !iid) return;
+          if (!confirm('删除此分割线？')) return;
+          removeRegionItem(currentId, rid, iid);
+          render(currentId);
+        });
+      });
+      stage.querySelectorAll('[data-divider-style]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const style = normalizeDividerStyle(sel.value);
+          const mid = sel.getAttribute('data-mod-id') || '';
+          const rid = sel.getAttribute('data-region') || '';
+          const iid = sel.getAttribute('data-item-id') || '';
+          if (mid) {
+            const mods = productModules(currentId).slice();
+            const idx = mods.findIndex((m) => m && m.id === mid);
+            if (idx < 0) return;
+            const prev = mods[idx] || {};
+            const text = isBareDividerStyle(style)
+              ? ''
+              : normalizeDividerText(prev.text || DIVIDER_TEXT_DEFAULT, style);
+            mods[idx] = normalizeModule(Object.assign({}, prev, { style, text }));
+            saveModules(currentId, mods);
+          } else if (rid && iid) {
+            const item = findRegionItem(currentId, rid, iid);
+            if (!item || !isRegionDividerItem(item)) return;
+            item.style = style;
+            item.text = isBareDividerStyle(style)
+              ? ''
+              : normalizeDividerText(item.text || DIVIDER_TEXT_DEFAULT, style);
+            markStoreDirty();
+          } else return;
+          render(currentId);
+          setSaveHint('分割样式已改 · 点「保存草稿」写入');
+        });
+      });
+      stage.querySelectorAll('[data-divider-text]').forEach((el) => {
+        const writeText = () => {
+          const mid = el.getAttribute('data-mod-id') || '';
+          const rid = el.getAttribute('data-region') || '';
+          const iid = el.getAttribute('data-item-id') || '';
+          const raw = el.textContent || '';
+          if (mid) {
+            const mods = productModules(currentId).slice();
+            const idx = mods.findIndex((m) => m && m.id === mid);
+            if (idx < 0) return;
+            const style = normalizeDividerStyle(mods[idx].style);
+            if (isBareDividerStyle(style)) return;
+            const text = normalizeDividerText(raw, style);
+            el.textContent = text;
+            mods[idx] = normalizeModule(Object.assign({}, mods[idx], {
+              text,
+              label: '分割·' + text
+            }));
+            saveModules(currentId, mods);
+            markStoreDirty();
+          } else if (rid && iid) {
+            const item = findRegionItem(currentId, rid, iid);
+            if (!item || !isRegionDividerItem(item)) return;
+            if (isBareDividerStyle(item.style)) return;
+            const text = normalizeDividerText(raw, item.style);
+            el.textContent = text;
+            item.text = text;
+            markStoreDirty();
+          } else return;
+          setSaveHint('分割条文案已改 · 点「保存草稿」写入');
+        };
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            el.blur();
+          }
+        });
+        el.addEventListener('blur', writeText);
+      });
+    }
     function bindModuleToolbar(stage) {
       const bar = stage.querySelector('[data-mod-bar="1"]');
       if (!bar) return;
@@ -8663,7 +9238,15 @@
             const pick = sel && sel.value;
             if (!pick) return;
             const cat = MODULE_CATALOG.find((c) => c.id === pick);
-            if (!cat || mods.some((m) => m.id === cat.id)) return;
+            if (!cat) return;
+            if (cat.type === 'divider' || cat.id === 'divider') {
+              const fresh = insertDividerAt(currentId, mods.length, { style: 'gold' });
+              if (!fresh) return;
+              render(currentId);
+              setSaveHint('已添加分割条');
+              return;
+            }
+            if (mods.some((m) => m.id === cat.id)) return;
             mods.push(normalizeModule(Object.assign({}, cat, { on: true })));
             saveModules(currentId, mods);
             render(currentId);
@@ -8714,6 +9297,8 @@
         });
       });
       bindModuleToolbar(stage);
+      bindGapPlusEditors(stage);
+      bindDividerEditors(stage);
       bindCaptionAutosave(stage);
       bindMainCopyEditors(stage);
       bindMainBoxes(stage);
@@ -8724,16 +9309,6 @@
         btn.addEventListener('click', () => {
           flushCaptionFields();
           addRegionItem(currentId, btn.getAttribute('data-add-region'));
-          render(currentId);
-        });
-      });
-      stage.querySelectorAll('[data-insert-region]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          flushCaptionFields();
-          const rid = btn.getAttribute('data-insert-region');
-          const at = Number(btn.getAttribute('data-insert-at'));
-          addRegionItem(currentId, rid, at);
-          setSaveHint('已在中间插入图片');
           render(currentId);
         });
       });
@@ -8787,12 +9362,13 @@
         });
       });
     }
-    /** 手机/电脑切换时：记住视口里正在看的详情块，切换后滚回大概同一处 */
+    /** 手机/电脑/预览切换时：记住视口或刚编辑的详情块，切换后滚回大概同一处 */
+    let lastDetailEditAnchor = null;
     function detailViewFocusY() {
       return Math.max(80, Math.round(window.innerHeight * 0.38));
     }
     function detailViewAnchorSelector() {
-      return '.block, .overview-card, .dyn-pic, .ov-slot, [data-region-block], [data-overview-board], [data-mod-id]';
+      return '.annot, .dyn-pic, .overview-card, .ov-slot, .sec-divider-wrap, .block, [data-region-block], [data-overview-board], [data-mod-id]';
     }
     function closestDetailViewAnchor(node, frame) {
       let el = node;
@@ -8801,6 +9377,37 @@
         el = el.parentElement;
       }
       return null;
+    }
+    function buildDetailViewScrollAnchorFromEl(anchor, focusY) {
+      if (!anchor) return null;
+      const frame = document.getElementById('detailFrame');
+      const fy = Number.isFinite(focusY) ? focusY : detailViewFocusY();
+      const ar = anchor.getBoundingClientRect();
+      const local = (fy - ar.top) / Math.max(1, ar.height);
+      return {
+        type: 'el',
+        el: anchor,
+        local: Math.max(0, Math.min(1, Number.isFinite(local) ? local : 0.35)),
+        modId: anchor.getAttribute('data-mod-id') || '',
+        regionBlock: anchor.getAttribute('data-region-block') || '',
+        itemId: anchor.getAttribute('data-item') || '',
+        ovKey: (anchor.getAttribute('data-kind') === 'overview' && anchor.getAttribute('data-key')) || '',
+        overviewIdx: (function () {
+          if (!frame || !anchor.classList || !anchor.classList.contains('overview-card')) return -1;
+          try {
+            return Array.prototype.indexOf.call(frame.querySelectorAll('.overview-card'), anchor);
+          } catch (_eIdx) {
+            return -1;
+          }
+        })()
+      };
+    }
+    function rememberDetailEditAnchor(node) {
+      const frame = document.getElementById('detailFrame');
+      if (!frame || !node || !frame.contains(node)) return;
+      const a = closestDetailViewAnchor(node, frame);
+      if (!a) return;
+      lastDetailEditAnchor = buildDetailViewScrollAnchorFromEl(a, detailViewFocusY());
     }
     function captureDetailViewScrollAnchor() {
       const frame = document.getElementById('detailFrame');
@@ -8817,6 +9424,13 @@
           const sel = document.querySelector('#detailFrame .is-ov-selected, #detailFrame .is-ov-field-selected, #detailFrame .is-mb-selected');
           if (sel) anchor = closestDetailViewAnchor(sel, frame);
         } catch (_eSel) { /* ignore */ }
+      }
+      /* 失焦后仍优先「刚才编过」的块，避免预览滚回详情顶 */
+      if (!anchor && lastDetailEditAnchor) {
+        const remembered = resolveDetailViewScrollAnchor(lastDetailEditAnchor);
+        if (remembered && remembered.isConnected) {
+          return buildDetailViewScrollAnchorFromEl(remembered, focusY) || lastDetailEditAnchor;
+        }
       }
       if (!anchor) {
         const x = Math.min(Math.max(fr.left + Math.min(48, fr.width * 0.5), 8), window.innerWidth - 8);
@@ -8843,25 +9457,7 @@
         const progress = (focusY - fr.top) / Math.max(1, fr.height);
         return { type: 'progress', progress: Math.max(0, Math.min(1, progress)) };
       }
-      const ar = anchor.getBoundingClientRect();
-      const local = (focusY - ar.top) / Math.max(1, ar.height);
-      return {
-        type: 'el',
-        el: anchor,
-        local: Math.max(0, Math.min(1, local)),
-        modId: anchor.getAttribute('data-mod-id') || '',
-        regionBlock: anchor.getAttribute('data-region-block') || '',
-        itemId: anchor.getAttribute('data-item') || '',
-        ovKey: (anchor.getAttribute('data-kind') === 'overview' && anchor.getAttribute('data-key')) || '',
-        overviewIdx: (function () {
-          if (!anchor.classList || !anchor.classList.contains('overview-card')) return -1;
-          try {
-            return Array.prototype.indexOf.call(frame.querySelectorAll('.overview-card'), anchor);
-          } catch (_eIdx) {
-            return -1;
-          }
-        })()
-      };
+      return buildDetailViewScrollAnchorFromEl(anchor, focusY);
     }
     function resolveDetailViewScrollAnchor(anchor) {
       if (!anchor) return null;
@@ -8914,8 +9510,9 @@
       }
       return true;
     }
-    function scheduleRestoreDetailViewScrollAnchor(anchor) {
+    function scheduleRestoreDetailViewScrollAnchor(anchor, opts) {
       if (!anchor) return;
+      const extra = !!(opts && opts.extraPreviewReflow);
       const run = () => {
         try { restoreDetailViewScrollAnchor(anchor); } catch (_eScr) { /* ignore */ }
       };
@@ -8924,6 +9521,8 @@
           run();
           setTimeout(run, 60);
           setTimeout(run, 180);
+          /* 预览会藏主图/工具条并重算说明行高，多拍一次贴准 */
+          if (extra) setTimeout(run, 360);
         });
       });
     }
@@ -8966,8 +9565,8 @@
     }
 
     /**
-     * 预览画布 = 大图实宽实高（字号/留白与页面一致）；
-     * 装不下时整体等比缩小占位，禁止单独缩成 280 方框导致比例漂移。
+     * 预览画布必须与舞台「逻辑像素」同坐标系（主图 1440），再整体 scale 装进弹层。
+     * 若用 getBoundingClientRect（已被 .main-view-canvas scale 缩小），会把 1440 字号烤进 ~560 框 → 与详情/大图所见脱节。
      */
     function sizePreviewToSourceSlot() {
       const frame = document.getElementById('previewFrame');
@@ -8978,14 +9577,20 @@
       let srcW = 0;
       let srcH = 0;
       if (source) {
-        const r = source.getBoundingClientRect();
-        srcW = Math.round(r.width);
-        srcH = Math.round(r.height);
+        const scaledCanvas = source.closest('.main-view-canvas, .sync-canvas');
+        if (scaledCanvas && (editing.kind === 'main' || editing.kind === 'overview')) {
+          srcW = Math.round(scaledCanvas.offsetWidth) || 1440;
+          srcH = Math.round(scaledCanvas.offsetHeight) || 1440;
+        } else {
+          /* 无整体 scale 的区域图：offset 即布局宽；勿用 rect（可能含别的 transform） */
+          srcW = Math.round(source.offsetWidth) || Math.round(source.getBoundingClientRect().width);
+          srcH = Math.round(source.offsetHeight) || Math.round(source.getBoundingClientRect().height);
+        }
       }
       if (!(srcW > 40 && srcH > 40)) {
         if (editing.kind === 'main' || editing.kind === 'overview') {
-          srcW = 480;
-          srcH = 480;
+          srcW = 1440;
+          srcH = 1440;
         } else {
           srcW = 360;
           srcH = Math.max(120, Math.min(520, readViewH(draft)));
@@ -9053,13 +9658,22 @@
       syncControlsFromDraft();
       document.getElementById('modalMask').classList.add('open');
       document.getElementById('modalMask').setAttribute('aria-hidden', 'false');
-      /* 先开层再量宽，叠字按实像素排 */
+      /* 先开层 → 舞台字号贴齐 → 预览用逻辑 1440 画布克隆（与详情大图同坐标系） */
       requestAnimationFrame(() => {
+        try { fitAllMainTitles(); } catch (_eFit) {}
         sizePreviewToSourceSlot();
         paintPreview();
         requestAnimationFrame(() => {
+          try { fitAllMainTitles(); } catch (_eFit2) {}
           sizePreviewToSourceSlot();
           paintPreviewOverlay({ rebuild: true });
+          /* 克隆后若主标题仍欠宽，在预览框内再贴一次（与舞台同逻辑） */
+          const host = document.getElementById('previewOverlay');
+          if (host && editing && editing.kind === 'main') {
+            const t = host.querySelector('.t');
+            if (t) fitMainTitleEl(t);
+            fitMainBadge(host);
+          }
         });
       });
     }
@@ -9203,8 +9817,9 @@
       /* 长椭圆角标：按舞台实测外框钉死，避免 width:100% 把 pill 拉成细长条 */
       function pinPill(srcPill, dstPill, srcWrap, dstWrap) {
         if (!srcPill || !dstPill) return;
-        const w = Math.max(1, Math.round(srcPill.getBoundingClientRect().width));
-        const h = Math.max(1, Math.round(srcPill.getBoundingClientRect().height));
+        /* 用 offset*（逻辑盒），勿用 getBoundingClientRect（舞台 scale 后会偏小） */
+        const w = Math.max(1, Math.round(srcPill.offsetWidth || srcPill.getBoundingClientRect().width));
+        const h = Math.max(1, Math.round(srcPill.offsetHeight || srcPill.getBoundingClientRect().height));
         dstPill.style.boxSizing = 'border-box';
         dstPill.style.width = w + 'px';
         dstPill.style.maxWidth = w + 'px';
@@ -9215,8 +9830,8 @@
         dstPill.style.display = getComputedStyle(srcPill).display || 'inline-block';
         dstPill.style.borderRadius = getComputedStyle(srcPill).borderRadius || '999px';
         if (srcWrap && dstWrap) {
-          const ww = Math.max(w, Math.round(srcWrap.getBoundingClientRect().width));
-          const wh = Math.max(h, Math.round(srcWrap.getBoundingClientRect().height));
+          const ww = Math.max(w, Math.round(srcWrap.offsetWidth || srcWrap.getBoundingClientRect().width));
+          const wh = Math.max(h, Math.round(srcWrap.offsetHeight || srcWrap.getBoundingClientRect().height));
           dstWrap.style.width = ww + 'px';
           dstWrap.style.maxWidth = ww + 'px';
           dstWrap.style.height = wh + 'px';
@@ -9295,13 +9910,14 @@
             const idx = Number.isFinite(i) ? i : 0;
             const c = resolveMainCard(p, idx);
             host.innerHTML = mainCopyHtml(c, { editable: false, mirror: true, allowBoxes: mainAllowsBoxes(p.id) });
-            requestAnimationFrame(() => {
-              const t = host.querySelector('.t');
-              if (t) fitMainTitleEl(t);
-              fitMainBadge(host);
-            });
           }
           host.setAttribute('aria-hidden', 'false');
+          /* 无论克隆或兜底：在预览逻辑宽上再贴齐，与舞台/详情同算法 */
+          requestAnimationFrame(() => {
+            const t = host.querySelector('.t');
+            if (t) fitMainTitleEl(t);
+            fitMainBadge(host);
+          });
         }
         const copy = host.querySelector('.copy');
         if (copy) copy.style.background = 'transparent';
@@ -9377,20 +9993,20 @@
         const applyAndSync = (url) => {
           if (img.dataset.paintToken !== token) return;
           applyImg(img, draft, url || draft.src || '');
-          if (draft.collage) {
-            const syncOnce = () => {
-              if (!draft || !draft.collage) return;
+        if (draft.collage) {
+          const syncOnce = () => {
+            if (!draft || !draft.collage) return;
               if (img.dataset.paintToken !== token) return;
-              sizePreviewToSourceSlot();
-              paintPreviewOverlay({ rebuild: true });
-            };
+            sizePreviewToSourceSlot();
+            paintPreviewOverlay({ rebuild: true });
+          };
             if (img.complete && img.naturalWidth > 0) requestAnimationFrame(syncOnce);
             else img.addEventListener('load', syncOnce, { once: true });
           }
         };
         if (slotHasCollage(draft)) {
           resolveSlotDisplaySrc(draft).then(applyAndSync).catch(() => applyAndSync(draft.src || ''));
-        } else {
+          } else {
           applyAndSync(draft.src || '');
         }
       } else {
@@ -10447,6 +11063,34 @@
       collageState.aspectH = Math.min(40, ah);
       syncCollageControls();
     }
+    /**
+     * Ctrl 拖画布边框 = 剪裁画布，不是缩放内容。
+     * 图层 x/y/w 是相对画布的百分比：改尺寸后必须按「未动的那条边」把像素位置写回新百分比，
+     * 否则 layout 会让图跟着画布伸缩/漂移。
+     */
+    function remapCollageLayersForCanvasCrop(edge, origW, origH, newW, newH, layerSnap) {
+      if (!collageState || !edge) return;
+      const oW = Math.max(1, origW);
+      const oH = Math.max(1, origH);
+      const nW = Math.max(1, newW);
+      const nH = Math.max(1, newH);
+      const shiftX = (String(edge).indexOf('w') >= 0) ? (nW - oW) : 0;
+      const shiftY = (String(edge).indexOf('n') >= 0) ? (nH - oH) : 0;
+      const snapMap = new Map();
+      (layerSnap || []).forEach((s) => {
+        if (s && s.id != null) snapMap.set(s.id, s);
+      });
+      collageState.layers.forEach((layer) => {
+        if (!layer) return;
+        const s = snapMap.get(layer.id) || layer;
+        const pxX = (Number(s.x) / 100) * oW + shiftX;
+        const pxY = (Number(s.y) / 100) * oH + shiftY;
+        const pxW = (Number(s.w) / 100) * oW;
+        layer.x = (pxX / nW) * 100;
+        layer.y = (pxY / nH) * 100;
+        layer.w = (pxW / nW) * 100;
+      });
+    }
     function clearCollageStagePxOverride() {
       if (!collageState) return;
       collageState.stageW = 0;
@@ -11191,7 +11835,14 @@
           startX: e.clientX,
           startY: e.clientY,
           origW: sw,
-          origH: sh
+          origH: sh,
+          /* 拖动全程从开拖快照重算，避免百分比连乘漂移 */
+          layerSnap: (collageState.layers || []).map((L) => ({
+            id: L.id,
+            x: L.x,
+            y: L.y,
+            w: L.w
+          }))
         };
         stage.classList.add('is-canvas-resize');
         setCtrlHeld(true);
@@ -11214,8 +11865,16 @@
         if (edge.indexOf('s') >= 0) h = collageCanvasDrag.origH + dy;
         if (edge.indexOf('n') >= 0) h = collageCanvasDrag.origH - dy;
         setCollageSizeFromPx(w, h);
-        /* 拖动中勿整刷 DOM；只改尺寸并重排图层 */
+        /* 拖动中勿整刷 DOM；只改尺寸，并按剪裁语义重算图层百分比后再排 */
         const { sw, sh } = collageStageSizePx(stage, collageState);
+        remapCollageLayersForCanvasCrop(
+          edge,
+          collageCanvasDrag.origW,
+          collageCanvasDrag.origH,
+          sw,
+          sh,
+          collageCanvasDrag.layerSnap
+        );
         collageState.layers.forEach((layer) => {
           if (!layer.src) return;
           const el = stage.querySelector('.collage-layer[data-col-id="' + layer.id + '"]');
@@ -11559,17 +12218,40 @@
       fitPreviewCaptions(!!previewDetail);
     }
     document.getElementById('btnPreviewDetail').addEventListener('click', () => {
+      /* 先记下当前编辑/视口块，再切预览（预览会藏主图区，高度大变） */
+      closeGapPlusMenus();
+      const scrollAnchor = captureDetailViewScrollAnchor();
       previewDetail = !previewDetail;
       syncPreviewUi();
       if (previewDetail) {
         requestAnimationFrame(() => fitPreviewCaptions(true));
-        const frame = document.getElementById('detailFrame');
-        if (frame) frame.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        setSaveHint('预览中：所见即详情稿');
+        scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
+        setSaveHint('预览中：已定位到刚才编辑处');
       } else {
+        scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
         setSaveHint('已退出预览');
       }
     });
+    document.addEventListener('click', (e) => {
+      try {
+        if (e.target && e.target.closest && e.target.closest('.gap-plus')) return;
+      } catch (_eGp) { /* ignore */ }
+      closeGapPlusMenus();
+    }, true);
+    /* 记下详情里刚点过/编过的块，供预览定位（失焦后仍有效） */
+    document.addEventListener('focusin', (e) => {
+      try { rememberDetailEditAnchor(e.target); } catch (_eRem) { /* ignore */ }
+    }, true);
+    document.addEventListener('pointerdown', (e) => {
+      if (previewDetail) return;
+      try {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('#detailFrame .annot, #detailFrame .dyn-pic, #detailFrame .block, #detailFrame .ov-slot, #detailFrame .sec-divider-wrap, #detailFrame [data-edit]')) {
+          rememberDetailEditAnchor(t);
+        }
+      } catch (_ePd) { /* ignore */ }
+    }, true);
     /* 点叠字区外：收起拖动锚点（底部字段停靠条 / 右上保存除外） */
     document.addEventListener('pointerdown', (e) => {
       if (previewDetail) return;
