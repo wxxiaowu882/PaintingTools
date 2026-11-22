@@ -1,5 +1,5 @@
 /**
- * 从课表 JSON 的 thumbnail（data URL）导出写生台场景封面，供淘宝装修设计用。
+ * 从课表 JSON 的 thumbnail（data URL）导出写生室场景封面，供淘宝装修设计用。
  * 不打开浏览器、不渲染 3D。
  *
  * 用法：node scripts/export-sandbox-scene-covers.js
@@ -20,13 +20,13 @@ const outRoot = path.join(
 const SOURCES = [
   {
     id: 'geo-sketch',
-    label: '几何体静物写生（写生台·几何）',
+    label: '几何体静物写生（写生室·几何）',
     json: path.join(root, 'docs', 'json', '沙盒_几何体静物写生', '沙盒_几何体静物写生.json'),
     pickEvery: 1 // 全量导出；picks 另筛
   },
   {
     id: 'portrait',
-    label: '肖像光影沙盒（写生台·人物）',
+    label: '肖像光影沙盒（写生室·人物）',
     json: path.join(root, 'docs', 'json', '沙盒_肖像光影沙盒', '沙盒_肖像光影沙盒.json'),
     pickEvery: 1
   },
@@ -195,7 +195,7 @@ function writeIndex(allManifests, picks) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>写生台场景封面素材库</title>
+  <title>写生室场景封面素材库</title>
   <style>
     :root { --bg:#0a0a0a; --ink:#eee; --muted:#999; --line:rgba(255,255,255,.12); --gold:#e8d4a8; }
     * { box-sizing: border-box; }
@@ -221,7 +221,7 @@ function writeIndex(allManifests, picks) {
 </head>
 <body>
   <div class="wrap">
-    <h1>写生台场景封面素材库</h1>
+    <h1>写生室场景封面素材库</h1>
     <p class="lead">从课表 JSON 的 thumbnail 导出，不截 3D 实时画面。下方默认展示「设计精选」；全量在子目录 geo-sketch / portrait / geo-teach。</p>
     <div class="note">
       <b>用法</b>：淘宝模块虚背景 / 头图氛围优先用 <code>picks/</code>；需要更多时翻对应全量目录。<br/>
@@ -279,7 +279,7 @@ function main() {
   fs.writeFileSync(path.join(outRoot, 'picks-manifest.json'), JSON.stringify(picks, null, 2), 'utf8');
   writeIndex(all, picks);
 
-  const readme = `# 写生台场景封面素材
+  const readme = `# 写生室场景封面素材
 
 - 来源：课表 JSON 内嵌 \`thumbnail\`（与 Solid 课表封面一致）
 - 全量：\`geo-sketch/\`（几何写生）、\`portrait/\`（肖像）、\`geo-teach/\`（几何教学）

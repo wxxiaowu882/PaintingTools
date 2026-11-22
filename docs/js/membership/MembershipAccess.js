@@ -44,6 +44,12 @@
   var _listeners = [];
   var _serverAuthoritative = false;
 
+  /* 展示名 alone；门禁只认 productId（sandbox:…）。改称呼时同步 functions/membership/product-unlocks.js */
+  var SKETCH_PRODUCT_TITLES = {
+    'sandbox:geometrysketch': '静物写生室',
+    'sandbox:portrait': '肖像写生室'
+  };
+
   function normalizeProductUnlocks(list) {
     if (!Array.isArray(list)) return [];
     var out = [];
@@ -57,9 +63,10 @@
         .toLowerCase();
       if (!productId || seen[productId]) continue;
       seen[productId] = true;
+      var knownTitle = SKETCH_PRODUCT_TITLES[productId] || '';
       out.push({
         productId: productId,
-        title: String((item && item.title) || productId).trim().slice(0, 80),
+        title: String(knownTitle || (item && item.title) || productId).trim().slice(0, 80),
         grantedAt: Number((item && item.grantedAt) || 0) || 0,
         source: String((item && item.source) || '').trim().slice(0, 40)
       });

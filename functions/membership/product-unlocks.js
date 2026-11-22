@@ -6,12 +6,12 @@
 export const SKETCH_PRODUCTS = {
   'sandbox:geometrysketch': {
     kind: 'sketch',
-    title: '静物写生台',
+    title: '静物写生室',
     sandbox: 'geometrysketch'
   },
   'sandbox:portrait': {
     kind: 'sketch',
-    title: '肖像写生台',
+    title: '肖像写生室',
     sandbox: 'portrait'
   }
 };
@@ -38,9 +38,10 @@ export function normalizeProductUnlocks(list) {
     if (!productId || seen.has(productId)) continue;
     seen.add(productId);
     const known = SKETCH_PRODUCTS[productId];
+    /* 已知单品优先用现行展示名（改「写生台→写生室」后旧账号存档 title 不挡新称呼；门禁仍只认 productId） */
     out.push({
       productId,
-      title: String((item && item.title) || (known && known.title) || productId)
+      title: String((known && known.title) || (item && item.title) || productId)
         .trim()
         .slice(0, 80),
       grantedAt: Number((item && item.grantedAt) || 0) || Date.now(),

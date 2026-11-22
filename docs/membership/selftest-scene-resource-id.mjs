@@ -52,7 +52,7 @@ assert(
 );
 assert(
   resourceRequire(policy, 'scene:geometrysketch:uid:2000') === 'user',
-  '写生台 uid 键可读'
+  '写生室 uid 键可读'
 );
 assert(
   resourceRequireAny(policy, ['scene:geometrysketch:uid:9999', 'scene:geometrysketch:name:不存在']) ===

@@ -1,5 +1,5 @@
 /**
- * 肖像写生台：滚屏截取网页真实场景列表（非整缩略拼图）→ 确认页详情规模区
+ * 肖像写生室：滚屏截取网页真实场景列表（非整缩略拼图）→ 确认页详情规模区
  *
  * 用法：
  *   node .cursor/browser-automation/scripts/taobao-port-catalog-scale-shot.js
