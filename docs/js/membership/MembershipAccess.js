@@ -44,11 +44,36 @@
   var _listeners = [];
   var _serverAuthoritative = false;
 
-  /* 展示名 alone；门禁只认 productId（sandbox:…）。改称呼时同步 functions/membership/product-unlocks.js */
+  /* 展示名 alone；门禁只认 productId。改称呼/覆盖库时同步 functions/membership/product-unlocks.js */
   var SKETCH_PRODUCT_TITLES = {
     'sandbox:geometrysketch': '静物写生室',
-    'sandbox:portrait': '肖像写生室'
+    'sandbox:portrait': '肖像写生室',
+    'pack:vision-base': '视觉领悟·基础',
+    'pack:vision-port': '视觉领悟·人像'
   };
+  /* pack 多库 + Solid UI；与服务端 SKETCH_PRODUCTS 同口径 */
+  var SKETCH_PRODUCT_META = {
+    'sandbox:geometrysketch': { sandbox: 'geometrysketch' },
+    'sandbox:portrait': { sandbox: 'portrait' },
+    'pack:vision-base': { sandboxes: ['geometry'], unlockSolidUi: true },
+    'pack:vision-port': { sandboxes: ['anatomy', 'facial', 'headform'], unlockSolidUi: true }
+  };
+
+  function productCoversSandbox(productId, sandbox) {
+    var pid = String(productId || '').trim().toLowerCase();
+    var sb = String(sandbox || '').trim().toLowerCase();
+    if (!pid || !sb) return false;
+    var known = SKETCH_PRODUCT_META[pid];
+    if (!known) return pid === 'sandbox:' + sb;
+    if (known.sandbox && String(known.sandbox).toLowerCase() === sb) return true;
+    var list = known.sandboxes;
+    if (list && list.length) {
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i] || '').toLowerCase() === sb) return true;
+      }
+    }
+    return false;
+  }
 
   function normalizeProductUnlocks(list) {
     if (!Array.isArray(list)) return [];
@@ -76,12 +101,22 @@
 
   function unlockCoversResource(resourceId) {
     var rid = String(resourceId || '');
-    var m = /^scene:([a-z0-9_-]+):/i.exec(rid);
-    if (!m) return false;
-    var want = 'sandbox:' + String(m[1] || '').toLowerCase();
     var list = _productUnlocks || [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].productId === want) return true;
+    if (!list.length) return false;
+    var m = /^scene:([a-z0-9_-]+):/i.exec(rid);
+    if (m) {
+      var sb = String(m[1] || '').toLowerCase();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && productCoversSandbox(list[i].productId, sb)) return true;
+      }
+      return false;
+    }
+    if (/^ui:solid:(tab|mod):/i.test(rid)) {
+      for (var j = 0; j < list.length; j++) {
+        var meta = list[j] && SKETCH_PRODUCT_META[list[j].productId];
+        if (meta && meta.unlockSolidUi) return true;
+      }
+      return false;
     }
     return false;
   }

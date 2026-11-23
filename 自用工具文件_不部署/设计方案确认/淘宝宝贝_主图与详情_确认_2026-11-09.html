@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>设计确认 · 淘宝宝贝主图与详情 · 7 品</title>
+  <title>设计确认 · 淘宝宝贝主图与详情 · 9 品</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- 与官网首页「手绘工坊」同栈：Inter + 苹方 / 微软雅黑（中文走系统无衬线，非宋体） -->
@@ -699,6 +699,17 @@
       background: #0a0806;
       border: 1px solid rgba(255,255,255,0.08);
       box-sizing: border-box;
+      overflow-anchor: none;
+    }
+    /* 编辑文本框时暂放开裁切，避免贴底大字被切、浏览器再为露光标把整页顶走 */
+    .main-view.is-mb-editing {
+      overflow: visible;
+      z-index: 40;
+    }
+    /* 编辑中关掉滚动锚定；不锁死滚轮，用户仍可滚页面 */
+    html.is-mb-editing-doc,
+    html.is-mb-editing-doc body {
+      overflow-anchor: none;
     }
     .main-view-canvas {
       position: absolute;
@@ -1260,6 +1271,8 @@
       text-shadow: none;
       white-space: pre;
       word-break: normal;
+      /* 打字时避免滚动锚定把整页往上顶 */
+      overflow-anchor: none;
     }
     /* 竖排：自上而下、从右向左（中文常见竖排） */
     .main-slot .mb-box[data-mb-orient="v"] {
@@ -3179,13 +3192,13 @@
     </div>
 
     <section class="shared">
-      <h2>共通元素（只设计一次 · 7 品复用）</h2>
+      <h2>共通元素（只设计一次 · 9 品复用）</h2>
       <div class="shared-grid">
         <div class="shared-card"><div class="c">C0</div><h3>品牌条</h3><p>静物样板详情暂不放；主图气质承载即可</p></div>
         <div class="shared-card"><div class="c">C1</div><h3>兑换三步</h3><p>拍下收短码 → 按发货说明兑换 → 即时开通（约画除外）</p></div>
         <div class="shared-card"><div class="c">C2</div><h3>学习心态</h3><p>留给 Pro 订阅宝贝再做（本品详情不放）</p></div>
         <div class="shared-card"><div class="c">C3</div><h3>售后注意</h3><p>虚拟品；勿分享短码；不索验证码</p></div>
-        <div class="shared-card"><div class="c">C4</div><h3>系列导航</h3><p>7 品互指；千牛关联宝贝落地</p></div>
+        <div class="shared-card"><div class="c">C4</div><h3>系列导航</h3><p>9 品互指；千牛关联宝贝落地</p></div>
         <div class="shared-card"><div class="c">C5</div><h3>开通指引</h3><p>发货消息含地址；可提官网，烤图不印网址</p></div>
       </div>
     </section>
@@ -3387,6 +3400,13 @@
       { id: 'check', bh: '长图 · 型准核对', title: '形体画偏？叠回去核对' },
       { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
     ];
+    /* 视觉领悟·基础 / 人像：规模长图（图后补）+ 总览；从 Pro 拆出单买 */
+    const VB_REGIONS = [
+      { id: 'course', bh: '规模 · 基础课件', title: '视觉领悟 · 基础　74 间' }
+    ];
+    const VP_REGIONS = [
+      { id: 'course', bh: '规模 · 人像课件', title: '视觉领悟 · 人像　110 间' }
+    ];
     /* Pro：厚归位货图 + 决策（图后补）；理念/诗走 textProse */
     /* 诗后：房间感性图文 → 规模证明（统计+列表图）；货段不写 ⅠⅡⅢⅣ */
     const PRO_REGIONS = [
@@ -3402,6 +3422,8 @@
       if (pid === 'jie') return JIE_REGIONS;
       if (pid === 'se') return SE_REGIONS;
       if (pid === 'mu') return MU_REGIONS;
+      if (pid === 'vb') return VB_REGIONS;
+      if (pid === 'vp') return VP_REGIONS;
       if (pid === 'pro') return PRO_REGIONS;
       return GEO_REGIONS;
     }
@@ -3443,6 +3465,17 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
+    /** 视觉领悟单品 · 拍前 + 总览 + 规模长图 + 共通 */
+    const MODULE_PRESET_VB = [
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '长图·规模', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
+    const MODULE_PRESET_VP = MODULE_PRESET_VB.map((m) => Object.assign({}, m));
     /**
      * Pro 详情 · 诗后：
      * 进房过渡 → 房间感性图文 → 规模门闩 → 基础/人像/写生规模图 → 三工具薄述 → 决策…
@@ -3549,6 +3582,8 @@
     function defaultModulesFor(pid) {
       if (pid === 'se') return cloneModules(MODULE_PRESET_SE);
       if (pid === 'mu') return cloneModules(MODULE_PRESET_MU);
+      if (pid === 'vb') return cloneModules(MODULE_PRESET_VB);
+      if (pid === 'vp') return cloneModules(MODULE_PRESET_VP);
       if (pid === 'pro') return cloneModules(MODULE_PRESET_PRO);
       const list = cloneModules(MODULE_PRESET_DESK);
       if (pid === 'jie') return list.filter((m) => m.id !== 'region-scale');
@@ -3678,6 +3713,10 @@
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
+      /* 视觉领悟单品：主图副句文本框空槽才种；不碰贴图 / detailText */
+      if (pid === 'vb' || pid === 'vp') {
+        seedVisionMainBoxesIfEmpty(bag, pid);
+      }
       /* Pro：只修模块序/缺块；禁止清空 overviewCopy / detailText（2026-11-20） */
       if (pid === 'pro') {
         let dirty = false;
@@ -3710,6 +3749,7 @@
           }
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
         }
+        if (repairProVisionExclusiveIfStale(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -3747,6 +3787,50 @@
       }
       return changed;
     }
+    /** 指纹修：课件「Pro 专属」→「亦可单买」（视觉领悟已拆出单品；不整段清空 detailText） */
+    function repairProVisionExclusiveIfStale(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText || typeof bag.detailText !== 'object') return false;
+      let changed = false;
+      const patchItems = (blockKey, mapFn) => {
+        const blk = bag.detailText[blockKey];
+        if (!blk || !Array.isArray(blk.items)) return;
+        let hit = false;
+        const next = blk.items.map((t) => {
+          const s = String(t || '');
+          const n = mapFn(s);
+          if (n !== s) hit = true;
+          return n;
+        });
+        if (hit) {
+          blk.items = next;
+          changed = true;
+        }
+      };
+      patchItems('topbar', (s) => {
+        if (!s.includes('Pro 专属')) return s;
+        if (/^[⑥⑦⑧⑨]/.test(s.trim())) {
+          return s.replace(/（Pro 专属）/g, '（亦可单买 · 见「视觉领悟·基础」）');
+        }
+        if (/^[⑩⑪]/.test(s.trim()) || s.includes('头部造型') || s.includes('五官结构')) {
+          return s.replace(/（Pro 专属）/g, '（亦可单买 · 见「视觉领悟·人像」）');
+        }
+        return s.replace(/（Pro 专属）/g, '（亦可单买）');
+      });
+      patchItems('important', (s) => {
+        if (s.includes('后两组为 Pro 专属')) {
+          return '合辑含：写生室、三工具、视觉领悟·基础与人像（后两组亦可整组单买；Pro 按时长打包更省事）';
+        }
+        return s;
+      });
+      patchItems('supplement', (s) => {
+        if (s.includes('Pro 专属') && (s.includes('基础课件') || s.includes('人像课件'))) {
+          return '基础课件与人像课件亦可整组单买；单买写生室或三工具仍不含课件';
+        }
+        return s;
+      });
+      return changed;
+    }
     function seedProMainBoxesIfEmpty(bag) {
       if (!bag.mainCopy) bag.mainCopy = {};
       const ensure = (key, boxes) => {
@@ -3760,6 +3844,27 @@
       ensure(0, [{ id: 'pro-m1-sub', text: '合辑', left: 62, top: 58, scale: 1.1, orient: 'h', color: '#ffffff' }]);
       ensure(2, [{ id: 'pro-m3-sub', text: '视觉领悟 · 不是录播视频', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
       ensure(4, [{ id: 'pro-m5-sub', text: '人像课件 · 头骨·骨点·肌肉·五官·造型规律', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
+    }
+    /** 视觉领悟单品：与 Pro 同款主图文本框能力；空槽才种副句 */
+    function seedVisionMainBoxesIfEmpty(bag, which) {
+      if (!bag.mainCopy) bag.mainCopy = {};
+      const ensure = (key, boxes) => {
+        const k = String(key);
+        if (!bag.mainCopy[k]) bag.mainCopy[k] = {};
+        const cur = bag.mainCopy[k].boxes;
+        if (Array.isArray(cur)) return;
+        bag.mainCopy[k].boxes = boxes.map((x) => Object.assign({}, x));
+      };
+      const prefix = which === 'vp' ? 'vp' : 'vb';
+      /* 主图1 副句：单品口吻，勿种「视觉领悟·基础/人像」品名（店外不认得） */
+      if (which === 'vp') {
+        ensure(0, [{ id: prefix + '-m1-sub', text: '不是录播 · 结构交界看得见', left: 2.3, top: 76.2, scale: 3.2, orient: 'h', color: '#ffffff' }]);
+        ensure(2, [{ id: prefix + '-m3-sub', text: '头骨骨点肌肉五官 · 外轮廓交界', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
+      } else {
+        ensure(0, [{ id: prefix + '-m1-sub', text: '不是录播 · 拧灯转视角就懂', left: 2.2, top: 74.5, scale: 3.2, orient: 'h', color: '#ffffff' }]);
+        ensure(2, [{ id: prefix + '-m3-sub', text: '光影色彩构图氛围 · 可自己拧灯', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
+      }
+      ensure(4, [{ id: prefix + '-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
     function saveModules(pid, list) {
       const bag = productBag(pid);
@@ -4027,6 +4132,104 @@
       }
     };
     /** Pro · 详情默认文案（2026-11-20 粗糙基线：取长补短修订稿；学习心态正文不动；页上迭代） */
+    /** 视觉领悟·基础（单买） */
+    const DETAIL_DEFAULTS_VB = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接出售的是「视觉领悟·基础」权益开通码；不是账号密码，也不是网盘打包课，更不是录播视频。',
+        items: [
+          '本链接：视觉领悟·基础课件（光影 / 色彩 / 构图 / 氛围 · 约 74 间）',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）',
+          '不含写生室、三工具、视觉领悟·人像、Pro 合辑时长；可另购或见系列'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在发货说明里，详情不印网址。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
+          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
+          '权益以兑换后会员页为准'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只要人像理论房间 → 看「视觉领悟·人像」',
+          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
+          '只缺写生练场或某一工具 → 去店里看那一件就够'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      region_course: {
+        bh: '规模 · 基础课件',
+        h3: '视觉领悟 · 基础　74 间',
+        hint: '光影结构 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可拧灯、可转视角）。',
+        foot: '下贴：基础课表 / 场景列表长图。'
+      }
+    };
+    /** 视觉领悟·人像（单买） */
+    const DETAIL_DEFAULTS_VP = {
+      important: {
+        h3: '拍前看清',
+        lead: '本链接出售的是「视觉领悟·人像」权益开通码；不是账号密码，也不是网盘打包课，更不是录播视频。',
+        items: [
+          '本链接：视觉领悟·人像课件（头骨·骨点·肌肉·五官结构 + 头部造型规律 · 约 110 间）',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）',
+          '不含写生室、三工具、视觉领悟·基础、Pro 合辑时长；可另购或见系列'
+        ],
+        flows: [
+          '① 拍下 → 自动收到兑换短码',
+          '② 按发货说明打开官网 → 登录',
+          '③ 会员页「权益兑换」粘贴短码 → 即时开通'
+        ],
+        foot: '开通地址写在发货说明里，详情不印网址。'
+      },
+      supplement: {
+        h3: '补充说明',
+        items: [
+          '结构房间专攻骨点肌肉五官；造型规律房间讲外轮廓 / 明暗交界',
+          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
+          '权益以兑换后会员页为准'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只要光影色彩构图氛围 → 看「视觉领悟·基础」',
+          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
+          '要练人像写生（实操练场）→ 看肖像写生室；与本链接理论课件不同'
+        ]
+      },
+      after: {
+        h3: '请先读完再拍',
+        items: [
+          '虚拟商品：未兑换可协商退；已兑换请联系客服，按实际使用情况处理',
+          '短码一码一用，请勿分享；不提供账号出租',
+          '我们不会索要短信验证码、登录密码或支付密码'
+        ]
+      },
+      series: { h3: '还可以搭配' },
+      region_course: {
+        bh: '规模 · 人像课件',
+        h3: '视觉领悟 · 人像　110 间',
+        hint: '头骨·骨点·肌肉 3 间 · 五官 5 间——3D 结构房间。\n头部造型规律约 102 间——外轮廓 / 明暗交界。\n合计人像理论房间约 110。',
+        foot: '下贴：结构目录、造型规律课表长图。'
+      }
+    };
     const DETAIL_DEFAULTS_PRO = {
       topbar: {
         h3: '本品｢Pro｣含以下 11 项使用权益：',
@@ -4036,12 +4239,12 @@
           '③ 晓阶（亦可单买）',
           '④ 晓色（亦可单买）',
           '⑤ 晓摹（亦可单买）',
-          '⑥ 光影结构 · 视觉领悟课件（Pro 专属）',
-          '⑦ 色彩 · 视觉领悟课件（Pro 专属）',
-          '⑧ 构图 · 视觉领悟课件（Pro 专属）',
-          '⑨ 氛围 · 视觉领悟课件（Pro 专属）',
-          '⑩ 头骨·骨点·肌肉·五官结构基础 · 视觉领悟课件（Pro 专属）',
-          '⑪ 头部造型规律 · 视觉领悟课件（Pro 专属）'
+          '⑥ 光影结构 · 视觉领悟课件（亦可单买 · 见「视觉领悟·基础」）',
+          '⑦ 色彩 · 视觉领悟课件（亦可单买 · 见「视觉领悟·基础」）',
+          '⑧ 构图 · 视觉领悟课件（亦可单买 · 见「视觉领悟·基础」）',
+          '⑨ 氛围 · 视觉领悟课件（亦可单买 · 见「视觉领悟·基础」）',
+          '⑩ 头骨·骨点·肌肉·五官结构基础 · 视觉领悟课件（亦可单买 · 见「视觉领悟·人像」）',
+          '⑪ 头部造型规律 · 视觉领悟课件（亦可单买 · 见「视觉领悟·人像」）'
         ]
       },
       thinlist: {
@@ -4080,7 +4283,7 @@
         h3: '拍前看清',
         lead: '拍下得到的是兑换短码，用来开通；不是账号密码，不是网盘整包课，也不是录播视频。',
         items: [
-          '合辑含：写生室、三工具、视觉领悟·基础与人像（后两组为 Pro 专属）',
+          '合辑含：写生室、三工具、视觉领悟·基础与人像（后两组亦可整组单买；Pro 按时长打包更省事）',
           '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
           '电脑、手机、平板，浏览器即可；安卓 App 见发货说明'
         ],
@@ -4143,13 +4346,14 @@
         items: [
           '权益以兑换后会员页为准',
           '苹果可用手机浏览器；同时在线与设备数见会员说明',
-          '基础课件与人像课件为 Pro 专属；单买写生室或三工具不含'
+          '基础课件与人像课件亦可整组单买；单买写生室或三工具仍不含课件',
+          'Pro 是按时长的合辑：期内含写生室、三工具与两组视觉领悟'
         ]
       },
       combo: {
         h3: '和别的品什么关系',
         items: [
-          '只缺一件 → 去店里看那一件就够',
+          '只缺一件 → 去店里看那一件就够（含视觉领悟·基础 / 人像）',
           '想把合辑收齐，并带上基础与人像两组课件 → 选 Pro',
           '录播另看；约画是要画不是要课'
         ]
@@ -4210,7 +4414,7 @@
       region_term: {
         bh: '决策 · 单买与 Pro',
         h3: '单买，还是 Pro',
-        hint: '只缺一件：去店里看那一件就够。\n想收齐写生室，并带上视觉领悟（基础 + 人像）与三工具：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
+        hint: '只缺一件：去店里看那一件就够（含视觉领悟·基础 / 人像）。\n想收齐写生室，并带上视觉领悟（基础 + 人像）与三工具：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
         foot: ''
       }
     };
@@ -4226,6 +4430,12 @@
       }
       if (pid === 'mu') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_MU);
+      }
+      if (pid === 'vb') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_VB);
+      }
+      if (pid === 'vp') {
+        return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_VP);
       }
       if (pid === 'pro') {
         return Object.assign({}, DETAIL_DEFAULTS, DETAIL_DEFAULTS_PRO);
@@ -4651,6 +4861,118 @@
         custom: false
       },
       {
+        id: 'vb',
+        name: '领悟·基础',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: '视觉领悟 · 基础',
+        one: '光影 · 色彩 · 构图 · 氛围 · 可进 3D 房间（非视频）',
+        pain: '术语背了不会用，美还是看不见',
+        get: [
+          '约 74 间：按光影 → 色彩 → 构图 → 氛围排开',
+          '可拧灯、可转视角；注解指路，不是默写材料',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）'
+        ],
+        mains: ['身份卡', '卡在哪', '你得到什么', '规模', '开通'],
+        mainCards: [
+          { kicker: '', title: '｢光影 · 色彩 · 构图 · 氛围｣', body: '', tag: '', badge: '' },
+          { kicker: '', title: '美，是看会的', body: '', tag: '' },
+          { kicker: '', title: '光影·色彩·构图·氛围', body: '', tag: '可拧灯' },
+          { kicker: '', title: '可进的 3D 房间', body: '', tag: '非视频' },
+          { kicker: '', title: '拍下收短码', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '手绘工坊 · 可进的房间',
+            title: '光影 · 色彩 · 构图 · 氛围',
+            body: '背了一堆术语还是不会画？这里给你的是可进的 3D 房间：光影、色彩、构图、氛围，按知识线排开——千言万语，不如一眼。',
+            tag: '兑换码 · 一次开通，长期可用'
+          },
+          {
+            role: '卡在哪',
+            kicker: '你是不是也这样',
+            title: '口诀背熟了，\n眼睛还是看不见？',
+            body: '不是少看一段视频，是缺一间能自己拧灯、转视角、亲眼对上明暗的房间。',
+            tag: ''
+          },
+          {
+            role: '你得到什么',
+            kicker: '开通后你得到',
+            title: '基础课件 · 约 74 间',
+            body: '光影结构 → 色彩 → 构图 → 氛围；浏览器打开就能进。',
+            bullets: [],
+            tag: ''
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
+      },
+      {
+        id: 'vp',
+        name: '领悟·人像',
+        sample: true,
+        detailFull: true,
+        detailModules: true,
+        title: '视觉领悟 · 人像',
+        one: '头骨骨点肌肉五官 + 造型规律 · 可进 3D 房间（非视频）',
+        pain: '五官对不齐，却说不清骨点与交界在哪',
+        get: [
+          '约 110 间：结构房间 + 头部造型规律',
+          '结构专攻骨点肌肉五官；造型规律讲外轮廓 / 明暗交界',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）'
+        ],
+        mains: ['身份卡', '卡在哪', '你得到什么', '规模', '开通'],
+        mainCards: [
+          { kicker: '', title: '｢头骨 · 骨点 · 肌肉 · 五官 · 造型规律｣', body: '', tag: '', badge: '' },
+          { kicker: '', title: '结构看得见', body: '', tag: '' },
+          { kicker: '', title: '头骨·骨点·肌肉·五官', body: '', tag: '' },
+          { kicker: '', title: '外轮廓·明暗交界', body: '', tag: '造型规律' },
+          { kicker: '', title: '拍下收短码', body: '', tag: '' }
+        ],
+        overviewCards: [
+          {
+            role: '这是什么',
+            kicker: '手绘工坊 · 可进的房间',
+            title: '头骨 · 骨点 · 肌肉 · 五官 · 造型规律',
+            body: '人像理论不靠背口诀：头骨骨点肌肉五官进结构房间看；外轮廓与明暗交界进造型规律房间看。',
+            tag: '兑换码 · 一次开通，长期可用'
+          },
+          {
+            role: '卡在哪',
+            kicker: '你是不是也这样',
+            title: '五官总对不齐，\n交界线却指不准？',
+            body: '写生练场是「练会」；本链接是「看会」的人像理论房间——和肖像写生室不是同一件货。',
+            tag: ''
+          },
+          {
+            role: '你得到什么',
+            kicker: '开通后你得到',
+            title: '人像课件 · 约 110 间',
+            body: '结构房间 + 头部造型规律；浏览器打开就能进。',
+            bullets: [],
+            tag: ''
+          },
+          {
+            role: '怎么开通',
+            kicker: '怎么开始用',
+            title: '三步开通',
+            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
+            bullets: [],
+            tag: '不是账号密码 · 不是网盘整站课'
+          }
+        ],
+        custom: false
+      },
+      {
         id: 'pro',
         name: 'Pro',
         sample: true,
@@ -4661,7 +4983,7 @@
         pain: '想一次收齐练场与课件，又不想东拼西凑',
         get: [
           '写生室 ×2 + 晓阶 / 晓色 / 晓摹',
-          '视觉领悟系列课件（基础 + 人像 · Pro 专属）',
+          '视觉领悟·基础与人像（合辑含；亦可整组单买）',
           '开通多久：拍下时选'
         ],
         mains: ['身份', '写生室', '三工具', '基础课件', '人像课件'],
@@ -5466,8 +5788,8 @@
       return store[pid];
     }
     function mainAllowsBoxes(pid) {
-      /* 晓阶、晓摹、Pro：主图可加独立文本框（位置/字号可调） */
-      return pid === 'jie' || pid === 'mu' || pid === 'pro';
+      /* 晓阶、晓摹、视觉领悟×2、Pro：主图可加独立文本框（位置/字号可调） */
+      return pid === 'jie' || pid === 'mu' || pid === 'vb' || pid === 'vp' || pid === 'pro';
     }
     function normalizeHexColor(raw, fallback) {
       const fb = fallback || '#ffffff';
@@ -5502,6 +5824,105 @@
       const n = Number(raw);
       if (!Number.isFinite(n) || n <= 0) return 1;
       return Math.max(0.1, n);
+    }
+    /** A± 用倍率步进：大字时 ±0.1 几乎看不见；缩小/放大都按约 12% 变化 */
+    const MB_SCALE_STEP = 1.12;
+    function bumpMainBoxScaleValue(cur, dir) {
+      const base = normalizeMainBoxScale(cur);
+      const d = Number(dir) < 0 ? -1 : 1;
+      const next = d < 0 ? base / MB_SCALE_STEP : base * MB_SCALE_STEP;
+      const clamped = normalizeMainBoxScale(Math.round(next * 100) / 100);
+      return { next: clamped, changed: clamped !== base, atMin: d < 0 && clamped === base };
+    }
+    /*
+     * 主图 CE + scale 画布：打字/删字会触发 scrollIntoView，整页上窜。
+     * 需求：滚轮仍可手动滚页面；只挡「编辑引起的自动滚」。
+     * 做法：编辑会话里听 scroll——若刚有滚轮/触控则采纳新位置；若刚有按键/输入脉冲则拽回。
+     */
+    let _mbScrollGuard = null;
+    let _mbRecentWheelAt = 0;
+    function noteMbUserWheel() {
+      _mbRecentWheelAt = Date.now();
+      if (!_mbScrollGuard) return;
+      /* 滚轮当帧就会滚：下一帧把守卫钉点改成用户停住的位置 */
+      requestAnimationFrame(() => {
+        if (!_mbScrollGuard) return;
+        _mbScrollGuard.x = window.scrollX || 0;
+        _mbScrollGuard.y = window.scrollY || 0;
+      });
+    }
+    if (!window.__mbWheelGuardBound) {
+      window.__mbWheelGuardBound = true;
+      window.addEventListener('wheel', noteMbUserWheel, { capture: true, passive: true });
+      window.addEventListener('touchmove', noteMbUserWheel, { capture: true, passive: true });
+    }
+    function armMbScrollGuard(fromEl) {
+      if (fromEl) {
+        const view = fromEl.closest('.main-view');
+        if (view) view.classList.add('is-mb-editing');
+      }
+      document.documentElement.classList.add('is-mb-editing-doc');
+      if (_mbScrollGuard) return;
+      const state = {
+        x: window.scrollX || 0,
+        y: window.scrollY || 0,
+        pulseUntil: 0,
+        onScroll: null
+      };
+      state.onScroll = () => {
+        if (!_mbScrollGuard) return;
+        const now = Date.now();
+        /* 用户滚轮/触控优先：更新钉点，不拽回 */
+        if (now - _mbRecentWheelAt < 120) {
+          state.x = window.scrollX || 0;
+          state.y = window.scrollY || 0;
+          return;
+        }
+        if (now <= state.pulseUntil) {
+          if ((window.scrollX || 0) !== state.x || (window.scrollY || 0) !== state.y) {
+            try { window.scrollTo(state.x, state.y); } catch (_eL) { /* ignore */ }
+          }
+          return;
+        }
+        /* 会话中其它滚动（如拖滚动条）：采纳为新钉点 */
+        state.x = window.scrollX || 0;
+        state.y = window.scrollY || 0;
+      };
+      _mbScrollGuard = state;
+      window.addEventListener('scroll', state.onScroll, true);
+    }
+    /** 一次按键/输入前打脉冲：随后短窗口内的自动滚会被拽回 */
+    function pulseMbScrollGuard() {
+      if (!_mbScrollGuard) return;
+      if (Date.now() - _mbRecentWheelAt < 80) return;
+      _mbScrollGuard.x = window.scrollX || 0;
+      _mbScrollGuard.y = window.scrollY || 0;
+      _mbScrollGuard.pulseUntil = Date.now() + 120;
+      const x = _mbScrollGuard.x;
+      const y = _mbScrollGuard.y;
+      const restore = () => {
+        if (!_mbScrollGuard) return;
+        if (Date.now() - _mbRecentWheelAt < 80) return;
+        if (Date.now() > _mbScrollGuard.pulseUntil) return;
+        if ((window.scrollX || 0) !== x || (window.scrollY || 0) !== y) {
+          try { window.scrollTo(x, y); } catch (_eR) { /* ignore */ }
+        }
+      };
+      restore();
+      requestAnimationFrame(() => {
+        restore();
+        requestAnimationFrame(restore);
+      });
+      setTimeout(restore, 0);
+      setTimeout(restore, 40);
+    }
+    function disarmMbScrollGuard() {
+      if (_mbScrollGuard) {
+        window.removeEventListener('scroll', _mbScrollGuard.onScroll, true);
+        _mbScrollGuard = null;
+      }
+      document.querySelectorAll('.main-view.is-mb-editing').forEach((v) => v.classList.remove('is-mb-editing'));
+      document.documentElement.classList.remove('is-mb-editing-doc');
     }
     function readMainBoxes(pid, key) {
       const over = (productBag(pid).mainCopy || {})[String(key)] || {};
@@ -6976,7 +7397,11 @@
             ? DETAIL_DEFAULTS_SE
             : (pid === 'mu'
               ? DETAIL_DEFAULTS_MU
-              : (pid === 'pro' ? DETAIL_DEFAULTS_PRO : DETAIL_DEFAULTS))));
+              : (pid === 'vb'
+                ? DETAIL_DEFAULTS_VB
+                : (pid === 'vp'
+                  ? DETAIL_DEFAULTS_VP
+                  : (pid === 'pro' ? DETAIL_DEFAULTS_PRO : DETAIL_DEFAULTS))))));
       if (!root[blockId]) {
         root[blockId] = {
           bh: region.bh,
@@ -7610,10 +8035,56 @@
         body: '叠字：三步开通（或系列导航择一）。副句可用独立文本框；勿印官网域名；禁「永久」。'
       }
     ];
+    const MAIN_TIPS_VB = [
+      {
+        role: '身份卡 · 光影色彩构图氛围',
+        body: '大标题用买家认得的词：｢光影 · 色彩 · 构图 · 氛围｣；副框写「不是录播 · 拧灯转视角就懂」（独立文本框）。<span class="warn">勿用「视觉领悟·基础」当主图大标题</span>（店外不认得）。禁价签/极限词/「永久」；勿做成播放器。'
+      },
+      {
+        role: '卡在哪 · 看不见',
+        body: '作用：打中「术语背了还是看不见」。画面：可进房间 / 拧灯实拍底；少字共鸣，勿羞辱。'
+      },
+      {
+        role: '知识线 · 规模',
+        body: '叠字或文本框：光影 → 色彩 → 构图 → 氛围。要能看出可交互场景，<strong style="font-weight:400;color:#f3f1ec">严禁</strong>播放器进度条观感。'
+      },
+      {
+        role: '房间感',
+        body: '画面：灯可拧 / 视角可转 / 标注在侧。文字克制；勿堆权益长清单。'
+      },
+      {
+        role: '三步开通 / 系列',
+        body: '副句可用独立文本框；勿印官网域名；禁「永久」。'
+      }
+    ];
+    const MAIN_TIPS_VP = [
+      {
+        role: '身份卡 · 头骨骨点肌肉五官',
+        body: '大标题用买家认得的词：｢头骨 · 骨点 · 肌肉 · 五官 · 造型规律｣；副框写「不是录播 · 结构交界看得见」。<span class="warn">勿用「视觉领悟·人像」当主图大标题</span>。禁价签/极限词/「永久」；勿做成播放器。'
+      },
+      {
+        role: '卡在哪 · 交界指不准',
+        body: '作用：打中「五官对不齐、交界线指不准」。与肖像写生室区分：本链接是理论房间，不是写生练场。'
+      },
+      {
+        role: '结构 + 造型规律',
+        body: '头骨·骨点·肌肉·五官 + 外轮廓/明暗交界。要能看出可交互场景，勿做成录播封面。'
+      },
+      {
+        role: '房间感',
+        body: '画面：结构房间或造型规律课表一小角。文字克制；勿堆权益长清单。'
+      },
+      {
+        role: '三步开通 / 系列',
+        body: '副句可用独立文本框；勿印官网域名；禁「永久」。'
+      }
+    ];
     function mainTipsFor(pid) {
       if (pid === 'port') return MAIN_TIPS_PORT;
       if (pid === 'se') return MAIN_TIPS_SE;
       if (pid === 'mu') return MAIN_TIPS_MU;
+      if (pid === 'vb') return MAIN_TIPS_VB;
+      if (pid === 'vp') return MAIN_TIPS_VP;
       if (pid === 'pro') return MAIN_TIPS_PRO;
       return MAIN_TIPS_GEO;
     }
@@ -7630,7 +8101,7 @@
     function renderMains(p) {
       if (p.mainCards && p.mainCards.length) {
         return `<div class="main-board">
-          <div class="phone-h">淘宝主图 · 极短版 · ${esc(p.name)} · 逻辑 1440×1440（上架尺寸）· 页内固定缩小显示（不随窗口变）· 点字可改 · 右列＝同图缩小</div>
+          <div class="phone-h">淘宝主图 · 极短版 · ${esc(p.name)} · 逻辑 1440×1440（上架尺寸）· 页内固定缩小显示（不随窗口变）· 点字可改${mainAllowsBoxes(p.id) ? ' · 可加文本框' : ''} · 右列＝同图缩小</div>
           ${p.mainCards.map((_base, i) => {
             const c = resolveMainCard(p, i);
             const allowBoxes = mainAllowsBoxes(p.id);
@@ -8314,15 +8785,43 @@
       if (!box || previewDetail) return;
       clearMainBoxSelection(box);
       box.classList.add('is-mb-selected');
+      document.querySelectorAll('.main-view.is-mb-editing').forEach((v) => {
+        if (!box.closest || !v.contains(box)) v.classList.remove('is-mb-editing');
+      });
+      const view = box.closest('.main-view');
+      if (view) view.classList.add('is-mb-editing');
     }
     function syncMainBoxPeers(stage, key, box) {
-      if (!box || !box.id) return;
-      const boxSel = '.main-slot[data-sync="1"][data-key="' + String(key).replace(/"/g, '') + '"] .mb-box[data-mb-id="' + String(box.id).replace(/"/g, '') + '"]';
-      stage.querySelectorAll(boxSel).forEach((peerBox) => {
+      if (!box || !box.id || !stage) return;
+      const keySafe = String(key).replace(/"/g, '');
+      const idSafe = String(box.id).replace(/"/g, '');
+      const text = String(box.text || '');
+      const hasText = !!text.trim();
+      /* 右列同步缩略：空文去掉节点；有文则更新或补建（新建框打字时 sync 端原先可能根本没节点） */
+      stage.querySelectorAll('.main-slot[data-sync="1"][data-key="' + keySafe + '"]').forEach((slot) => {
+        let layer = slot.querySelector('.mb-layer[data-mb-layer="1"]');
+        let peerBox = slot.querySelector('.mb-box[data-mb-id="' + idSafe + '"]');
+        if (!hasText) {
+          if (peerBox) peerBox.remove();
+          return;
+        }
+        if (!peerBox) {
+          if (!layer) {
+            layer = document.createElement('div');
+            layer.className = 'mb-layer';
+            layer.setAttribute('data-mb-layer', '1');
+            slot.appendChild(layer);
+          }
+          peerBox = document.createElement('div');
+          peerBox.className = 'mb-box';
+          peerBox.setAttribute('data-mb-id', box.id);
+          peerBox.innerHTML = '<div class="mb-text"></div>';
+          layer.appendChild(peerBox);
+        }
         applyMainBoxStyle(peerBox, box);
         const peer = peerBox.querySelector('.mb-text');
         if (peer) {
-          peer.innerHTML = escField('mainBox', box.text || '');
+          peer.innerHTML = escField('mainBox', text);
           applyOvTextFace(peer, box.color || '#ffffff');
           syncBlankClass(peer);
         }
@@ -8369,7 +8868,9 @@
               if (next) {
                 selectMainBox(next);
                 const ed = next.querySelector('[contenteditable="true"]');
-                if (ed) ed.focus();
+                if (ed) {
+                  try { ed.focus({ preventScroll: true }); } catch (_eF) { ed.focus(); }
+                }
               }
             });
           });
@@ -8379,9 +8880,17 @@
           const boxId = boxEl.getAttribute('data-mb-id');
           const textEl = boxEl.querySelector('[data-mb-text="1"], [data-copy-field="mainBox"]');
           if (textEl) {
-            /* 打字只改内存；不同步缩略图、不 stringify；失焦再同步右列 */
+            /* 打字写内存 + 同步右列缩略；不 stringify（点保存再落盘） */
             syncBlankClass(textEl);
+            /* 获焦前武装守卫；按键脉冲挡自动滚；滚轮仍可滚并更新钉点 */
+            textEl.addEventListener('pointerdown', () => {
+              if (previewDetail) return;
+              armMbScrollGuard(textEl);
+              pulseMbScrollGuard();
+            }, true);
             textEl.addEventListener('focus', () => {
+              armMbScrollGuard(textEl);
+              pulseMbScrollGuard();
               textEl.classList.add('is-editing');
               selectMainBox(boxEl);
               if (textEl.classList.contains('is-blank')) {
@@ -8389,14 +8898,27 @@
                 textEl.classList.remove('is-blank');
               }
             });
+            textEl.addEventListener('beforeinput', () => {
+              if (previewDetail) return;
+              armMbScrollGuard(textEl);
+              pulseMbScrollGuard();
+            });
             textEl.addEventListener('input', () => {
               if (previewDetail) return;
+              armMbScrollGuard(textEl);
+              pulseMbScrollGuard();
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].text = readCopyFieldText(textEl);
               writeMainBoxes(currentId, key, boxes);
               syncBlankClass(textEl);
+              syncMainBoxPeers(stage, key, boxes[idx]);
+            });
+            textEl.addEventListener('keydown', () => {
+              if (previewDetail) return;
+              armMbScrollGuard(textEl);
+              pulseMbScrollGuard();
             });
             textEl.addEventListener('blur', () => {
               textEl.classList.remove('is-editing');
@@ -8404,10 +8926,11 @@
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx >= 0) {
                 boxes[idx].text = readCopyFieldText(textEl);
-              writeMainBoxes(currentId, key, boxes);
-              syncMainBoxPeers(stage, key, boxes[idx]);
+                writeMainBoxes(currentId, key, boxes);
+                syncMainBoxPeers(stage, key, boxes[idx]);
               }
               syncBlankClass(textEl);
+              disarmMbScrollGuard();
             });
           }
 
@@ -8476,21 +8999,42 @@
           }
 
           boxEl.querySelectorAll('[data-mb-fdir]').forEach((btn) => {
-            btn.addEventListener('pointerdown', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
+            let armed = false;
+            const bumpFont = (e) => {
+              if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
               if (previewDetail) return;
+              if (textEl && document.activeElement === textEl) {
+                armMbScrollGuard(textEl);
+                pulseMbScrollGuard();
+              }
               selectMainBox(boxEl);
               const dir = Number(btn.getAttribute('data-mb-fdir') || 0);
               if (!dir) return;
               const boxes = readMainBoxes(currentId, key);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
-              boxes[idx].scale = normalizeMainBoxScale((Number(boxes[idx].scale) || 1) + dir * 0.1);
+              const bumped = bumpMainBoxScaleValue(boxes[idx].scale, dir);
+              if (!bumped.changed) {
+                setSaveHint(bumped.atMin ? '文本框字号已到最小' : '文本框字号未变');
+                return;
+              }
+              boxes[idx].scale = bumped.next;
               writeMainBoxes(currentId, key, boxes);
               applyMainBoxStyle(boxEl, boxes[idx]);
-              /* 连点 A± 只改当前大图；右列失焦/下一次渲染再对齐，避免每下卡顿 */
+              syncMainBoxPeers(stage, key, boxes[idx]);
               setSaveHint('文本框字号 ' + boxes[idx].scale.toFixed(2) + ' · 未落盘');
+            };
+            btn.addEventListener('pointerdown', (e) => {
+              armed = true;
+              bumpFont(e);
+            });
+            /* 与总览停靠条一致：部分环境只有 click；pointerdown 已处理则跳过防双倍 */
+            btn.addEventListener('click', (e) => {
+              if (armed) { armed = false; e.preventDefault(); e.stopPropagation(); return; }
+              bumpFont(e);
             });
           });
 
@@ -10303,7 +10847,9 @@
       document.getElementById('side').innerHTML = modular ? `
         <h2>${esc(p.name)} <span class="status-pill">${p.id === 'geo' ? '细稿样板' : '细稿中'}</span></h2>
         <p><b style="color:#cbb892;font-weight:400">本品草稿独立</b>：改图/改字/模块开关<strong style="font-weight:400;color:#f3f1ec">只影响当前标签</strong>，不会串到其它品。</p>
-        <p><b style="color:#cbb892;font-weight:400">淘宝主图</b>：极短版只留<strong style="font-weight:400;color:#f3f1ec">大标题</strong>（无副句/角标）；旁侧同图缩小；点字可改。</p>
+        <p><b style="color:#cbb892;font-weight:400">淘宝主图</b>：极短版大标题可点改；${mainAllowsBoxes(p.id)
+          ? '可<strong style="font-weight:400;color:#f3f1ec">加独立文本框</strong>（拖位 / 字号 / 横竖排 / 字色），与 Pro 同款；'
+          : '（无副句文本框能力；）'}旁侧同图缩小。</p>
         <p><b style="color:#cbb892;font-weight:400">详情模块</b>：上方「详情模块」条可<strong style="font-weight:400;color:#f3f1ec">上移/下移/隐藏/删除/添加</strong>；总览叠字可加字段、删字段、调字号。</p>
         <p><b style="color:#cbb892;font-weight:400">不印域名</b>：兑换正文只写官网；开通地址在发货说明。</p>
         <p>手机/电脑同一套叙事，可切换预览宽度。</p>
