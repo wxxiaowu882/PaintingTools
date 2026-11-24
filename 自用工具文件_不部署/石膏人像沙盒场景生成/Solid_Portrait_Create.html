@@ -345,7 +345,7 @@
     <script type="module"> import * as THREE from 'three'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'; import { TransformControls } from 'three/addons/controls/TransformControls.js'; import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'; import { WebGLPathTracer } from 'three-gpu-pathtracer';
     import { toGlbArrayBuffer } from '../../docs/js/model-crypto/ModelCrypto.js';
-    import '../../plugins_02/PluginManager.js'; import '../../plugins_02/Plugin_SkyEnvLight.js'; import '../../plugins_02/Plugin_ControlPanel.js'; import '../../plugins_02/Plugin_Annotation.js'; import '../../plugins_02/Plugin_SceneKeyPoints.js'; import '../../plugins_02/Plugin_ColorSampleAnnotation.js'; import '../../plugins_02/Plugin_NormalArrow.js'; import '../../plugins_02/Plugin_Polygon3D.js'; import '../../plugins_02/Plugin_Prober.js'; import '../../plugins_02/Plugin_DashedLine.js'; import '../../plugins_02/Plugin_PosterizeShared.js';import '../../plugins_02/Plugin_Atmosphere.js';import '../../plugins_02/Plugin_DepthOfField.js'; import '../../plugins_02/Plugin_LightIndicator.js'; import '../../plugins_02/Plugin_GroundAxesHelper.js';
+    import '../../plugins_02/PluginManager.js'; import '../../plugins_02/Plugin_SkyEnvLight.js'; import '../../plugins_02/Plugin_ControlPanel.js'; import '../../plugins_02/Plugin_Annotation.js'; import '../../plugins_02/Plugin_SceneKeyPoints.js'; import '../../plugins_02/Plugin_ColorSampleAnnotation.js'; import '../../plugins_02/Plugin_NormalArrow.js'; import '../../plugins_02/Plugin_Polygon3D.js'; import '../../plugins_02/Plugin_Prober.js'; import '../../plugins_02/Plugin_DashedLine.js'; import '../../plugins_02/Plugin_PerspectiveGuides.js'; import '../../plugins_02/Plugin_PosterizeShared.js';import '../../plugins_02/Plugin_Atmosphere.js';import '../../plugins_02/Plugin_DepthOfField.js'; import '../../plugins_02/Plugin_LightIndicator.js'; import '../../plugins_02/Plugin_GroundAxesHelper.js';
     import { createSolidPreviewLightingManager, solidRasterPreviewShouldSkipEnvProbe } from '../../plugins_02/SolidPreviewLighting.js';
     import { createSolidFirstFrameHintController } from '../../plugins_02/SolidFirstFrameHintShared.js';
     import { createSolidRasterLightRig } from '../../plugins_02/SolidRasterLightRigShared.js';
@@ -1138,6 +1138,16 @@
         ['line', 'slot', 'status'].forEach((k) => {
             if (prev[k] != null && String(prev[k]).trim() !== '') meta[k] = prev[k];
         });
+        // 透视课辅助线：仅当本课本身是透视课（或 uid 12xx）才带回，避免误写进其它场景
+        try {
+            const uidStr = window.currentSceneData && window.currentSceneData.uid != null
+                ? String(window.currentSceneData.uid)
+                : '';
+            const isPersp = category === '透视' || /^12(0[1-9]|1[0-2])$/.test(uidStr);
+            if (isPersp && prev.perspectiveGuides && typeof prev.perspectiveGuides === 'object') {
+                meta.perspectiveGuides = prev.perspectiveGuides;
+            }
+        } catch (_ePg) {}
         if (detail.trim() !== '') meta.detail = detail;
         if (category) meta.category = category;
         try {
@@ -1728,6 +1738,8 @@
     setTimeout(() => { try { window.setMode(window.currentEditorMode); } catch(_e) {} }, 100); _draftDirty = false; _perfEnd(_pm); solidCreateSceneLoadUxBeginStabilize('正在稳定画面...');
     try { if (typeof window.updateAnnotationEyeButtonVisibility === 'function') window.updateAnnotationEyeButtonVisibility(); } catch (_eEyeLoad) {}
     }
+    // 供自动化验收 / 外挂脚本加载场景（与左侧点选文件同路径）
+    window.applySceneDataToEditor = applySceneDataToEditor;
     async function autoRestoreDraftIfNeeded() { if (window.__solidCreateHasExplicitScene) return; if (!editorGroup || (editorGroup.children && editorGroup.children.length > 0)) return; const payload = await draftGet();
     if (!payload || !payload.data) return; window._solidCreateDraftFileName = payload.fileName ? String(payload.fileName) : null; applySceneDataToEditor(payload.data, '✅ 已自动恢复草稿'); // 恢复草稿后，尽量把“正在编辑的文件”绑定回来，避免保存时误新建
     try { await autoMountLastWorkDir(); } catch(_e) {}
@@ -3991,6 +4003,17 @@
             needsUpdate = true;
         });
         gltfLoader = new GLTFLoader(); const dracoLoader = new DRACOLoader(); dracoLoader.setDecoderPath('../../docs/js/three_164/examples/jsm/libs/draco/gltf/'); dracoLoader.setWorkerLimit(2); gltfLoader.setDRACOLoader(dracoLoader); editorGroup = new THREE.Group(); scene.add(editorGroup);
+        // 透视辅助线插件与 Solid 播放端共用：需暴露场景/相机宿主
+        try {
+            window.__solidHost = {
+                getTHREE: () => THREE,
+                getCamera: () => camera,
+                getRenderer: () => renderer,
+                getSceneGroup: () => editorGroup,
+                getScene: () => scene,
+                getControls: () => controls
+            };
+        } catch (_eHost) {}
         // 【优化2修复】：将变换控制器重新挂载回底层 canvas，解决激活状态下坐标辅助图形隐形的问题！
         transformControl = new TransformControls(camera, renderer.domElement); // 【极其重要的优化】：获取并记录模型的“绝对底边”，这保证了后续放大时，模型永远紧贴地面！
         transformControl.addEventListener('dragging-changed', function (event) { controls.enabled = (!event.value) && (!window.isCameraLocked); if(event.value && transformControl.object) { const obj = transformControl.object; startScale.copy(obj.scale);
