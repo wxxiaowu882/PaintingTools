@@ -2448,6 +2448,27 @@
       margin: 12px 0 8px;
       color: var(--copy-on-black);
     }
+    /* 长文单框（理念/引子/落点等）：段首缩进二字；内部多段 p，仍算一个编辑框 */
+    .block .prose-indent,
+    .block div.prose-indent[contenteditable="true"] {
+      display: block;
+      width: 100%;
+      text-indent: 0;
+      line-height: 1.75;
+    }
+    .block .prose-indent > p {
+      display: block;
+      text-indent: 2em;
+      margin: 0 0 1.05em;
+      line-height: 1.75;
+    }
+    .block .prose-indent > p:last-child {
+      margin-bottom: 0;
+    }
+    /* 诗居中：不要段首缩进 */
+    .block.prose-poem .prose-indent > p {
+      text-indent: 0;
+    }
     /* 学习心态：段首缩进；行距紧、段距开，层次才分开；借口列表去圆点 */
     .block.psy p {
       text-indent: 2em;
@@ -3400,12 +3421,14 @@
       { id: 'check', bh: '长图 · 型准核对', title: '形体画偏？叠回去核对' },
       { id: 'honest', bh: '长图 · 场景与诚实说明', title: '应急起型 · 阶段用途 · 几句实话' }
     ];
-    /* 视觉领悟·基础 / 人像：规模长图（图后补）+ 总览；从 Pro 拆出单买 */
+    /* 视觉领悟·基础 / 人像：进房硬图 + 规模长图；从 Pro 拆出单买 */
     const VB_REGIONS = [
-      { id: 'course', bh: '规模 · 基础课件', title: '视觉领悟 · 基础　74 间' }
+      { id: 'room', bh: '先进来看一眼', title: '｢那间房间｣' },
+      { id: 'course', bh: '规模 · 基础', title: '视觉领悟 · 基础　74 间' }
     ];
     const VP_REGIONS = [
-      { id: 'course', bh: '规模 · 人像课件', title: '视觉领悟 · 人像　110 间' }
+      { id: 'room', bh: '先进来看一眼', title: '｢那间房间｣' },
+      { id: 'course', bh: '规模 · 人像', title: '视觉领悟 · 人像　110 间' }
     ];
     /* Pro：厚归位货图 + 决策（图后补）；理念/诗走 textProse */
     /* 诗后：房间感性图文 → 规模证明（统计+列表图）；货段不写 ⅠⅡⅢⅣ */
@@ -3465,17 +3488,42 @@
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    /** 视觉领悟单品 · 拍前 + 总览 + 规模长图 + 共通 */
+    /**
+     * 视觉领悟·基础（2026-11-23）：
+     * 知情短 → 攻心引子 → 方法落点 → 进房 → 本支地图 → 规模 → 边界/搭配 → 拍前…
+     * 总览旧块不进默认序（可从模块目录加回）。
+     */
     const MODULE_PRESET_VB = [
-      { id: 'important', type: 'important', label: '拍前看清', on: true },
-      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
-      { id: 'region-course', type: 'region', regionId: 'course', label: '长图·规模', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
+      { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
+      { id: 'hook', type: 'textProse', blockId: 'hook', bh: '攻心·引子', label: '攻心·引子', on: true },
+      { id: 'method', type: 'textProse', blockId: 'method', bh: '方法·落点', label: '方法·落点', on: true },
+      { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
+      { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '规模·基础', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
       { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    const MODULE_PRESET_VP = MODULE_PRESET_VB.map((m) => Object.assign({}, m));
+    /** 人像单品：与基础同构；引子共用，落点/地图换本支 */
+    const MODULE_PRESET_VP = [
+      { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
+      { id: 'hook', type: 'textProse', blockId: 'hook', bh: '攻心·引子', label: '攻心·引子', on: true },
+      { id: 'method', type: 'textProse', blockId: 'method', bh: '方法·落点', label: '方法·落点', on: true },
+      { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
+      { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
+      { id: 'region-course', type: 'region', regionId: 'course', label: '规模·人像', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
+      { id: 'important', type: 'important', label: '拍前看清', on: true },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
+      { id: 'series', type: 'series', label: '系列', on: true }
+    ];
+    const VB_MODULE_ORDER = MODULE_PRESET_VB.map((m) => m.id);
+    const VB_NARRATIVE_V = 1;
+    const VP_MODULE_ORDER = MODULE_PRESET_VP.map((m) => m.id);
+    const VP_NARRATIVE_V = 1;
     /**
      * Pro 详情 · 诗后：
      * 进房过渡 → 房间感性图文 → 规模门闩 → 基础/人像/写生规模图 → 三工具薄述 → 决策…
@@ -3530,6 +3578,46 @@
       map.forEach((m) => out.push(m));
       return out.length ? out : cloneModules(MODULE_PRESET_PRO);
     }
+    function orderVbModules(list) {
+      const drop = { overview: 1 };
+      const map = new Map();
+      (list || []).forEach((m) => {
+        if (!m || !m.id || drop[m.id]) return;
+        if (!map.has(m.id)) map.set(m.id, Object.assign({}, m));
+      });
+      MODULE_PRESET_VB.forEach((preset) => {
+        if (!map.has(preset.id)) map.set(preset.id, Object.assign({}, preset));
+      });
+      const out = [];
+      VB_MODULE_ORDER.forEach((id) => {
+        if (map.has(id)) {
+          out.push(map.get(id));
+          map.delete(id);
+        }
+      });
+      map.forEach((m) => out.push(m));
+      return out.length ? out : cloneModules(MODULE_PRESET_VB);
+    }
+    function orderVpModules(list) {
+      const drop = { overview: 1 };
+      const map = new Map();
+      (list || []).forEach((m) => {
+        if (!m || !m.id || drop[m.id]) return;
+        if (!map.has(m.id)) map.set(m.id, Object.assign({}, m));
+      });
+      MODULE_PRESET_VP.forEach((preset) => {
+        if (!map.has(preset.id)) map.set(preset.id, Object.assign({}, preset));
+      });
+      const out = [];
+      VP_MODULE_ORDER.forEach((id) => {
+        if (map.has(id)) {
+          out.push(map.get(id));
+          map.delete(id);
+        }
+      });
+      map.forEach((m) => out.push(m));
+      return out.length ? out : cloneModules(MODULE_PRESET_VP);
+    }
     const DIVIDER_STYLES = [
       { id: 'gold-line', label: '纯金线（无字）' },
       { id: 'gold', label: '金线＋文案（短）' },
@@ -3548,10 +3636,16 @@
         !MODULE_PRESET_DESK.some((d) => d.id === m.id) &&
         !MODULE_PRESET_SE.some((d) => d.id === m.id)
       ),
-      MODULE_PRESET_PRO.filter((m) =>
+      MODULE_PRESET_VB.filter((m) =>
         !MODULE_PRESET_DESK.some((d) => d.id === m.id) &&
         !MODULE_PRESET_SE.some((d) => d.id === m.id) &&
         !MODULE_PRESET_MU.some((d) => d.id === m.id)
+      ),
+      MODULE_PRESET_PRO.filter((m) =>
+        !MODULE_PRESET_DESK.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_SE.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_MU.some((d) => d.id === m.id) &&
+        !MODULE_PRESET_VB.some((d) => d.id === m.id)
       )
     ).map((m) => ({
       id: m.id,
@@ -3713,9 +3807,57 @@
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
-      /* 视觉领悟单品：主图副句文本框空槽才种；不碰贴图 / detailText */
-      if (pid === 'vb' || pid === 'vp') {
+      /* 视觉领悟·基础：模块序 / 缺块；不碰主图贴图；文案由磁盘稿与默认合并 */
+      if (pid === 'vb') {
+        let dirty = false;
         seedVisionMainBoxesIfEmpty(bag, pid);
+        if (bag.vbNarrativeV !== VB_NARRATIVE_V) {
+          bag.modules = orderVbModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('vb'));
+          bag.vbNarrativeV = VB_NARRATIVE_V;
+          dirty = true;
+        } else {
+          const before = JSON.stringify((bag.modules || []).map((m) => m && m.id));
+          bag.modules = orderVbModules(bag.modules);
+          if (JSON.stringify((bag.modules || []).map((m) => m && m.id)) !== before) dirty = true;
+          const ids = new Set((bag.modules || []).map((m) => m && m.id));
+          const need = [
+            'topbar', 'hook', 'method', 'region-room', 'map',
+            'region-course', 'supplement', 'combo', 'important'
+          ];
+          if (need.some((id) => !ids.has(id))) {
+            bag.modules = orderVbModules(bag.modules);
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
+      }
+      /* 视觉领悟·人像：模块序与基础同构；不碰主图贴图 */
+      if (pid === 'vp') {
+        let dirty = false;
+        seedVisionMainBoxesIfEmpty(bag, pid);
+        if (bag.vpNarrativeV !== VP_NARRATIVE_V) {
+          bag.modules = orderVpModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('vp'));
+          bag.vpNarrativeV = VP_NARRATIVE_V;
+          dirty = true;
+        } else {
+          const before = JSON.stringify((bag.modules || []).map((m) => m && m.id));
+          bag.modules = orderVpModules(bag.modules);
+          if (JSON.stringify((bag.modules || []).map((m) => m && m.id)) !== before) dirty = true;
+          const ids = new Set((bag.modules || []).map((m) => m && m.id));
+          const need = [
+            'topbar', 'hook', 'method', 'region-room', 'map',
+            'region-course', 'supplement', 'combo', 'important'
+          ];
+          if (need.some((id) => !ids.has(id))) {
+            bag.modules = orderVpModules(bag.modules);
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
       }
       /* Pro：只修模块序/缺块；禁止清空 overviewCopy / detailText（2026-11-20） */
       if (pid === 'pro') {
@@ -4132,8 +4274,66 @@
       }
     };
     /** Pro · 详情默认文案（2026-11-20 粗糙基线：取长补短修订稿；学习心态正文不动；页上迭代） */
-    /** 视觉领悟·基础（单买） */
+    /** 视觉领悟·基础（单买）· 2026-11-23：知情→引子→落点→进房→地图→规模→边界→拍前 */
     const DETAIL_DEFAULTS_VB = {
+      topbar: {
+        h3: '本链接先看清三件事',
+        items: [
+          '卖的是开通码：视觉领悟·基础（光影 / 色彩 / 构图 / 氛围 · 约 74 间）',
+          '不是录播视频，不是网盘打包课，不是账号密码',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）'
+        ]
+      },
+      hook: {
+        h3: '',
+        /* 直入正文；粗体为逻辑脉络词；以磁盘草稿为基线 */
+        paras: [
+          '记得上小学的时候，老师给我们布置了一个作文，让我们描述清楚上学路上看到的细节。我离学校最远，骑车要将近 40 分钟，但我描述得却最清晰，途经的村落，工厂，农田，街道，巷子，店铺，每座桥，每个拐弯，每棵树，甚至有棵树树皮上的纹理，都落到了本子上，以至于被作为范文读了一节课。课后老师说惊叹于我的逻辑思维和记忆力，我当时还真信了，直到我没考上省锡中。\n\n实际上你我每个人都能像放电影般地回忆自己熟悉的某条路，某个人，某间房…… 那些细节可以做到像微距下的发丝那么真实可信。\n那请问这部“电影”的播放，需要事先背个<b>剧本</b>吗？\n—— 这部“电影”，本就是日常反复体验、反复观察便会了然于心的。<b>生活不靠剧本</b>。\n\n美学也是一样。\n\n它不靠背诵定义、默写理论而掌握。很多画友苦苦等候一份标准答案、一套现成 “剧本”，以为把构图、配色公式背得滚瓜烂熟，下笔自然就能出动人的画面。岂不知，这些公式，不过是别人看完那部鲜活的电影之后，勉强誊写出来的几句<b>粗浅笔记</b>。不少人捧着笔记当圣杯，反复靠着文字去脑补、想象那部电影，却忘了原本有机会，<b>直接亲眼看见影片本身</b>。\n\n但我并非要说这些教科书里的 “剧本 / 笔记” 全无价值。这些规律、总结与法则，是前人看完<b>光影现场</b>之后提炼的<b>路标</b>。只是文字有天然局限：它把<b>连续流动的视觉</b>，压缩成<b>碎片化的符号</b>，我们读到的，终究是<b>二手记录</b>。'
+        ]
+      },
+      method: {
+        h3: '更妙的一层：为每一条美学规律，单独搭建一间可进入、可亲身体验的房间',
+        paras: [
+          '人们大多也就停留于此：拿这些文字，配上几张<b>静态配图</b>，算是把道理讲完。而我们想走得更远 —— <b>顺着这些路标</b>，<b>复原规律原本所在的光影现场</b>，将它搬进一间可以亲身进入、调试的房间，让你直接看见它连贯流动的全貌。这，便是我们「视觉领悟」系列想要做的事。\n\n我们没有把构图、光影、造型这些美学道理打包成厚厚的讲义，也没有只用单张定格截图去注解道理。而是在三维空间里，为每一条美学规律，单独搭建一间<b>可进入、可亲身体验的房间</b>—— 也就是这套可交互的<b>光影沙盒</b>。模型、布光、视角、色调都任由你调动；一旁的标注与文字解析，仅仅是一张辅助你定位的地图，不是需要死记硬背的剧本，大可不必对着它咬牙背诵。\n\n在「视觉领悟・基础」里，你可以亲手挪动光源，转动视角，亲眼看见光影的转折、色彩的关系、构图的平衡、氛围的变化。它不是一张截好的结果图，而是一套<b>连贯完整的动态现场</b>：光往一处偏移，明暗、层次、氛围随之同步改变。那些曾经拗口难懂的抽象美学结论，不再是纸上枯燥的句子，而是你<b>亲手操控、全程目击</b>的空间变化。\n\n<b>文字负责指路，眼睛负责领会</b>。地图交给你，路，由你亲自用目光走完。\n\n等到你从一间间光影房间走出来的时候，收获的不是一堆背熟了又容易忘掉的理论，而是一双能够自行读懂光影与造型的眼睛。\n\n<b>美，终究是看会的</b>。'
+        ]
+      },
+      map: {
+        h3: '本支地图：光影 → 色彩 → 构图 → 氛围',
+        paras: [
+          '一间对应一个点，顺序即架构——不是相册乱堆。\n下面只报规模，并贴课表 / 列表长图；细操作用法，进房间自己调灯看。'
+        ]
+      },
+      region_room: {
+        bh: '先进来看一眼',
+        h3: '｢那间房间｣',
+        hint: '不是视频进度条；是进得去的场景。\n灯可调，视角可转；标注在侧，当地图用。',
+        foot: '图位：1～3 张（调灯 / 转角 / 标注在侧）。'
+      },
+      region_course: {
+        bh: '规模 · 基础',
+        h3: '视觉领悟 · 基础　74 间',
+        hint: '光影结构 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可调灯、可转视角）。',
+        foot: '下贴：基础课表 / 场景列表长图。'
+      },
+      supplement: {
+        h3: '诚实边界',
+        items: [
+          '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
+          '不是录播课，也不包你会画；要自己进房间看、调、对照',
+          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
+          '本链接不含写生室、三工具、视觉领悟·人像、Pro 合辑时长',
+          '权益以兑换后会员页为准'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只要人像理论房间 → 看「视觉领悟·人像」',
+          '要练场（写生）→ 去店里看写生室；与本链接理论房间不同',
+          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
+          '只缺某一工具 → 去店里看那一件就够'
+        ]
+      },
       important: {
         h3: '拍前看清',
         lead: '本链接出售的是「视觉领悟·基础」权益开通码；不是账号密码，也不是网盘打包课，更不是录播视频。',
@@ -4149,22 +4349,6 @@
         ],
         foot: '开通地址写在发货说明里，详情不印网址。'
       },
-      supplement: {
-        h3: '补充说明',
-        items: [
-          '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
-          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
-          '权益以兑换后会员页为准'
-        ]
-      },
-      combo: {
-        h3: '和别的品什么关系',
-        items: [
-          '只要人像理论房间 → 看「视觉领悟·人像」',
-          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
-          '只缺写生练场或某一工具 → 去店里看那一件就够'
-        ]
-      },
       after: {
         h3: '请先读完再拍',
         items: [
@@ -4173,16 +4357,68 @@
           '我们不会索要短信验证码、登录密码或支付密码'
         ]
       },
-      series: { h3: '还可以搭配' },
-      region_course: {
-        bh: '规模 · 基础课件',
-        h3: '视觉领悟 · 基础　74 间',
-        hint: '光影结构 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可拧灯、可转视角）。',
-        foot: '下贴：基础课表 / 场景列表长图。'
-      }
+      series: { h3: '还可以搭配' }
     };
-    /** 视觉领悟·人像（单买） */
+    /** 视觉领悟·人像（单买）· 与基础同构；引子共用，落点换本支 */
     const DETAIL_DEFAULTS_VP = {
+      topbar: {
+        h3: '本链接先看清三件事',
+        items: [
+          '卖的是开通码：视觉领悟·人像（头骨·骨点·肌肉·五官 + 头部造型规律 · 约 110 间）',
+          '不是录播视频，不是网盘打包课，不是账号密码',
+          '一次开通，长期可用（以兑换页 / 会员页说明为准）'
+        ]
+      },
+      hook: {
+        h3: '',
+        paras: [
+          '记得上小学的时候，老师给我们布置了一个作文，让我们描述清楚上学路上看到的细节。我离学校最远，骑车要将近 40 分钟，但我描述得却最清晰，途经的村落，工厂，农田，街道，巷子，店铺，每座桥，每个拐弯，每棵树，甚至有棵树树皮上的纹理，都落到了本子上，以至于被作为范文读了一节课。课后老师说惊叹于我的逻辑思维和记忆力，我当时还真信了，直到我没考上省锡中。\\n\\n实际上你我每个人都能像放电影般地回忆自己熟悉的某条路，某个人，某间房…… 那些细节可以做到像微距下的发丝那么真实可信。\\n那请问这部“电影”的播放，需要事先背个<b>剧本</b>吗？\\n—— 这部“电影”，本就是日常反复体验、反复观察便会了然于心的。<b>生活不靠剧本</b>。\\n\\n美学也是一样。\\n\\n它不靠背诵定义、默写理论而掌握。很多画友苦苦等候一份标准答案、一套现成 “剧本”，以为把构图、配色公式背得滚瓜烂熟，下笔自然就能出动人的画面。岂不知，这些公式，不过是别人看完那部鲜活的电影之后，勉强誊写出来的几句<b>粗浅笔记</b>。不少人捧着笔记当圣杯，反复靠着文字去脑补、想象那部电影，却忘了原本有机会，<b>直接亲眼看见影片本身</b>。\\n\\n但我并非要说这些教科书里的 “剧本 / 笔记” 全无价值。这些规律、总结与法则，是前人看完<b>光影现场</b>之后提炼的<b>路标</b>。只是文字有天然局限：它把<b>连续流动的视觉</b>，压缩成<b>碎片化的符号</b>，我们读到的，终究是<b>二手记录</b>。'
+        ]
+      },
+      method: {
+        h3: '更妙的一层：为每一条美学规律，单独搭建一间可进入、可亲身体验的房间',
+        paras: [
+          '人们大多也就停留于此：拿这些文字，配上几张静态配图，算是把道理讲完。而我们想走得更远 —— 顺着这些路标，<b>复原规律原本所在的光影现场</b>，<b>将它搬进一间可以亲身进入、调试的房间，让你直接看见它连贯流动的全貌。这，便是我们「视觉领悟」系列想要做的事。</b>\\n\\n我们没有把构图、光影、造型这些美学道理打包成厚厚的讲义，也没有只用单张定格截图去注解道理。而是在三维空间里，为每一条美学规律，单独搭建一间<b>可进入、可亲身体验的房间</b>—— 也就是这套可交互的<b>光影沙盒</b>。模型、布光、视角、色调都任由你调动；一旁的标注与文字解析，仅仅是一张辅助你定位的地图，不是需要死记硬背的剧本，大可不必对着它咬牙背诵。\\n\\n在「视觉领悟・人像」里，你可以转动头部结构、对照骨点与肌肉，并在造型规律房间里看见外轮廓与明暗交界如何铺开。它不是一张截好的结果图，而是一套<b>连贯完整的动态现场</b>：转一个角度，结构关系与交界走势随之改观——不是一张定格解剖图，而是可转、可对照的结构与造型现场。那些曾经拗口难懂的抽象美学结论，不再是纸上枯燥的句子，而是你<b>亲手操控、全程目击</b>的空间变化。\\n\\n<b>文字负责指路，眼睛负责领会</b>。地图交给你，路，由你亲自用目光走完。\\n\\n等到你从一间间光影房间走出来的时候，收获的不是一堆背熟了又容易忘掉的理论，而是一双能够自行读懂结构与造型规律的眼睛。\\n\\n<b>美，终究是看会的</b>。'
+        ]
+      },
+      map: {
+        h3: '本支地图：结构房间 → 头部造型规律',
+        paras: [
+          '头骨·骨点·肌肉·五官：把「底下有什么」摊开给你看。\\n造型规律：外轮廓 / 明暗交界——形与光如何落在头上。\\n一间对应一个点；下面报规模并贴目录长图。本链接是理论房间，不是肖像写生室。'
+        ]
+      },
+      region_room: {
+        bh: '先进来看一眼',
+        h3: '｢那间房间｣',
+        hint: '不是视频进度条；是进得去的结构 / 造型场景。\\n可转视角；标注在侧，当地图用。',
+        foot: '图位：1～3 张（结构 / 交界 / 标注在侧）。'
+      },
+      region_course: {
+        bh: '规模 · 人像',
+        h3: '视觉领悟 · 人像　110 间',
+        hint: '结构约 8 间（头骨·骨点·肌肉·五官）+ 头部造型规律约 102 间。\\n合计人像理论房间约 110。',
+        foot: '下贴：结构目录、造型规律课表长图。'
+      },
+      supplement: {
+        h3: '诚实边界',
+        items: [
+          '课件是可进的 3D 房间，配合场景标注与「童画师解析」；字是指路的，不是默写材料',
+          '结构房专攻骨点肌肉五官；造型规律房讲外轮廓 / 明暗交界——与肖像写生室（练场）不同',
+          '不是录播课，也不包你会画；要自己进房间看、转、对照',
+          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
+          '本链接不含写生室、三工具、视觉领悟·基础、Pro 合辑时长',
+          '权益以兑换后会员页为准'
+        ]
+      },
+      combo: {
+        h3: '和别的品什么关系',
+        items: [
+          '只要光影色彩构图氛围 → 看「视觉领悟·基础」',
+          '要练场（写生）→ 看肖像写生室；与本链接理论房间不同',
+          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
+          '只缺某一工具 → 去店里看那一件就够'
+        ]
+      },
       important: {
         h3: '拍前看清',
         lead: '本链接出售的是「视觉领悟·人像」权益开通码；不是账号密码，也不是网盘打包课，更不是录播视频。',
@@ -4198,22 +4434,6 @@
         ],
         foot: '开通地址写在发货说明里，详情不印网址。'
       },
-      supplement: {
-        h3: '补充说明',
-        items: [
-          '结构房间专攻骨点肌肉五官；造型规律房间讲外轮廓 / 明暗交界',
-          '电脑、手机、平板，浏览器即可；安卓 App 见发货说明',
-          '权益以兑换后会员页为准'
-        ]
-      },
-      combo: {
-        h3: '和别的品什么关系',
-        items: [
-          '只要光影色彩构图氛围 → 看「视觉领悟·基础」',
-          '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
-          '要练人像写生（实操练场）→ 看肖像写生室；与本链接理论课件不同'
-        ]
-      },
       after: {
         h3: '请先读完再拍',
         items: [
@@ -4222,13 +4442,7 @@
           '我们不会索要短信验证码、登录密码或支付密码'
         ]
       },
-      series: { h3: '还可以搭配' },
-      region_course: {
-        bh: '规模 · 人像课件',
-        h3: '视觉领悟 · 人像　110 间',
-        hint: '头骨·骨点·肌肉 3 间 · 五官 5 间——3D 结构房间。\n头部造型规律约 102 间——外轮廓 / 明暗交界。\n合计人像理论房间约 110。',
-        foot: '下贴：结构目录、造型规律课表长图。'
-      }
+      series: { h3: '还可以搭配' }
     };
     const DETAIL_DEFAULTS_PRO = {
       topbar: {
@@ -6447,7 +6661,50 @@
       const ph = o.ph ? ` data-placeholder="${esc(o.ph)}"` : '';
       const idx = (o.index != null) ? ` data-detail-index="${o.index}"` : '';
       const col = o.color ? ` style="color:${esc(o.color)};text-shadow:${ovTextShadowCss(o.color)}"` : '';
-      return `<${tag}${cls}${col} contenteditable="true" data-rich="1" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${renderDetailRichHtml(field, text || '')}</${tag}>`;
+      const inner = o.proseIndent
+        ? renderProseIndentInnerHtml(field, text || '')
+        : renderDetailRichHtml(field, text || '');
+      return `<${tag}${cls}${col} contenteditable="true" data-rich="1" data-detail-block="${esc(blockId)}" data-detail-field="${esc(field)}"${idx}${ph} spellcheck="false">${inner}</${tag}>`;
+    }
+    /** 按空行 / 双 br 拆段，供段首缩进渲染 */
+    function splitProseParagraphs(raw) {
+      let s = String(raw == null ? '' : raw);
+      if (!s.trim()) return [];
+      if (looksLikeRichHtml(s)) {
+        s = s
+          .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n__P__\n\n')
+          .replace(/<br\s*\/?>\s*<br\s*\/?>/gi, '\n\n__P__\n\n');
+        return s.split(/\n\n__P__\n\n|\n{2,}/)
+          .map((chunk) => String(chunk || '').trim())
+          .filter(Boolean);
+      }
+      return s.split(/\n\s*\n/)
+        .map((chunk) => String(chunk || '').trim())
+        .filter(Boolean);
+    }
+    function renderProseIndentInnerHtml(field, text) {
+      const parts = splitProseParagraphs(text);
+      if (!parts.length) return '';
+      return parts.map((part) => '<p>' + renderDetailRichHtml(field, part) + '</p>').join('');
+    }
+    /** 缩进长文框：把内部多段 p 收成单字段 HTML（段间双 br） */
+    function readProseIndentFieldHtml(el) {
+      if (!el) return '';
+      applyRichBoldAccents(el);
+      const kids = el.querySelectorAll(':scope > p');
+      if (kids && kids.length) {
+        const chunks = [];
+        kids.forEach((p) => {
+          const plain = String(p.innerText || '').replace(/\u00a0/g, ' ').replace(/\r/g, '');
+          let html = sanitizeRichHtml(p.innerHTML || '');
+          if (/\n/.test(plain) && !/<br\s*\/?>/i.test(html)) {
+            html = nl2br(plain.replace(/\n+$/g, ''));
+          }
+          if (String(html || '').replace(/<br\s*\/?>/gi, '').trim()) chunks.push(html);
+        });
+        return chunks.join('<br><br>');
+      }
+      return readRichFieldHtml(el);
     }
     function slotData(pid, kind, key) {
       const bag = productBag(pid);
@@ -6703,6 +6960,14 @@
         if (field === 'paras' || field === 'paras2' || field === 'items' || field === 'flows') {
           const idx = Number(el.getAttribute('data-detail-index') || 0);
           const base = resolveDetailBlock(currentId, blockId);
+          /* 缩进长文单框：整段写入 paras[0]，丢掉旧的多段数组尾巴 */
+          if (el.classList && el.classList.contains('prose-indent') && field === 'paras') {
+            const prev = Array.isArray(base.paras) && base.paras.length === 1 ? base.paras[0] : null;
+            if (prev === val) return;
+            bag.detailText[blockId].paras = [val];
+            n += 1;
+            return;
+          }
           const arr = Array.isArray(base[field]) ? base[field].slice() : [];
           if (arr[idx] === val) return;
           arr[idx] = val;
@@ -7049,10 +7314,16 @@
     /** 打字热路径：只读 DOM，不做消毒/着色（消毒放 blur / flush / 落盘前） */
     function readRichFieldHtmlLite(el) {
       if (!el) return '';
+      if (el.classList && el.classList.contains('prose-indent')) {
+        return readProseIndentFieldHtml(el);
+      }
       return String(el.innerHTML || '');
     }
     function readRichFieldHtml(el) {
       if (!el) return '';
+      if (el.classList && el.classList.contains('prose-indent')) {
+        return readProseIndentFieldHtml(el);
+      }
       applyRichBoldAccents(el);
       /* 消毒前先记下可见换行：若块级回车被洗丢，用 innerText 的 \\n 兜底成 <br> */
       const plainBefore = String(el.innerText || '').replace(/\u00a0/g, ' ').replace(/\r/g, '');
@@ -7069,6 +7340,12 @@
     function commitRichFieldHtml(el) {
       if (!el) return '';
       const html = readRichFieldHtml(el);
+      if (el.classList && el.classList.contains('prose-indent')) {
+        const field = el.getAttribute('data-detail-field') || 'paras';
+        const next = renderProseIndentInnerHtml(field, html);
+        if (String(el.innerHTML || '') !== next) el.innerHTML = next;
+        return html;
+      }
       if (String(el.innerHTML || '') !== html) el.innerHTML = html;
       return html;
     }
@@ -7542,7 +7819,7 @@
           ${listItemsHtml(blockId, txt.items)}
         </div>`;
     }
-    /** 长文段落块（理念 / 诗等）：h3 + paras，可点改 */
+    /** 长文段落块（理念 / 引子 / 落点 / 诗等）：h3 + 单框 paras（段首缩进） */
     function textProseBlockHtml(pid, mod) {
       const blockId = mod.blockId || mod.id;
       const txt = resolveDetailBlock(pid, blockId);
@@ -7552,13 +7829,16 @@
       const proseClass = blockId === 'poem'
         ? ' prose-poem'
         : ((blockId === 'bridge' || blockId === 'scaleGate') ? ' prose-bridge' : '');
+      /* 多段数组先拼成一段再按空行拆，保证仍是一个编辑框 + 段首缩进 */
+      const bodyJoined = paras.length
+        ? paras.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n')
+        : '';
+      const h3Text = String(txt.h3 || '').trim();
       return `
         <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
-          ${edDetail(blockId, 'h3', txt.h3 || '', { tag: 'h3' })}
-          ${paras.map((t, i) =>
-            edDetail(blockId, 'paras', t, { tag: 'p', index: i })
-          ).join('')}
+          ${h3Text ? edDetail(blockId, 'h3', h3Text, { tag: 'h3' }) : ''}
+          ${edDetail(blockId, 'paras', bodyJoined, { tag: 'div', extraClass: 'prose-indent', index: 0, proseIndent: true })}
           ${foot ? edDetail(blockId, 'foot', foot, { tag: 'p', extraClass: 'imp-foot' }) : ''}
         </div>`;
     }
@@ -9561,9 +9841,13 @@
           if (field === 'paras' || field === 'paras2' || field === 'items' || field === 'flows') {
             const idx = Number(el.getAttribute('data-detail-index') || 0);
             const base = resolveDetailBlock(currentId, blockId);
-            const arr = Array.isArray(base[field]) ? base[field].slice() : [];
-            arr[idx] = val;
-            bag.detailText[blockId][field] = arr;
+            if (el.classList && el.classList.contains('prose-indent') && field === 'paras') {
+              bag.detailText[blockId].paras = [val];
+            } else {
+              const arr = Array.isArray(base[field]) ? base[field].slice() : [];
+              arr[idx] = val;
+              bag.detailText[blockId][field] = arr;
+            }
           } else {
             bag.detailText[blockId][field] = field === 'hint' ? sanitizeBuyerHint(val) : val;
           }
