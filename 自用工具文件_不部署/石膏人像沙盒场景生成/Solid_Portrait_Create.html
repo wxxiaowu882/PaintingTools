@@ -191,7 +191,7 @@
     <div id="file-list-container" style="display:none;"></div>
     <div class="editor-panel-left-meta">
     <input type="text" id="scene-name-input" class="scene-name-field" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="输入新场景名称 (留空自动生成)">
-    <div style="margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;"> <label for="scene-meta-category-select" style="font-size:14px; color:#eee; display:block; margin-bottom:4px; font-weight:500;">场景类别：</label> <select id="scene-meta-category-select" class="editor-select" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:14px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.18); border-radius:4px; color:#eee; outline:none; margin-bottom:0;"> <option value="">（未选类别）</option> <option value="几何体">几何体</option> <option value="色彩">色彩</option> <option value="氛围">氛围</option> <option value="构图">构图</option> <option value="几何体写生">几何体写生</option> <option value="静物写生">静物写生</option> </select> </div>
+    <div style="margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;"> <label for="scene-meta-category-select" style="font-size:14px; color:#eee; display:block; margin-bottom:4px; font-weight:500;">场景类别：</label> <select id="scene-meta-category-select" class="editor-select" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:14px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.18); border-radius:4px; color:#eee; outline:none; margin-bottom:0;"> <option value="">（未选类别）</option> <option value="几何体">几何体</option> <option value="透视">透视</option> <option value="色彩">色彩</option> <option value="氛围">氛围</option> <option value="构图">构图</option> <option value="几何体写生">几何体写生</option> <option value="静物写生">静物写生</option> </select> </div>
     <div style="margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;"> <label for="scene-meta-detail-input" style="font-size:14px; color:#eee; display:block; margin-bottom:4px; font-weight:500;">场景说明：</label> <textarea id="scene-meta-detail-input" rows="6" placeholder="例如：你只需要看一条线：<b>交界线怎么走</b>。\n\n看懂它，灰面就不再“糊”。" style="width:100%; box-sizing:border-box; resize:vertical; min-height:92px; max-height:240px; padding:6px 8px; font-size:14px; line-height:1.45; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.18); border-radius:4px; color:#eee; outline:none; font-family:inherit;"></textarea> </div>
     </div>
     <div class="editor-panel-left-footer">
@@ -215,12 +215,12 @@
     </div>
     <div class="editor-panel-right-tab-anno" id="editor-panel-right-tab-anno" role="tabpanel">
     <div class="editor-panel-right-tools">
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; background:rgba(0,0,0,0.5); padding:6px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.2); flex-wrap:wrap;">
-    <div style="display:flex; align-items:center; gap:8px; min-width:0;" title="【粗体字】先在此选择颜色，再双击经典引出线小标签进入编辑。&#10;选中文字后 Ctrl+B 加粗（Mac：Cmd+B），再按一次取消粗体。">
+    <div id="solid-create-anno-color-bar" style="display:none; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; background:rgba(0,0,0,0.5); padding:6px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.2); flex-wrap:wrap;">
+    <div id="solid-create-bold-color-wrap" style="display:none; align-items:center; gap:8px; min-width:0;" title="【粗体字】先在此选择颜色，再双击经典引出线小标签进入编辑。&#10;选中文字后 Ctrl+B 加粗（Mac：Cmd+B），再按一次取消粗体。">
     <span style="font-size:14px; color:#fff; white-space:nowrap; font-weight:500;">粗体字颜色：</span>
     <input type="color" id="anno-bold-color-picker" value="#ffd966" style="width:24px; height:24px; padding:0; border:none; background:none; cursor:pointer; flex-shrink:0;" oninput="changeAnnoBoldColor(event)" onchange="changeAnnoBoldColor(event)">
     </div>
-    <div style="display:flex; align-items:center; gap:8px; min-width:0;" title="【标注颜色】与场景 tab「选中物体颜色」是同一份颜色。&#10;&#10;· 已选中标注时：改这里会立刻改这条标注的颜色&#10;· 未选中时：改的是下次新建标注的默认色（也会影响内置几何体上色，两边同步）">
+    <div id="solid-create-stroke-color-wrap" style="display:none; align-items:center; gap:8px; min-width:0;" title="【标注颜色】与场景 tab「选中物体颜色」是同一份颜色。&#10;&#10;· 已选中标注时：改这里会立刻改这条标注的颜色&#10;· 未选中时：改的是下次新建标注的默认色（也会影响内置几何体上色，两边同步）">
     <span style="font-size:14px; color:#fff; white-space:nowrap; font-weight:500;">标注颜色：</span>
     <input type="color" id="anno-stroke-color-picker" value="#e8e8e8" style="width:28px; height:28px; padding:0; border:none; background:none; cursor:pointer; flex-shrink:0;" aria-label="标注颜色">
     </div>
@@ -232,24 +232,78 @@
     <option value="annotate-color">🎨 屏幕取色引线 [Alt+Shift+划动]</option>
     <option value="dashed-line">📏 连续虚线 [Alt+Shift+划动]</option>
     <option value="straight-line" title="【贝塞尔曲线】&#10;&#10;新建：须选中本模式后，按住 Alt+Shift，左键点起点，再点终点（两点须在同一物体上）。&#10;&#10;编辑（仅未投面；其它标注模式下也可点选编辑）：&#10;· 点选曲线 → 显示锚点&#10;· 单击锚点 → 显示左右控制柄；拖锚点/柄可贴面改形&#10;· Alt+单击锚点 → 收起/恢复该点控制柄（尖角 ↔ 圆滑）&#10;· Shift 拖柄 → 镜像对侧柄&#10;· 双击曲线 → 插入中间锚点&#10;· 方向键微调（Shift 加速）&#10;· Delete → 先删当前中间锚点；无锚点焦点则删整条&#10;&#10;与引线重叠：靠近引线标签或贴面端点时优先操作引线。&#10;&#10;多选外观：按住 Ctrl（Mac：Cmd）点多条曲线，可一起改线形/粗细/透明度/端点。&#10;&#10;投到面：变成贴面折线（不可编锚点）；「取消投面」还原为可编辑贝塞尔。">📐 贝塞尔曲线 [Alt+Shift+左键点两点]</option>
-    <option value="normal-arrow">↗️ 法线箭头 [Alt+左击]</option> <option value="polygon3d">🟩 3D光影面片 [Alt+Shift+悬停滑动]</option> <option value="prober">💡 受光探针 [直接点击]</option> </select></div>
-    <div id="solid-create-anno-detail-wrap" style="margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;"> <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; gap:8px; flex-wrap:wrap;"> <span id="solid-create-anno-detail-hint" style="font-size:14px; color:#ddd; letter-spacing:0.5px; flex-shrink:0; font-weight:500;">未选中标注</span>
+    <option value="normal-arrow">↗️ 法线箭头 [Alt+左击]</option> <option value="polygon3d">🟩 3D光影面片 [Alt+Shift+悬停滑动]</option> <option value="prober">💡 受光探针 [直接点击]</option>
+    <option value="geometry-assist" title="【实体外接盒】通用几何助线，任意场景可给模型加。&#10;&#10;· 选中本模式后，左键点击模型 → 按局部轴生成实体矩形外接盒（圆柱棱，可被遮挡）&#10;· 已有外接盒再点：进入编辑（可配合场景 Tab 的位移/旋转/缩放）&#10;· 线粗/颜色在下方调节（浏览器会记住上次）；删除用本面板按钮或 Delete&#10;&#10;存盘写入 item.geometryAssist；消费端 Solid 自动恢复。">📦 实体外接盒 [点击模型]</option>
+    <option value="geometry-assist-line" title="【实体辅助线】同模型表面两点连成实体圆柱线（可被遮挡）。&#10;&#10;新建：选中本模式后，按住 Alt+Shift，左键点起点，再点终点（须同一模型）。&#10;编辑：点选后拖线身=整体挪；拖端点A/B=改形状；方向键微调（Shift 加速）；Tab 切换端点；Esc 退出端点/取消选中；Delete 删除。&#10;线粗/颜色与外接盒共用，浏览器记住上次参数。&#10;&#10;存盘写入 item.geometryAssist.solidLines。">➖ 实体辅助线 [Alt+Shift+点两点]</option>
+    </select></div>
+    <div id="geo-assist-panel" style="display:none; margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;" title="【几何助线】外接盒 / 实体辅助线共用线粗与颜色；参数会记在本机浏览器。">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+    <span id="geo-assist-title" style="font-size:14px; color:#eee; font-weight:500; white-space:nowrap;">外接盒</span>
+    <span id="geo-assist-hint" style="font-size:12px; color:#bbb; text-align:right;">点击模型生成</span>
+    </div>
+    <div id="geo-assist-wire-actions" style="display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap;">
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:72px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.createWireBoxForSelection()">生成/覆盖</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:56px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.editWireBoxForSelection()">编辑</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:56px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.resetWireBoxFromAABB()">重置</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:56px; padding:4px 0; font-size:12px; background:rgba(192,57,43,0.35); border-color:rgba(231,76,60,0.5);" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.deleteWireBoxForSelection()">删除</button>
+    </div>
+    <div id="geo-assist-line-actions" style="display:none; flex-direction:column; gap:6px; margin-bottom:6px;">
+    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:72px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.swapLineEnds()" title="对调起点A与终点B（青绿=A，暖橙=B）">对调两端</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:56px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.scaleLineLength(0.5)" title="长度减半（固定起点A）">对半</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:56px; padding:4px 0; font-size:12px;" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.scaleLineLength(2)" title="长度加倍（固定起点A）">×2</button>
+    <button type="button" class="editor-btn" style="margin:0; flex:1; min-width:72px; padding:4px 0; font-size:12px; background:rgba(192,57,43,0.35); border-color:rgba(231,76,60,0.5);" onclick="window.GeometryAssistManager&&window.GeometryAssistManager.deleteSelectedAssist()">删除</button>
+    </div>
+    <div id="geo-assist-line-tools" style="padding:6px 8px; background:rgba(0,0,0,0.28); border-radius:4px; border:1px solid rgba(255,255,255,0.1);">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+    <span style="font-size:12px; color:#ccc;">当前长度</span>
+    <span id="geo-assist-line-curlen" style="font-size:13px; color:#9fe8c2; font-variant-numeric:tabular-nums; font-weight:600;">—</span>
+    </div>
+    <div style="font-size:11px; color:#9ab; line-height:1.35; margin-bottom:6px;">拖<strong>线身</strong>=整体挪（长度角度不变）；拖<strong>端点</strong>青绿A/暖橙B=改形状。方向键微调（Shift 加速）。<strong>Tab</strong>切换A/B，<strong>Esc</strong>退出端点或取消选中。</div>
+    <div id="geo-assist-line-ep-hint" style="display:none; font-size:11px; color:#7fd; line-height:1.35; margin-bottom:6px;"></div>
+    <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+    <span style="font-size:12px; color:#ddd; white-space:nowrap;">目标长</span>
+    <input type="number" id="geo-assist-line-abslength" step="0.01" min="0.01" value="" placeholder="输入即生效" title="改数值即调整线长（可点右侧步进）" style="flex:1; min-width:0; padding:4px 6px; font-size:13px; background:#111; color:#0df; border:1px solid #444; border-radius:4px;">
+    <select id="geo-assist-line-fixend" class="editor-select" style="margin:0; width:72px; padding:4px 4px; font-size:12px; background:#111; color:#0df; border-color:#444;" title="设目标长度时固定哪一端">
+    <option value="a">固定A</option>
+    <option value="b">固定B</option>
+    </select>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+    <span style="font-size:12px; color:#ddd; white-space:nowrap;">中点±</span>
+    <input type="number" id="geo-assist-line-center-delta" step="0.01" value="0" placeholder="0=原长" title="相对聚焦时的长度，两端对称增减（正变长负变短）；输入即生效" style="flex:1; min-width:0; padding:4px 6px; font-size:13px; background:#111; color:#0df; border:1px solid #444; border-radius:4px;">
+    </div>
+    </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+    <span style="font-size:13px; color:#ddd; white-space:nowrap;">线粗</span>
+    <input type="range" id="geo-assist-wire-radius" min="0.001" max="0.05" step="0.001" value="0.010" style="flex:1; min-width:0;" oninput="(function(el){var v=document.getElementById('geo-assist-wire-radius-val'); if(v)v.textContent=Number(el.value).toFixed(3); if(window.GeometryAssistManager) window.GeometryAssistManager.applyPanelStyle();})(this)" title="线粗按世界单位；已补偿模型缩放；会记住上次设置">
+    <span id="geo-assist-wire-radius-val" style="font-size:12px; color:#f0f0f0; width:36px; text-align:right; font-variant-numeric:tabular-nums;">0.010</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+    <span style="font-size:13px; color:#ddd; white-space:nowrap;">颜色</span>
+    <input type="color" id="geo-assist-wire-color" value="#c9a227" style="width:28px; height:24px; padding:0; border:none; background:none; cursor:pointer;" oninput="window.GeometryAssistManager&&window.GeometryAssistManager.applyPanelStyle()">
+    </div>
+    </div>
+    <div id="solid-create-anno-detail-wrap" style="display:none; margin-bottom:8px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:6px;"> <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; gap:8px; flex-wrap:wrap;"> <span id="solid-create-anno-detail-hint" style="font-size:14px; color:#ddd; letter-spacing:0.5px; flex-shrink:0; font-weight:500;">未选中标注</span>
     <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1; justify-content:flex-end; flex-wrap:wrap;">
-    <button type="button" id="solid-create-project-straight-btn" class="editor-btn" disabled style="margin:0; padding:4px 10px; font-size:13px; width:auto; flex-shrink:0;" title="">投到面</button>
-    <label id="solid-create-label-circle-wrap" style="display:flex; align-items:center; gap:4px; margin:0; min-width:0; cursor:pointer; user-select:none;" title="【圆形标签】&#10;&#10;· 有选中经典引线时：改当前选中（可 Ctrl/Cmd 多选一并改）。&#10;· 无选中时：改「下次新建」默认（会记住，刷新仍有效）。&#10;&#10;勾选后标签为正圆、内边距更小，适合单字/短标签；文字变长时圆会变大。&#10;圆形时不显示收起按钮。取消勾选恢复矩形。&#10;存盘写入 labelShape，消费端同样显示。">
+    <button type="button" id="solid-create-project-straight-btn" class="editor-btn" disabled style="display:none; margin:0; padding:4px 10px; font-size:13px; width:auto; flex-shrink:0;" title="">投到面</button>
+    <label id="solid-create-label-circle-wrap" style="display:none; align-items:center; gap:4px; margin:0; min-width:0; cursor:pointer; user-select:none;" title="【圆形标签】&#10;&#10;· 有选中经典引线时：改当前选中（可 Ctrl/Cmd 多选一并改）。&#10;· 无选中时：改「下次新建」默认（会记住，刷新仍有效）。&#10;&#10;勾选后标签为正圆、内边距更小，适合单字/短标签；文字变长时圆会变大。&#10;圆形时不显示收起按钮。取消勾选恢复矩形。&#10;存盘写入 labelShape，消费端同样显示。">
     <input id="solid-create-label-circle" type="checkbox" style="accent-color:#2ecc71; transform:scale(1.15); cursor:pointer; margin:0;">
     <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">圆形</span>
     </label>
-    <label id="solid-create-depth-clip-wrap" style="display:flex; align-items:center; gap:4px; margin:0; min-width:0; cursor:pointer; user-select:none;" title="【深度裁切】仅经典引出线。&#10;&#10;默认关闭（不影响转动性能）。勾选后：停稳约 0.15 秒再判断；贴点被头模挡住时隐藏圆点，引线在遮挡边界处裁断，剩余段改为细点线，标签与可见段透明度约为原来的 90%。&#10;可 Ctrl/Cmd 多选后一并开/关。&#10;存盘写入 depthClip；旧数据无此字段=关闭。">
+    <label id="solid-create-depth-clip-wrap" style="display:none; align-items:center; gap:4px; margin:0; min-width:0; cursor:pointer; user-select:none;" title="【深度裁切】仅经典引出线。&#10;&#10;默认关闭（不影响转动性能）。勾选后：停稳约 0.15 秒再判断；贴点被头模挡住时隐藏圆点，引线在遮挡边界处裁断，剩余段改为细点线，标签与可见段透明度约为原来的 90%。&#10;可 Ctrl/Cmd 多选后一并开/关。&#10;存盘写入 depthClip；旧数据无此字段=关闭。">
     <input id="solid-create-depth-clip" type="checkbox" disabled style="accent-color:#2ecc71; transform:scale(1.15); cursor:pointer; margin:0;">
     <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">深度裁切</span>
     </label>
-    <label id="solid-create-occlude-wrap" style="display:flex; align-items:center; gap:4px; margin:0; min-width:0;" title="【侧面淡出】控制当前选中标注「贴面转侧多少后才变半透明」（经典引线 / 贝塞尔均可 Ctrl 多选后一并改）。&#10;&#10;原理：看贴点表面是否朝向相机（不是被别的物体挡住多少）。&#10;越灵敏：稍侧一点就淡；越钝：转过去更多才淡。&#10;&#10;用法：先点选「经典引线」或「贝塞尔曲线」，再改下拉；取消选中后该条仍按此档生效。&#10;存盘写入场景 JSON，消费端 Solid 同样按该档显示。旧数据无此字段=默认。&#10;&#10;本控件仅对经典引线与贝塞尔曲线可用。"> <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">侧面淡出</span>
+    <label id="solid-create-occlude-wrap" style="display:none; align-items:center; gap:4px; margin:0; min-width:0;" title="【侧面淡出】控制当前选中标注「贴面转侧多少后才变半透明」（经典引线 / 贝塞尔均可 Ctrl 多选后一并改）。&#10;&#10;原理：看贴点表面是否朝向相机（不是被别的物体挡住多少）。&#10;越灵敏：稍侧一点就淡；越钝：转过去更多才淡。&#10;&#10;用法：先点选「经典引线」或「贝塞尔曲线」，再改下拉；取消选中后该条仍按此档生效。&#10;存盘写入场景 JSON，消费端 Solid 同样按该档显示。旧数据无此字段=默认。&#10;&#10;本控件仅对经典引线与贝塞尔曲线可用。"> <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">侧面淡出</span>
     <select id="solid-create-occlude-select" disabled class="editor-select" style="margin:0; width:88px; max-width:45%; padding:4px 6px; font-size:13px; background:#111; color:#0df; border-color:#444;">
     <option value="0.25">很灵敏</option> <option value="0.1">灵敏</option> <option value="-0.05" selected>默认</option> <option value="-0.2">略钝</option> <option value="-0.35">钝</option> <option value="-0.55">很钝</option> <option value="-0.8">极钝</option>
     </select></label></div> </div>
+    <div id="solid-create-anno-detail-fields" style="display:none;">
     <label for="solid-create-anno-detail" style="font-size:14px; color:#eee; display:block; margin-bottom:4px; font-weight:500;">引线详细说明</label> <textarea id="solid-create-anno-detail" rows="4" disabled placeholder="在场景中点击选中一条标注后，在此输入说明…" style="width:100%; box-sizing:border-box; resize:vertical; min-height:72px; max-height:200px; padding:6px 8px; font-size:14px; line-height:1.45; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.18); border-radius:4px; color:#eee; outline:none; font-family:inherit;"></textarea>
-    <div id="solid-create-straight-appearance" style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1);" title="【贝塞尔曲线外观】仅作用于当前选中的贝塞尔曲线。&#10;按住 Ctrl（Mac：Cmd）点选可多选，改线形/粗细/透明度/端点会一并生效。&#10;线形：虚线 / 实线 / 点线；粗细 1～6px；透明度只调正面实度；端点直径 1～24px（可极小，点选热区仍保持较大）。&#10;写入场景 JSON，消费端同样显示。旧数据无字段=默认虚线。">
+    </div>
+    <div id="solid-create-straight-appearance" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1);" title="【贝塞尔曲线外观】仅作用于当前选中的贝塞尔曲线。&#10;按住 Ctrl（Mac：Cmd）点选可多选，改线形/粗细/透明度/端点会一并生效。&#10;线形：虚线 / 实线 / 点线；粗细 1～6px；透明度只调正面实度；端点直径 1～24px（可极小，点选热区仍保持较大）。&#10;写入场景 JSON，消费端同样显示。旧数据无字段=默认虚线。">
     <div style="font-size:14px; color:#ddd; margin-bottom:6px; font-weight:500;">贝塞尔外观（选中曲线后可调）</div>
     <div class="solid-create-straight-app-row"><span class="label">线形</span>
     <select id="solid-create-straight-linestyle" class="editor-select" disabled style="margin:0; flex:1; min-width:0; padding:4px 6px; font-size:13px; background:#111; color:#0df; border-color:#444;" aria-label="贝塞尔线形">
@@ -345,7 +399,7 @@
     <script type="module"> import * as THREE from 'three'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'; import { TransformControls } from 'three/addons/controls/TransformControls.js'; import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'; import { WebGLPathTracer } from 'three-gpu-pathtracer';
     import { toGlbArrayBuffer } from '../../docs/js/model-crypto/ModelCrypto.js';
-    import '../../plugins_02/PluginManager.js'; import '../../plugins_02/Plugin_SkyEnvLight.js'; import '../../plugins_02/Plugin_ControlPanel.js'; import '../../plugins_02/Plugin_Annotation.js'; import '../../plugins_02/Plugin_SceneKeyPoints.js'; import '../../plugins_02/Plugin_ColorSampleAnnotation.js'; import '../../plugins_02/Plugin_NormalArrow.js'; import '../../plugins_02/Plugin_Polygon3D.js'; import '../../plugins_02/Plugin_Prober.js'; import '../../plugins_02/Plugin_DashedLine.js'; import '../../plugins_02/Plugin_PerspectiveGuides.js'; import '../../plugins_02/Plugin_PosterizeShared.js';import '../../plugins_02/Plugin_Atmosphere.js';import '../../plugins_02/Plugin_DepthOfField.js'; import '../../plugins_02/Plugin_LightIndicator.js'; import '../../plugins_02/Plugin_GroundAxesHelper.js';
+    import '../../plugins_02/PluginManager.js'; import '../../plugins_02/Plugin_SkyEnvLight.js'; import '../../plugins_02/Plugin_ControlPanel.js'; import '../../plugins_02/Plugin_Annotation.js'; import '../../plugins_02/Plugin_SceneKeyPoints.js'; import '../../plugins_02/Plugin_ColorSampleAnnotation.js'; import '../../plugins_02/Plugin_NormalArrow.js'; import '../../plugins_02/Plugin_Polygon3D.js'; import '../../plugins_02/Plugin_Prober.js'; import '../../plugins_02/Plugin_DashedLine.js'; import '../../plugins_02/Plugin_PerspectiveGuides.js'; import '../../plugins_02/Plugin_GeometryAssist.js'; import '../../plugins_02/Plugin_PosterizeShared.js';import '../../plugins_02/Plugin_Atmosphere.js';import '../../plugins_02/Plugin_DepthOfField.js'; import '../../plugins_02/Plugin_LightIndicator.js'; import '../../plugins_02/Plugin_GroundAxesHelper.js';
     import { createSolidPreviewLightingManager, solidRasterPreviewShouldSkipEnvProbe } from '../../plugins_02/SolidPreviewLighting.js';
     import { createSolidFirstFrameHintController } from '../../plugins_02/SolidFirstFrameHintShared.js';
     import { createSolidRasterLightRig } from '../../plugins_02/SolidRasterLightRigShared.js';
@@ -1113,7 +1167,7 @@
         else if (window.updateDoFUI) window.updateDoFUI();
     }
 
-    const SOLID_CREATE_SCENE_CATEGORIES = ['几何体', '色彩', '氛围', '构图', '几何体写生', '静物写生'];
+    const SOLID_CREATE_SCENE_CATEGORIES = ['几何体', '透视', '色彩', '氛围', '构图', '几何体写生', '静物写生'];
     function solidCreateGetMetaCategory() {
         const el = document.getElementById('scene-meta-category-select');
         if (!el) return '';
@@ -1125,6 +1179,33 @@
         if (!el) return;
         const s = String(v == null ? '' : v).trim();
         el.value = SOLID_CREATE_SCENE_CATEGORIES.indexOf(s) >= 0 ? s : '';
+    }
+    /** 存盘保留 uid：内存优先，否则从当前/草稿文件名前缀推断 */
+    function solidCreateResolveUidForSave(targetHandle) {
+        try {
+            if (window.currentSceneData && window.currentSceneData.uid != null && String(window.currentSceneData.uid).trim() !== '') {
+                return String(window.currentSceneData.uid).trim();
+            }
+        } catch (_e) {}
+        try {
+            const name = (targetHandle && targetHandle.name)
+                || (window.currentFileHandle && window.currentFileHandle.name)
+                || window._solidCreateDraftFileName
+                || '';
+            const m = String(name).match(/^(\d{1,10}[A-Za-z]?)/);
+            if (m) return m[1];
+        } catch (_e2) {}
+        return null;
+    }
+    function solidCreateAttachIdentityFields(nodeData, targetHandle) {
+        if (!nodeData || typeof nodeData !== 'object') return;
+        try {
+            const uid = solidCreateResolveUidForSave(targetHandle);
+            if (uid) nodeData.uid = uid;
+        } catch (_eUid) {}
+        try {
+            if (!nodeData.id && window.currentSceneData && window.currentSceneData.id) nodeData.id = window.currentSceneData.id;
+        } catch (_eId) {}
     }
     function solidCreateBuildMetaFromPanel() {
         const _metaDetailEl = document.getElementById('scene-meta-detail-input');
@@ -1138,13 +1219,9 @@
         ['line', 'slot', 'status'].forEach((k) => {
             if (prev[k] != null && String(prev[k]).trim() !== '') meta[k] = prev[k];
         });
-        // 透视课辅助线：仅当本课本身是透视课（或 uid 12xx）才带回，避免误写进其它场景
+        // 透视课辅助线：只要上一版有就带回（类别「透视」或 uid 12xx 也应写回 category）
         try {
-            const uidStr = window.currentSceneData && window.currentSceneData.uid != null
-                ? String(window.currentSceneData.uid)
-                : '';
-            const isPersp = category === '透视' || /^12(0[1-9]|1[0-2])$/.test(uidStr);
-            if (isPersp && prev.perspectiveGuides && typeof prev.perspectiveGuides === 'object') {
+            if (prev.perspectiveGuides && typeof prev.perspectiveGuides === 'object') {
                 meta.perspectiveGuides = prev.perspectiveGuides;
             }
         } catch (_ePg) {}
@@ -1261,7 +1338,7 @@
     atmosphere: solidCreateGetAtmosphereStateFromPanel(), dof: solidCreateGetDoFStateFromHost(),
     noInterModelShadow: !!(window.__solidNoInterModelShadow || (document.getElementById('no-inter-model-shadow-toggle') && document.getElementById('no-inter-model-shadow-toggle').checked)) }, crop, items,
     groundAnnotations: sceneDataTemp.groundAnnotations || [], groundNormArrows: sceneDataTemp.groundNormArrows || [], groundPolygon3ds: sceneDataTemp.groundPolygon3ds || [],
-    groundColorSampleAnnotations: sceneDataTemp.groundColorSampleAnnotations || [] }; const _meta = solidCreateBuildMetaFromPanel(); if (_meta) nodeData.meta = _meta; try { if (window.currentSceneData && window.currentSceneData.id) nodeData.id = window.currentSceneData.id; } catch (_eId) {} return nodeData; }
+    groundColorSampleAnnotations: sceneDataTemp.groundColorSampleAnnotations || [] }; const _meta = solidCreateBuildMetaFromPanel(); if (_meta) nodeData.meta = _meta; solidCreateAttachIdentityFields(nodeData, window.currentFileHandle || null); return nodeData; }
     // ---------------------------
     // 性能打点（默认关闭）
     // 打开方式（任选其一）：
@@ -2492,7 +2569,6 @@
         const cropBox = document.getElementById('crop-box');
         const nodeData = { name: sceneName, thumbnail: thumbnail, camera: window.solidCreatePackCamera(), light: { type: lightType, azimuth: parseFloat(state.azimuth), elevation: parseFloat(state.elevation), distance: parseFloat(state.radius), temp: parseInt(state.lightTemp), size: parseFloat(state.lightSize), intensity: parseFloat(document.getElementById('lightIntensity').value) }, env: { hasWall: window.hasWall, defaultMat: window.matType, posterizeLevel: window.posterizeLevel, wallColor: window.envWallColor, groundColor: window.envGroundColor, skyColor: window.envSkyColor, skyLightScale: window.envSkyLightScale, atmosphere: solidCreateGetAtmosphereStateFromPanel(), dof: solidCreateGetDoFStateFromHost(), lightIndicatorEnabled: !!(document.getElementById('light-indicator-toggle') && document.getElementById('light-indicator-toggle').checked), noInterModelShadow: !!(window.__solidNoInterModelShadow || (document.getElementById('no-inter-model-shadow-toggle') && document.getElementById('no-inter-model-shadow-toggle').checked)) }, crop: { display: cropBox.style.display, left: cropBox.style.left, top: cropBox.style.top, width: cropBox.style.width, height: cropBox.style.height }, items: items, groundAnnotations: groundAnnos, groundNormArrows: groundNormArrows, groundPolygon3ds: groundPolys, groundColorSampleAnnotations: groundColorSamples };
         const _meta = solidCreateBuildMetaFromPanel(); if (_meta) nodeData.meta = _meta;
-        try { if (window.currentSceneData && window.currentSceneData.id) nodeData.id = window.currentSceneData.id; } catch (_eIdSave) {}
         window.hwLog(`[App-Save] 最终 JSON 封包完成. 模型总数: ${items.length}`);
         items.forEach((item, idx) => { if(item.polygon3ds && item.polygon3ds.length > 0) window.hwLog(` -> 模型[${idx}] 携带面片: ${item.polygon3ds.length}个`); });
             try { let targetHandle = window.currentFileHandle;
@@ -2502,6 +2578,7 @@
         const _mNum = entry.name.match(/^(\d{1,10})/); const num = _mNum ? parseInt(_mNum[1], 10) : 0; if(num > maxNum) maxNum = num; } }
         const nextNumStr = String(maxNum + 1); const fileName = nextNumStr + "_" + inputName + ".json";
         targetHandle = await window.workDirHandle.getFileHandle(fileName, {create: true}); window.currentFileHandle = targetHandle; }
+        solidCreateAttachIdentityFields(nodeData, targetHandle);
         const writable = await targetHandle.createWritable(); await writable.write(JSON.stringify(nodeData)); await writable.close(); window.hwLog("成功保存: " + targetHandle.name);
         // 重置基准必须与刚写入的磁盘状态对齐，否则「保存后再重置」会回到加载时的旧 env（如背景墙丢失）
         try { window.currentSceneData = JSON.parse(JSON.stringify(nodeData)); window.initialMatType = (nodeData.env && nodeData.env.defaultMat !== undefined) ? nodeData.env.defaultMat : (window.matType || 'origin'); } catch (_eBaseline) { window.currentSceneData = nodeData; }
@@ -2811,8 +2888,16 @@
             } catch(_e) {}
         };
         window.toggleCameraLock = function() { window.isCameraLocked = !window.isCameraLocked; window.applyCameraLockState(); };
-        window.deleteSelected = function() { if (transformControl.object) { const obj = transformControl.object; transformControl.detach();
-        if (window.PluginManager) window.PluginManager.Memory.disposeHierarchy(obj); else editorGroup.remove(obj); lightMoved = true; markDraftDirty(); try { solidCreateSyncMatPanelFromSelection(); } catch (_eMatDel) {} try { if (window.__solidPreviewLighting && window.__solidPreviewLighting.onSceneChanged) window.__solidPreviewLighting.onSceneChanged('delete_selected'); } catch (_ePl) {} } };
+        window.deleteSelected = function() {
+        if (!transformControl.object) return;
+        const obj = transformControl.object;
+        // 外接盒挂在模型下：勿当整模删除，走几何助线删除
+        if (obj.userData && obj.userData.geometryAssistWire) {
+            try { if (window.GeometryAssistManager) window.GeometryAssistManager.deleteWireBoxForSelection(); } catch (_eGa) {}
+            return;
+        }
+        transformControl.detach();
+        if (window.PluginManager) window.PluginManager.Memory.disposeHierarchy(obj); else editorGroup.remove(obj); lightMoved = true; markDraftDirty(); try { solidCreateSyncMatPanelFromSelection(); } catch (_eMatDel) {} try { if (window.__solidPreviewLighting && window.__solidPreviewLighting.onSceneChanged) window.__solidPreviewLighting.onSceneChanged('delete_selected'); } catch (_ePl) {} };
         /** 拷贝选中模型（仅本体，不含标注）；副本沿 X +0.5 */
         const SOLID_CREATE_COPY_OFFSET_X = 0.5;
         window.copySelected = function() {
@@ -3351,10 +3436,37 @@
         if (window.PluginManager && typeof window.PluginManager.setMode === 'function') { window.PluginManager.setMode(mode); }
         window.syncSolidAnnoDrawPassThrough(null);
         const toolSelect = document.getElementById('tool-mode-select'); if (toolSelect) { 
-        if (mode === 'annotate' || mode === 'annotate-color' || mode === 'dashed-line' || mode === 'straight-line' || mode === 'normal-arrow' || mode === 'polygon3d' || mode === 'prober') { toolSelect.value = mode; }
+        if (mode === 'annotate' || mode === 'annotate-color' || mode === 'dashed-line' || mode === 'straight-line' || mode === 'normal-arrow' || mode === 'polygon3d' || mode === 'prober' || mode === 'geometry-assist' || mode === 'geometry-assist-line') { toolSelect.value = mode; }
         else { toolSelect.value = 'none'; } }
+        try {
+            if (window.GeometryAssistManager && typeof window.GeometryAssistManager.syncPanel === 'function') window.GeometryAssistManager.syncPanel();
+        } catch (_eGaUi) {}
+        try {
+            if (typeof window.solidCreateSyncAnnoContextControls === 'function') window.solidCreateSyncAnnoContextControls();
+            if (typeof window.solidCreateSyncAnnoDetailPanel === 'function') window.solidCreateSyncAnnoDetailPanel();
+        } catch (_eAnnoCtx) {}
         if(mode === 'translate' || mode === 'rotate' || mode === 'scale') { transformControl.setMode(mode);
-        if(window.selectedObj) transformControl.attach(window.selectedObj); document.body.style.cursor = 'default'; } else { transformControl.detach(); 
+        let _attachTarget = window.selectedObj;
+        try {
+            if (window.GeometryAssistManager && typeof window.GeometryAssistManager.getActiveWireGroup === 'function') {
+                const _wg = window.GeometryAssistManager.getActiveWireGroup();
+                if (_wg) _attachTarget = _wg;
+            }
+        } catch (_eGaAtt) {}
+        if(_attachTarget) transformControl.attach(_attachTarget); document.body.style.cursor = 'default'; } else if (mode === 'geometry-assist') {
+        // 保留已挂在外接盒上的变换轴，便于生成后立刻调节
+        try {
+            const _wg = window.GeometryAssistManager && window.GeometryAssistManager.getActiveWireGroup && window.GeometryAssistManager.getActiveWireGroup();
+            if (_wg) { transformControl.setMode('translate'); transformControl.attach(_wg); }
+            else transformControl.detach();
+        } catch (_eGaMode) { transformControl.detach(); }
+        document.body.style.cursor = 'crosshair';
+        window.showToast("实体外接盒：左键点击模型生成；再点已有盒子可编辑；用场景 Tab 位移/旋转/缩放调节");
+        } else if (mode === 'geometry-assist-line') {
+        transformControl.detach();
+        document.body.style.cursor = 'crosshair';
+        window.showToast("实体辅助线：按住 Alt+Shift，左键点起点，再点终点（须同一模型）");
+        } else { transformControl.detach(); 
         // 移除 window.selectedObj = null，使得在全不激活的状态下依然能选中模型上色
         document.body.style.cursor = mode === 'none' ? 'default' : 'crosshair'; if(mode === 'annotate') window.showToast("引线快捷键：按住 Alt+Shift+左键 划动；Ctrl/Cmd 点选可多选后一起改色"); else if(mode === 'annotate-color') window.showToast("取色引线：按住 Alt+Shift+左键 划动（颜色随画面实时变化）"); else if(mode === 'dashed-line') window.showToast("连续虚线：按住 Alt+Shift 在模型表面划动"); else if(mode === 'straight-line') window.showToast("贝塞尔曲线：按住 Alt+Shift，左键点起点，再点终点；选中后可拖锚点/柄、Alt+单击锚点收柄、双击插点"); else if(mode === 'normal-arrow') window.showToast("法线快捷键：按住 Alt+左键 点击"); else if(mode === 'prober') window.showToast("受光探针：直接点击模型表面"); }
         if (typeof window.syncToolModeSelectTip === 'function') window.syncToolModeSelectTip();
@@ -3373,6 +3485,21 @@
         case 'Delete': case 'Backspace':
             if (window.DashedLineManager && typeof window.DashedLineManager.deleteSelectedBezierAnchorIfAny === 'function'
                 && window.DashedLineManager.deleteSelectedBezierAnchorIfAny()) break;
+            if (window.GeometryAssistManager && typeof window.GeometryAssistManager.deleteSelectedAssist === 'function'
+                && (window.GeometryAssistManager.selectedId
+                    || (window.transformControl && window.transformControl.object
+                        && window.transformControl.object.userData
+                        && window.transformControl.object.userData.geometryAssistWire))) {
+                try {
+                    if (window.GeometryAssistManager.deleteSelectedAssist()) break;
+                    if (window.transformControl && window.transformControl.object
+                        && window.transformControl.object.userData
+                        && window.transformControl.object.userData.geometryAssistWire) {
+                        window.GeometryAssistManager.deleteWireBoxForSelection();
+                        break;
+                    }
+                } catch (_eGaDel) {}
+            }
             window.deleteSelected(); break; } }); // 【事件解耦】：原先硬编码的 keyup 松弛模式逻辑已删除，现由 Plugin_Annotation.js 通过 onKeyUp 钩子自行闭环处理。
         /** 生产端：选中标注时编辑 detailText，覆写保存后由 Solid 消费端展示 */
         function installSolidCreateRightTabs() {
@@ -3403,6 +3530,75 @@
             btnScene.addEventListener('click', function () { showTab('scene'); });
             showTab('anno');
         }
+        /** 右侧标注参数区：只显示「当前正在操作」的那一类控件（选中优先，否则看工具模式） */
+        window.solidCreateResolveAnnoContext = function () {
+            try {
+                const ga = window.GeometryAssistManager;
+                if (ga && ga.selectedId) {
+                    if (ga.selectedKind === 'line') return 'geometry-assist-line';
+                    if (ga.selectedKind === 'wire') return 'geometry-assist';
+                }
+            } catch (_eGa) {}
+            function hasSel(mgr, list) {
+                return !!(mgr && mgr.selectedId != null && Array.isArray(list)
+                    && list.some(function (a) { return a && a.id === mgr.selectedId; }));
+            }
+            if (hasSel(window.AnnotationManager, window.annoDataList)) return 'annotate';
+            if (hasSel(window.ColorSampleAnnotationManager, window.colorSampleAnnoList)) return 'annotate-color';
+            if (hasSel(window.NormalArrowManager, window.normArrowList)) return 'normal-arrow';
+            if (hasSel(window.Polygon3DManager, window.poly3dList)) return 'polygon3d';
+            if (hasSel(window.ProberManager, window.proberList)) return 'prober';
+            if (window.DashedLineManager && window.DashedLineManager.selectedId != null && Array.isArray(window.dashedLineList)) {
+                const d = window.dashedLineList.find(function (a) { return a && a.id === window.DashedLineManager.selectedId; });
+                if (d) {
+                    if (d.kind === 'bezier' || d.kind === 'straight') return 'straight-line';
+                    return 'dashed-line';
+                }
+            }
+            const m = window.currentEditorMode;
+            if (m === 'annotate' || m === 'annotate-color' || m === 'dashed-line' || m === 'straight-line'
+                || m === 'normal-arrow' || m === 'polygon3d' || m === 'prober'
+                || m === 'geometry-assist' || m === 'geometry-assist-line') return m;
+            return 'none';
+        };
+        window.solidCreateSyncAnnoContextControls = function () {
+            try {
+                const ctx = window.solidCreateResolveAnnoContext();
+                function vis(el, on, disp) {
+                    if (!el) return;
+                    el.style.display = on ? (disp || '') : 'none';
+                }
+                const is = function (k) { return ctx === k; };
+                const isClassic = is('annotate');
+                const isColor = is('annotate-color');
+                const isDash = is('dashed-line');
+                const isBez = is('straight-line');
+                const isNorm = is('normal-arrow');
+                const isPoly = is('polygon3d');
+                const isProbe = is('prober');
+                const isWire = is('geometry-assist');
+                const isLine = is('geometry-assist-line');
+                const isGeo = isWire || isLine;
+
+                const showBold = isClassic;
+                const showStroke = isClassic || isColor || isDash || isBez || isNorm || isPoly;
+                vis(document.getElementById('solid-create-bold-color-wrap'), showBold, 'flex');
+                vis(document.getElementById('solid-create-stroke-color-wrap'), showStroke, 'flex');
+                vis(document.getElementById('solid-create-anno-color-bar'), showBold || showStroke, 'flex');
+
+                vis(document.getElementById('geo-assist-panel'), isGeo, 'block');
+
+                const showDetailShell = isClassic || isColor || isDash || isBez || isNorm || isPoly || isProbe;
+                vis(document.getElementById('solid-create-anno-detail-wrap'), showDetailShell, 'block');
+                vis(document.getElementById('solid-create-label-circle-wrap'), isClassic, 'flex');
+                vis(document.getElementById('solid-create-depth-clip-wrap'), isClassic, 'flex');
+                vis(document.getElementById('solid-create-occlude-wrap'), isClassic || isBez, 'flex');
+                vis(document.getElementById('solid-create-project-straight-btn'), isBez, '');
+                vis(document.getElementById('solid-create-anno-detail-fields'),
+                    isClassic || isColor || isDash || isNorm || isPoly || isProbe, 'block');
+                vis(document.getElementById('solid-create-straight-appearance'), isBez, 'block');
+            } catch (_eCtx) {}
+        };
         function installSolidCreateAnnotationDetailUI() {
             const ta = document.getElementById('solid-create-anno-detail');
             const hint = document.getElementById('solid-create-anno-detail-hint');
@@ -3649,6 +3845,7 @@
                 syncProjectStraightBtn();
                 syncStraightAppearanceSliders();
                 try { if (typeof window.syncSharedAnnoObjColorPickers === 'function') window.syncSharedAnnoObjColorPickers('obj'); } catch (_eCol) {}
+                try { if (typeof window.solidCreateSyncAnnoContextControls === 'function') window.solidCreateSyncAnnoContextControls(); } catch (_eCtx2) {}
             }
             window.solidCreateSyncAnnoDetailPanel = syncPanel;
             if (labelCircleCb) {
@@ -4002,7 +4199,7 @@
             _orbitNeedsThrottle = now;
             needsUpdate = true;
         });
-        gltfLoader = new GLTFLoader(); const dracoLoader = new DRACOLoader(); dracoLoader.setDecoderPath('../../docs/js/three_164/examples/jsm/libs/draco/gltf/'); dracoLoader.setWorkerLimit(2); gltfLoader.setDRACOLoader(dracoLoader); editorGroup = new THREE.Group(); scene.add(editorGroup);
+        gltfLoader = new GLTFLoader(); const dracoLoader = new DRACOLoader(); dracoLoader.setDecoderPath('../../docs/js/three_164/examples/jsm/libs/draco/gltf/'); dracoLoader.setWorkerLimit(2); gltfLoader.setDRACOLoader(dracoLoader); editorGroup = new THREE.Group(); window.editorGroup = editorGroup; scene.add(editorGroup);
         // 透视辅助线插件与 Solid 播放端共用：需暴露场景/相机宿主
         try {
             window.__solidHost = {
@@ -4015,10 +4212,12 @@
             };
         } catch (_eHost) {}
         // 【优化2修复】：将变换控制器重新挂载回底层 canvas，解决激活状态下坐标辅助图形隐形的问题！
-        transformControl = new TransformControls(camera, renderer.domElement); // 【极其重要的优化】：获取并记录模型的“绝对底边”，这保证了后续放大时，模型永远紧贴地面！
+        transformControl = new TransformControls(camera, renderer.domElement); window.transformControl = transformControl; // 【极其重要的优化】：获取并记录模型的“绝对底边”，这保证了后续放大时，模型永远紧贴地面！
+        try { if (window.GeometryAssistManager && typeof window.GeometryAssistManager._ensureTransformHook === 'function') window.GeometryAssistManager._ensureTransformHook(); } catch (_eGaHook) {}
         transformControl.addEventListener('dragging-changed', function (event) { controls.enabled = (!event.value) && (!window.isCameraLocked); if(event.value && transformControl.object) { const obj = transformControl.object; startScale.copy(obj.scale);
-        const box = new THREE.Box3().setFromObject(obj); obj.userData.startBottomY = box.min.y; obj.userData.localBottom = (box.min.y - obj.position.y) / obj.scale.y; }
-        if (!event.value && transformControl.object && transformControl.object.userData && transformControl.object.userData.type === 'builtin' && transformControl.getMode() === 'scale') {
+        if (!(obj.userData && obj.userData.geometryAssistWire)) { const box = new THREE.Box3().setFromObject(obj); obj.userData.startBottomY = box.min.y; obj.userData.localBottom = (box.min.y - obj.position.y) / obj.scale.y; }
+        }
+        if (!event.value && transformControl.object && transformControl.object.userData && transformControl.object.userData.type === 'builtin' && !transformControl.object.userData.geometryAssistWire && transformControl.getMode() === 'scale') {
         const _snapObj = transformControl.object;
         if (_snapObj.userData.isFrame) {
         // 取景框：缩放后仍贴地（设计约定）
@@ -4047,7 +4246,7 @@
         }
         }
         if(!event.value) { needsUpdate = true; lightMoved = true; window.sumDuration = 0; } window.applyCameraLockState(); }); transformControl.addEventListener('change', () => {
-        if (transformControl.dragging && transformControl.getMode() === 'scale' && transformControl.object) { const obj = transformControl.object; if (window.isUniformScale || obj.userData.lockAspect) {
+        if (transformControl.dragging && transformControl.getMode() === 'scale' && transformControl.object) { const obj = transformControl.object; if (!(obj.userData && obj.userData.geometryAssistWire) && (window.isUniformScale || obj.userData.lockAspect)) {
         const dx = obj.scale.x / startScale.x; const dy = obj.scale.y / startScale.y; const dz = obj.scale.z / startScale.z; let maxR = dx; if(Math.abs(dy - 1) > Math.abs(maxR - 1)) maxR = dy; if(Math.abs(dz - 1) > Math.abs(maxR - 1)) maxR = dz;
         obj.scale.set(startScale.x * maxR, startScale.y * maxR, startScale.z * maxR); }
         // 内置几何体经旋转后不能用 localBottom 线性补 Y，改在缩放结束时 snap；GLB 等仍用原逻辑
@@ -4140,14 +4339,39 @@
         transformControl.detach(); window.selectedObj = null;
         solidCreateSyncTransformSpace();
         try { solidCreateSyncMatPanelFromSelection(); } catch (_eMatSel) {}
+        try { if (window.GeometryAssistManager) window.GeometryAssistManager.syncPanel(); } catch (_eGa0) {}
         } else { while(obj.parent && obj.parent !== editorGroup) obj = obj.parent;
        window.selectedObj = obj; if (__d) window.hwLog(`[Log-Ray] 射线命中模型: ${obj.userData.type||'unknown'}. 准备挂载, 当前mode: ${window.currentEditorMode}`);
+        let _gaHandled = false;
+        try {
+            const _ga = window.GeometryAssistManager;
+            const _assistHit = (_ga && typeof _ga.preferAssistHit === 'function') ? _ga.preferAssistHit(intersects) : null;
+            const _pickHit = _assistHit || intersects[0];
+            let _pickHost = obj;
+            if (_assistHit && _assistHit.object) {
+                let _ho = _assistHit.object;
+                while (_ho.parent && _ho.parent !== editorGroup) _ho = _ho.parent;
+                if (_ho && _ho.parent === editorGroup) _pickHost = _ho;
+            }
+            window.selectedObj = _pickHost;
+            if (window.currentEditorMode === 'geometry-assist' && _ga && typeof _ga.applyOrCreateOnHost === 'function') {
+                _gaHandled = !!_ga.applyOrCreateOnHost(_pickHost, _pickHit);
+            } else if (window.currentEditorMode === 'geometry-assist-line' && _ga && typeof _ga.handlePick === 'function') {
+                _gaHandled = !!_ga.handlePick(_pickHit, _pickHost);
+            } else if (_ga && typeof _ga.handlePick === 'function') {
+                _gaHandled = !!_ga.handlePick(_pickHit, _pickHost);
+            }
+        } catch (_eGaPick) { _gaHandled = false; }
+        if (!_gaHandled) {
         if (['translate', 'rotate', 'scale'].includes(window.currentEditorMode)) { transformControl.setMode(window.currentEditorMode); transformControl.attach(obj); if (__d) window.hwLog(`[Log-Ray] 成功执行 attach`); } else { transformControl.detach(); if (__d) window.hwLog(`[Log-Ray] mode不匹配，执行 detach`); }
+        try { if (window.GeometryAssistManager) window.GeometryAssistManager.syncPanel(); } catch (_eGa1) {}
+        }
         solidCreateSyncTransformSpace();
         try { solidCreateSyncMatPanelFromSelection(); } catch (_eMatSel2) {}
         } } else { if (__d) window.hwLog(`[Log-Ray] 射线未命中任何物体(包括地面), 执行 detach`); transformControl.detach(); window.selectedObj = null;
         solidCreateSyncTransformSpace();
         try { solidCreateSyncMatPanelFromSelection(); } catch (_eMatSel3) {}
+        try { if (window.GeometryAssistManager) window.GeometryAssistManager.syncPanel(); } catch (_eGa2) {}
         } }); // 清理掉之前用于排错的界面盒子
         const oldDebug = document.getElementById('anno-debug-panel'); if(oldDebug) oldDebug.remove();
         plasterMat = new THREE.MeshPhysicalMaterial({ color: 0xe8e8e8, roughness: 0.95, metalness: 0.0 }); flatMat = plasterMat.clone(); flatMat.flatShading = true; sphereMat = plasterMat.clone(); sphereMat.roughness = 0.6;

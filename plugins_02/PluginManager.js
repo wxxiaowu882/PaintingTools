@@ -37,7 +37,7 @@ window.PluginManager = { plugins: [], // 【1. 核心状态隔离区 Core.State�
     },
 
     /** Shift+Alt 新建标注模式（生产端让路：旧标注不抢鼠标） */
-    ALT_SHIFT_DRAW_MODES: ['annotate', 'annotate-color', 'dashed-line', 'straight-line', 'polygon3d'],
+    ALT_SHIFT_DRAW_MODES: ['annotate', 'annotate-color', 'dashed-line', 'straight-line', 'polygon3d', 'geometry-assist-line'],
 
     _modifierDown: function(e, name) {
         if (!e) return false;

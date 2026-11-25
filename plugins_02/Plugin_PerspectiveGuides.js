@@ -1,6 +1,6 @@
 /**
  * Plugin_PerspectiveGuides — 几何透视课：
- * - 动态视平线 / 视点 / 灭点（屏幕叠层）
+ * - 动态视平线 / 主点 / 灭点（屏幕叠层）
  * - 定向平行边：场景内 3D 细圆柱（贴棱、depthTest 可被盒子挡住）向灭点延长
  * - 盒子用系统 MeshPhysical 受光，插件不改面色
  *
@@ -174,7 +174,7 @@ window.PerspectiveGuidesManager = {
         labelH.textContent = '视平线';
         labelH.style.cssText = 'position:absolute;left:12px;padding:3px 8px;border-radius:6px;background:rgba(20,40,70,0.72);transform:translateY(-130%);font:13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:#d7ecff;text-shadow:0 1px 2px rgba(0,0,0,0.8);';
         const labelG = document.createElement('div');
-        labelG.textContent = '视点';
+        labelG.textContent = '主点';
         labelG.style.cssText = 'position:absolute;padding:3px 8px;border-radius:6px;background:rgba(70,35,15,0.75);transform:translate(14px,-22px);font:13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:#ffe0c8;text-shadow:0 1px 2px rgba(0,0,0,0.8);white-space:nowrap;';
         const labelVp = document.createElement('div');
         labelVp.textContent = '灭点';
@@ -503,7 +503,7 @@ window.PerspectiveGuidesManager = {
         this._gazeEl.style.display = showG ? 'block' : 'none';
         this._labelG.style.display = showG ? 'block' : 'none';
 
-        // 先算视点：视平线必须过视点（视线落点），不能跟着灭点走
+        // 先算主点（主视线落点）：视平线必须过主点，不能跟着灭点走
         let gazePos = null;
         const target = (controls && controls.target)
             ? controls.target.clone()
@@ -517,7 +517,7 @@ window.PerspectiveGuidesManager = {
         }
 
         if (showH) {
-            // 教学口径：视平线 = 过视点的水平线（屏幕 Y 取视点）
+            // 教学口径：视平线 = 过主点的水平线（屏幕 Y 取主点）
             let y = gazePos.y;
             if (!Number.isFinite(y)) {
                 const eyeY = camera.position.y;
@@ -564,7 +564,7 @@ window.PerspectiveGuidesManager = {
         if (showVp && vp && Number.isFinite(vp.x) && Number.isFinite(vp.y)) {
             if (gazePos) {
                 const d = Math.hypot(vp.x - gazePos.x, vp.y - gazePos.y);
-                this._labelVp.textContent = d < 10 ? '灭点（≈视点）' : '灭点';
+                this._labelVp.textContent = d < 10 ? '灭点（≈主点）' : '灭点';
             } else {
                 this._labelVp.textContent = '灭点';
             }
