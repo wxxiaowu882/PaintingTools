@@ -310,7 +310,7 @@ window.GeometryAssistManager = {
             this._endA.add(drag.biasLocal);
             this._endB.add(drag.biasLocal);
         } else {
-            this._biasSegmentTowardCameraLocal(host, this._endA, this._endB, (p.lineRadius || DEFAULT_RADIUS) * 0.35);
+            this._biasSegmentTowardCameraLocal(host, this._endA, this._endB, (p.lineRadius || DEFAULT_RADIUS) * 1.35);
         }
         this._stickA.copy(this._endA);
         this._stickB.copy(this._endB);
@@ -449,7 +449,8 @@ window.GeometryAssistManager = {
         const worldR = (typeof p.lineRadius === 'number' && isFinite(p.lineRadius)) ? p.lineRadius : DEFAULT_RADIUS;
         p.lineRadius = Math.max(RADIUS_MIN, Math.min(RADIUS_MAX, worldR));
         const radius = this._localRadiusFromWorld(p.lineRadius, host);
-        // 与 1201 透视贴棱同口径：亮黄本体 + 黑色描边（默认 #ffe566 / halo≈1.89×）
+        // 与 1201 透视贴棱实际画法一致：只画亮黄芯（meta 里的 lineHaloRadius 未参与渲染）
+        // 不透明黑描边在 antialias=false 时会被啃成「黄线夹黑点」，观感更差
         const col = selectionDisplayColor(p.color || '#ffe566');
         const seg = 12;
         const coreR = radius;
@@ -466,8 +467,8 @@ window.GeometryAssistManager = {
         // 端点真坐标先固定下来（_makeStick 会改写临时向量，不能事后再用）
         const endA = new THREE.Vector3(Number(p.a[0]) || 0, Number(p.a[1]) || 0, Number(p.a[2]) || 0);
         const endB = new THREE.Vector3(Number(p.b[0]) || 0, Number(p.b[1]) || 0, Number(p.b[2]) || 0);
-        // 透视长助线已贴棱外偏；朝相机只轻微抬，避免黄线被冲灰/发白
-        this._biasSegmentTowardCameraLocal(host, endA, endB, p.lineRadius * 0.35);
+        // 略抬向相机，减轻贴棱 z-fight（对齐透视贴棱 outward≈1.35×r）
+        this._biasSegmentTowardCameraLocal(host, endA, endB, p.lineRadius * 1.35);
         const stickA = endA.clone();
         const stickB = endB.clone();
         // 选中时柱体两端轻微内收，避免与端点球穿插
@@ -480,24 +481,6 @@ window.GeometryAssistManager = {
                 stickA.addScaledVector(dir, inset);
                 stickB.addScaledVector(dir, -inset);
             }
-        }
-
-        // 黑色描边：对齐 1201 meta.lineHaloRadius(0.034) / lineRadius(0.018) ≈ 1.89
-        const haloWorld = (typeof p.lineHaloRadius === 'number' && isFinite(p.lineHaloRadius))
-            ? p.lineHaloRadius
-            : (p.lineRadius * (0.034 / 0.018));
-        const rimR = this._localRadiusFromWorld(Math.max(haloWorld, p.lineRadius * 1.7), host);
-        const rimGeo = new THREE.CylinderGeometry(rimR, rimR, 1, seg, 1);
-        const rimMat = new THREE.MeshBasicMaterial({
-            color: 0x000000, transparent: false, depthTest: true, depthWrite: true, toneMapped: false,
-            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-        });
-        const rim = this._makeStick(stickA.clone(), stickB.clone(), rimGeo, rimMat, {
-            geometryAssistLine: true, solidLineId: p.id, geometryAssistHalo: true, geometryAssistRim: true
-        });
-        if (rim) {
-            rim.renderOrder = 0;
-            group.add(rim);
         }
 
         const stick = this._makeStick(stickA.clone(), stickB.clone(), geo, mat, {
