@@ -1583,7 +1583,7 @@ export function createSolidPreviewLightingManager(opts) {
           }
           // 几何助线 / 外接盒：永不投影（Solid 预览光照会把所有 mesh 设成 castShadow）
           const ud = obj.userData || {};
-          if (ud.geometryAssistStick || ud.geometryAssistHalo || ud.geometryAssistProxy
+          if (ud.geometryAssistStick || ud.geometryAssistHalo || ud.geometryAssistRim || ud.geometryAssistProxy
               || ud.geometryAssistEndpoint || ud.geometryAssistWire || ud.geometryAssistLine
               || ud.geometryAssistRoot || ud.perspectiveGuideStick) {
             obj.castShadow = false;

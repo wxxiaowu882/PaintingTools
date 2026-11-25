@@ -450,7 +450,10 @@ window.GeometryAssistManager = {
         p.lineRadius = Math.max(RADIUS_MIN, Math.min(RADIUS_MAX, worldR));
         const radius = this._localRadiusFromWorld(p.lineRadius, host);
         const col = selectionDisplayColor(p.color);
-        const geo = new THREE.CylinderGeometry(radius, radius, 1, 8, 1);
+        // 细分略增：斜向细圆柱不易呈「断点」锯齿；本体略粗半档便于抗锯齿
+        const seg = 12;
+        const coreR = radius * 1.12;
+        const geo = new THREE.CylinderGeometry(coreR, coreR, 1, seg, 1);
         const mat = new THREE.MeshBasicMaterial({
             color: col, depthTest: true, depthWrite: true, transparent: false, toneMapped: false,
             polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
@@ -473,19 +476,38 @@ window.GeometryAssistManager = {
             const len = dir.length();
             if (len > 1e-5) {
                 dir.multiplyScalar(1 / len);
-                const inset = Math.min(radius * 0.35, len * 0.12);
+                const inset = Math.min(coreR * 0.35, len * 0.12);
                 stickA.addScaledVector(dir, inset);
                 stickB.addScaledVector(dir, -inset);
             }
         }
 
+        // 常驻深色软描边（对齐旧透视贴棱 halo）：斜线在亮暗背景上都更连贯，减轻断续感
+        const rimR = Math.max(coreR * 1.85, this._localRadiusFromWorld(p.lineRadius * 1.9, host));
+        const rimGeo = new THREE.CylinderGeometry(rimR, rimR, 1, seg, 1);
+        const rimMat = new THREE.MeshBasicMaterial({
+            color: 0x0a0c10, transparent: true, opacity: 0.55,
+            depthTest: true, depthWrite: false, toneMapped: false,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        });
+        const rim = this._makeStick(stickA.clone(), stickB.clone(), rimGeo, rimMat, {
+            geometryAssistLine: true, solidLineId: p.id, geometryAssistHalo: true, geometryAssistRim: true
+        });
+        if (rim) {
+            rim.renderOrder = 0;
+            group.add(rim);
+        }
+
         const stick = this._makeStick(stickA.clone(), stickB.clone(), geo, mat, {
             geometryAssistLine: true, solidLineId: p.id
         });
-        if (stick) group.add(stick);
+        if (stick) {
+            stick.renderOrder = 1;
+            group.add(stick);
+        }
 
         if (selected) {
-            const haloGeo = new THREE.CylinderGeometry(radius * 1.22, radius * 1.22, 1, 8, 1);
+            const haloGeo = new THREE.CylinderGeometry(coreR * 1.28, coreR * 1.28, 1, seg, 1);
             const haloMat = new THREE.MeshBasicMaterial({
                 color: 0x5dffe8, transparent: true, opacity: 0.85,
                 depthTest: true, depthWrite: false, toneMapped: false,
@@ -494,7 +516,10 @@ window.GeometryAssistManager = {
             const halo = this._makeStick(stickA, stickB, haloGeo, haloMat, {
                 geometryAssistLine: true, solidLineId: p.id, geometryAssistHalo: true
             });
-            if (halo) group.add(halo);
+            if (halo) {
+                halo.renderOrder = 2;
+                group.add(halo);
+            }
         }
 
         // 选中：可拖端点（位置必须用 endA/endB）；可见球 + 更大透明拾取球
