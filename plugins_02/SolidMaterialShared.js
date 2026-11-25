@@ -175,6 +175,16 @@ function _resolveNextMaterial(child, matTypeVal, deps) {
   return _buildBuiltinPreviewMat(idx, ud, deps);
 }
 
+/** 几何助线 / 透视贴棱等叠层：禁止被模型预览材质刷成石膏色 */
+export function isSolidAssistOverlayMesh(obj) {
+  if (!obj || !obj.userData) return false;
+  const ud = obj.userData;
+  return !!(ud.geometryAssistStick || ud.geometryAssistHalo || ud.geometryAssistRim
+    || ud.geometryAssistProxy || ud.geometryAssistEndpoint || ud.geometryAssistWire
+    || ud.geometryAssistLine || ud.geometryAssistRoot || ud.perspectiveGuideStick
+    || ud.perspectiveGuides || ud.wireBoxParams || ud.lineParams);
+}
+
 export function applySolidMaterialToRoot(root, matTypeVal, deps) {
   if (!root || !root.traverse || !deps) return;
   const matNorm = normalizeSolidMatType(matTypeVal);
@@ -183,6 +193,8 @@ export function applySolidMaterialToRoot(root, matTypeVal, deps) {
     if (!child.isMesh) return;
     if (child.userData && child.userData.solidShadowCore) return;
     if (child.userData && child.userData.isFrame) return;
+    // 助线挂在模型宿主下；换材质时绝不能改写其 MeshBasic 黄/黑描边
+    if (isSolidAssistOverlayMesh(child)) return;
     const prevMat = child.material;
     const nextMat = _resolveNextMaterial(child, matNorm, deps);
     if (!deps.materialRefEqual(prevMat, nextMat)) {

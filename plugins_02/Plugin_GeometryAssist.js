@@ -310,7 +310,7 @@ window.GeometryAssistManager = {
             this._endA.add(drag.biasLocal);
             this._endB.add(drag.biasLocal);
         } else {
-            this._biasSegmentTowardCameraLocal(host, this._endA, this._endB, (p.lineRadius || DEFAULT_RADIUS) * 1.15);
+            this._biasSegmentTowardCameraLocal(host, this._endA, this._endB, (p.lineRadius || DEFAULT_RADIUS) * 0.35);
         }
         this._stickA.copy(this._endA);
         this._stickB.copy(this._endB);
@@ -449,14 +449,14 @@ window.GeometryAssistManager = {
         const worldR = (typeof p.lineRadius === 'number' && isFinite(p.lineRadius)) ? p.lineRadius : DEFAULT_RADIUS;
         p.lineRadius = Math.max(RADIUS_MIN, Math.min(RADIUS_MAX, worldR));
         const radius = this._localRadiusFromWorld(p.lineRadius, host);
-        const col = selectionDisplayColor(p.color);
-        // 细分略增：斜向细圆柱不易呈「断点」锯齿；本体略粗半档便于抗锯齿
+        // 与 1201 透视贴棱同口径：亮黄本体 + 黑色描边（默认 #ffe566 / halo≈1.89×）
+        const col = selectionDisplayColor(p.color || '#ffe566');
         const seg = 12;
-        const coreR = radius * 1.12;
+        const coreR = radius;
         const geo = new THREE.CylinderGeometry(coreR, coreR, 1, seg, 1);
         const mat = new THREE.MeshBasicMaterial({
             color: col, depthTest: true, depthWrite: true, transparent: false, toneMapped: false,
-            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+            polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
         });
         group.userData._stickGeo = geo;
         group.userData._stickMat = mat;
@@ -466,8 +466,8 @@ window.GeometryAssistManager = {
         // 端点真坐标先固定下来（_makeStick 会改写临时向量，不能事后再用）
         const endA = new THREE.Vector3(Number(p.a[0]) || 0, Number(p.a[1]) || 0, Number(p.a[2]) || 0);
         const endB = new THREE.Vector3(Number(p.b[0]) || 0, Number(p.b[1]) || 0, Number(p.b[2]) || 0);
-        // 显示层朝相机偏出：曲面上弦不易埋进模型（不改存盘 a/b）
-        this._biasSegmentTowardCameraLocal(host, endA, endB, p.lineRadius * 1.15);
+        // 透视长助线已贴棱外偏；朝相机只轻微抬，避免黄线被冲灰/发白
+        this._biasSegmentTowardCameraLocal(host, endA, endB, p.lineRadius * 0.35);
         const stickA = endA.clone();
         const stickB = endB.clone();
         // 选中时柱体两端轻微内收，避免与端点球穿插
@@ -482,12 +482,14 @@ window.GeometryAssistManager = {
             }
         }
 
-        // 常驻深色软描边（对齐旧透视贴棱 halo）：斜线在亮暗背景上都更连贯，减轻断续感
-        const rimR = Math.max(coreR * 1.85, this._localRadiusFromWorld(p.lineRadius * 1.9, host));
+        // 黑色描边：对齐 1201 meta.lineHaloRadius(0.034) / lineRadius(0.018) ≈ 1.89
+        const haloWorld = (typeof p.lineHaloRadius === 'number' && isFinite(p.lineHaloRadius))
+            ? p.lineHaloRadius
+            : (p.lineRadius * (0.034 / 0.018));
+        const rimR = this._localRadiusFromWorld(Math.max(haloWorld, p.lineRadius * 1.7), host);
         const rimGeo = new THREE.CylinderGeometry(rimR, rimR, 1, seg, 1);
         const rimMat = new THREE.MeshBasicMaterial({
-            color: 0x0a0c10, transparent: true, opacity: 0.55,
-            depthTest: true, depthWrite: false, toneMapped: false,
+            color: 0x000000, transparent: false, depthTest: true, depthWrite: true, toneMapped: false,
             polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
         });
         const rim = this._makeStick(stickA.clone(), stickB.clone(), rimGeo, rimMat, {
@@ -511,7 +513,7 @@ window.GeometryAssistManager = {
             const haloMat = new THREE.MeshBasicMaterial({
                 color: 0x5dffe8, transparent: true, opacity: 0.85,
                 depthTest: true, depthWrite: false, toneMapped: false,
-                polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+                polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
             });
             const halo = this._makeStick(stickA, stickB, haloGeo, haloMat, {
                 geometryAssistLine: true, solidLineId: p.id, geometryAssistHalo: true
@@ -2420,7 +2422,8 @@ window.GeometryAssistManager = {
                     a: rawL.a.slice(0, 3),
                     b: rawL.b.slice(0, 3),
                     lineRadius: (typeof rawL.lineRadius === 'number') ? rawL.lineRadius : DEFAULT_RADIUS,
-                    color: rawL.color || DEFAULT_COLOR,
+                    lineHaloRadius: (typeof rawL.lineHaloRadius === 'number') ? rawL.lineHaloRadius : undefined,
+                    color: rawL.color || '#ffe566',
                     visible: rawL.visible !== false
                 };
                 this._spawnSolidLine(obj, paramsL);

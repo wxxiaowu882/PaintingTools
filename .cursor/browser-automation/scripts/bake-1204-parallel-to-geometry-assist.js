@@ -95,7 +95,9 @@ function buildSolidLinesForItem(item, guides, itemIndex, camPos, camFwd) {
   const axis = (guides && guides.edgeGroup) || 'z';
   const pairs = edgePairsLocal(axis);
   const worldR = (typeof guides.lineRadius === 'number') ? guides.lineRadius : 0.018;
+  // 与 1201 透视贴棱同色同描边口径
   const color = guides.lineColor || '#ffe566';
+  const haloR = (typeof guides.lineHaloRadius === 'number') ? guides.lineHaloRadius : 0.034;
   const worldExtend = (typeof guides.extendLength === 'number') ? guides.extendLength : 56;
   const sc = Array.isArray(item.scale) ? item.scale : [1, 1, 1];
   const avgScale = Math.max(1e-6, (Math.abs(sc[0]) + Math.abs(sc[1]) + Math.abs(sc[2])) / 3);
@@ -148,6 +150,7 @@ function buildSolidLinesForItem(item, guides, itemIndex, camPos, camFwd) {
       a: p0,
       b: p1,
       lineRadius: worldR,
+      lineHaloRadius: haloR,
       color: color,
       visible: true
     });

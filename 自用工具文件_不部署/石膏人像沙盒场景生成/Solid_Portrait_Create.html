@@ -418,6 +418,7 @@
         resolveSolidItemEffectiveMat,
         applySolidMaterialToRoot,
         applySolidMaterialsFromSceneItems,
+        isSolidAssistOverlayMesh,
         syncSolidMatPanelFromType,
         sanitizeSolidGlbLoaderDefaultMaterialSlot,
     } from '../../plugins_02/SolidMaterialShared.js';
@@ -2997,7 +2998,11 @@
         if (window.ProberManager && window.ProberManager.selectedId) return;
         // 解除锁定：无论在什么材质预览模式下，都允许直接更改底层的定制颜色
         if (transformControl.object && transformControl.object.userData.type === 'builtin') { transformControl.object.userData.customColor = colorHex;
-        transformControl.object.traverse(child => { if (child.isMesh && child.material) { child.material.color.set(colorHex); child.userData.customColor = colorHex; } });
+        transformControl.object.traverse(child => {
+            if (!child.isMesh || !child.material) return;
+            if (isSolidAssistOverlayMesh(child)) return; // 勿把几何助线/描边刷成物体色
+            child.material.color.set(colorHex); child.userData.customColor = colorHex;
+        });
         needsUpdate = true; lightMoved = true; window.sumDuration = 0; markDraftDirty(); } };
         /** 标注 tab「标注颜色」与场景「选中物体颜色」同源双向同步（1A）；未选中亦可改=下次新建默认色（2A） */
         window.syncSharedAnnoObjColorPickers = function(source) {
