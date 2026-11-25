@@ -232,6 +232,9 @@ export const SOLID_RASTER_PREVIEW_LIGHTING_PRESET = 'balanced';
  * - minFactor：最远处还留多少地面色。
  * - coverMargin：地面半边相对「镜头距 + 融天半径」再多留多少，防止缩得很小时近处露边。
  * - coverMaxHalf：地面半边上限，避免极端缩放出太大板拖阴影精度。
+ * - defaultStart / defaultSoft：场景未写字段时的默认（0～1；均 0.55≈改前默认观感）。
+ *   生产端「融起」「融尽」→ window.envGroundHorizonStart / Soft，存 env.groundHorizonStart / Soft。
+ *   旧稿仅有 groundHorizonBlend 时：两轴都回落该值（兼容一滑块时期）。
  */
 export const SOLID_DIR_GROUND_DISTANCE_FADE = {
   enabled: true,
@@ -242,6 +245,8 @@ export const SOLID_DIR_GROUND_DISTANCE_FADE = {
   minFactor: 0.05,
   coverMargin: 64,
   coverMaxHalf: 2800,
+  defaultStart: 0.55,
+  defaultSoft: 0.55,
 };
 
 // 光栅模式「大光盘」双灯耦合（方案 B）配置

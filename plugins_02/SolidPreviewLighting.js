@@ -1176,13 +1176,67 @@ export function createSolidPreviewLightingManager(opts) {
     }
   }
 
+  /** 读 0～1 轴：优先 window 新字段 → 旧一滑块 blend → cfg 默认 */
+  function _readHorizonAxis01(windowKey, cfgDefault, legacyBlend, fallback) {
+    let v = null;
+    try {
+      if (typeof window !== 'undefined' && window[windowKey] != null) {
+        v = Number(window[windowKey]);
+      }
+    } catch (_e) {}
+    if (!Number.isFinite(v) && Number.isFinite(legacyBlend)) v = legacyBlend;
+    if (!Number.isFinite(v)) v = Number(cfgDefault);
+    if (!Number.isFinite(v)) v = fallback;
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function _readLegacyHorizonBlend() {
+    try {
+      if (typeof window !== 'undefined' && window.envGroundHorizonBlend != null) {
+        const b = Number(window.envGroundHorizonBlend);
+        if (Number.isFinite(b)) return Math.max(0, Math.min(1, b));
+      }
+    } catch (_e) {}
+    return NaN;
+  }
+
+  /**
+   * 融起 start：从多远开始融（主要拧 near/far）。
+   * 融尽 soft：交界更糊/更清楚（主要拧 min；soft≈0 关融边）。
+   * 近处铺满地面逻辑不变。
+   */
+  function _mapStartSoftToFadeFactors(start, soft, nearFactor, farFactor, minF) {
+    const pivot = 0.55;
+    let nf;
+    let ff;
+    if (start <= pivot) {
+      const t = start / pivot;
+      nf = 3.0 * (1 - t) + nearFactor * t;
+      ff = 6.0 * (1 - t) + farFactor * t;
+    } else {
+      const t = (start - pivot) / (1 - pivot);
+      nf = nearFactor * (1 - t) + 0.42 * t;
+      ff = farFactor * (1 - t) + 1.1 * t;
+    }
+    if (soft <= 0.001) {
+      return { fadeOn: false, nearFactor: nf, farFactor: ff, minF: 1 };
+    }
+    let mf;
+    if (soft <= pivot) {
+      const t = soft / pivot;
+      mf = 1.0 * (1 - t) + minF * t;
+    } else {
+      const t = (soft - pivot) / (1 - pivot);
+      mf = minF * (1 - t) + 0 * t;
+    }
+    return { fadeOn: true, nearFactor: nf, farFactor: ff, minF: mf };
+  }
+
   function _syncDirGroundDistanceFadeUniforms(ud, mainLight, sceneGroup) {
     try {
       if (!ud) return;
       _ensureDirGroundFadeUniforms(ud);
       const cfg = _dirGroundFadeCfg();
-      const want = !!(cfg.enabled !== false && mainLight);
-      ud.uSolidDirGroundFadeEnable.value = want ? 1.0 : 0.0;
       let nearFactor = Number(cfg.nearFactor);
       let farFactor = Number(cfg.farFactor);
       let nearMin = Number(cfg.nearMin);
@@ -1201,6 +1255,15 @@ export function createSolidPreviewLightingManager(opts) {
       nearMin = Math.max(0.5, nearMin);
       farMin = Math.max(nearMin + 0.5, farMin);
       minF = Math.max(0, Math.min(1, minF));
+      const legacy = _readLegacyHorizonBlend();
+      const start = _readHorizonAxis01('envGroundHorizonStart', cfg.defaultStart, legacy, 0.55);
+      const soft = _readHorizonAxis01('envGroundHorizonSoft', cfg.defaultSoft, legacy, 0.55);
+      const mapped = _mapStartSoftToFadeFactors(start, soft, nearFactor, farFactor, minF);
+      nearFactor = Math.max(0.05, Number(mapped.nearFactor) || nearFactor);
+      farFactor = Math.max(nearFactor + 0.05, Number(mapped.farFactor) || farFactor);
+      minF = Math.max(0, Math.min(1, Number.isFinite(Number(mapped.minF)) ? Number(mapped.minF) : minF));
+      const want = !!(cfg.enabled !== false && mainLight && mapped.fadeOn !== false);
+      ud.uSolidDirGroundFadeEnable.value = want ? 1.0 : 0.0;
       ud.uSolidDirGroundFadeMin.value = minF;
       ud.uSolidDirGroundFadeSkyColor.value.copy(_readDirGroundFadeSkyColor(_dirGroundFadeSkyTmp));
       try {

@@ -361,6 +361,16 @@
     <input type="range" id="solid-create-persp-slider" min="5" max="60" step="1" value="34" style="flex:1; min-width:0;" aria-label="透视强弱">
     <span id="solid-create-persp-val" style="font-size:14px; color:#f2f2f2; width:28px; text-align:right; font-variant-numeric:tabular-nums; flex-shrink:0; font-weight:500;">34</span>
     </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; background:rgba(0,0,0,0.5); padding:4px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.2);" title="【融起】从多远开始把地面往天空里融。&#10;&#10;向左：更远才开始融（近处地面更久保持本色）。&#10;向右：更近就开始融。&#10;&#10;近处仍铺满地面、不见板边。写入 env.groundHorizonStart（0～1）。">
+    <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">融起</span>
+    <input type="range" id="solid-create-horizon-start-slider" min="0" max="100" step="1" value="55" style="flex:1; min-width:0;" aria-label="天地融起距离">
+    <span id="solid-create-horizon-start-val" style="font-size:14px; color:#f2f2f2; width:28px; text-align:right; font-variant-numeric:tabular-nums; flex-shrink:0; font-weight:500;">55</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; background:rgba(0,0,0,0.5); padding:4px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.2);" title="【融尽】远处交界融得更狠还是更清楚。&#10;&#10;向左：交界更硬、更像看见地平线。&#10;向右：远处更糊、更融进天空。&#10;&#10;与「融起」独立；近处铺满不变。写入 env.groundHorizonSoft（0～1）。">
+    <span style="font-size:14px; color:#eee; white-space:nowrap; font-weight:500;">融尽</span>
+    <input type="range" id="solid-create-horizon-soft-slider" min="0" max="100" step="1" value="55" style="flex:1; min-width:0;" aria-label="天地融尽强弱">
+    <span id="solid-create-horizon-soft-val" style="font-size:14px; color:#f2f2f2; width:28px; text-align:right; font-variant-numeric:tabular-nums; flex-shrink:0; font-weight:500;">55</span>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0; gap:6px;">
     <button class="editor-btn" style="flex:1; margin:0; margin-right:6px; background:rgba(142, 68, 173, 0.4); border-color:rgba(142, 68, 173, 0.6); font-size:14px;" onclick="toggleCropBox()">✂️ 显/隐 截取框</button>
     <span class="env-btn active" id="uniform-scale-btn" onclick="toggleUniformScale()" style="padding:6px 10px; font-size:14px; flex-shrink:0;">☑ 等比缩放</span>
@@ -970,7 +980,7 @@
         const SOLID_CREATE_LIGHT_INDICATOR_EXTRA_HOLD_MS = 3000;
         let _solidCamSnapA = null, _solidCamSnapB = null, _solidLastCamMotion = 0, _solidLastHeavyFrame = 0;
     function disposeLoadedGltfRoot(root) { if (!root) return; root.traverse(c => { if (c.geometry) try { c.geometry.dispose(); } catch(e) {} if (c.material) { const m = c.material; if (Array.isArray(m)) m.forEach(x => { try { x.dispose(); } catch(e) {} }); else try { m.dispose(); } catch(e) {} } }); }
-    window.hasWall = false; window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 1;
+    window.hasWall = false; window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 1; window.envGroundHorizonStart = 0.55; window.envGroundHorizonSoft = 0.55;
     window.matType = 'origin'; window.workDirHandle = null; window.currentFileHandle = null; window.targetMasterFilename = null; window.__solidCreateHasExplicitScene = false; // --- 自动草稿（低耦合：尽量通过 PluginManager 总线序列化/反序列化扩展字段） ---
     const SOLID_CREATE_DRAFT_DB = 'SolidCreateDraftDB'; const SOLID_CREATE_DRAFT_STORE = 'drafts'; const SOLID_CREATE_DRAFT_KEY = 'main'; let _draftDirty = false;
     let _draftSaving = false; let _draftLastSavedAt = 0; // 记录“草稿对应的源文件名”，用于恢复后继续覆写同一文件
@@ -1315,6 +1325,80 @@
         s.addEventListener('change', onInput);
         window.solidCreateSyncPerspectiveSlider();
     }
+    window.solidCreateClampHorizon01 = function(v) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return 0.55;
+        return Math.max(0, Math.min(1, n));
+    };
+    window.solidCreateParseHorizonUi01 = function(v, fallbackPct) {
+        let n = Number(v);
+        if (!Number.isFinite(n)) n = (fallbackPct != null ? fallbackPct : 55);
+        if (n > 1.0001) n = n / 100;
+        return window.solidCreateClampHorizon01(n);
+    };
+    window.solidCreateApplyEnvHorizonFromData = function(env) {
+        const e = env || {};
+        const legacy = (e.groundHorizonBlend !== undefined && e.groundHorizonBlend !== null) ? Number(e.groundHorizonBlend) : NaN;
+        const hasStart = (e.groundHorizonStart !== undefined && e.groundHorizonStart !== null);
+        const hasSoft = (e.groundHorizonSoft !== undefined && e.groundHorizonSoft !== null);
+        window.envGroundHorizonStart = window.solidCreateClampHorizon01(
+            hasStart ? e.groundHorizonStart : (Number.isFinite(legacy) ? legacy : 0.55)
+        );
+        window.envGroundHorizonSoft = window.solidCreateClampHorizon01(
+            hasSoft ? e.groundHorizonSoft : (Number.isFinite(legacy) ? legacy : 0.55)
+        );
+        try { window.solidCreateSyncHorizonSliders(); } catch (_eSync) {}
+    };
+    window.solidCreateSyncHorizonSliders = function() {
+        const start = window.solidCreateClampHorizon01(window.envGroundHorizonStart);
+        const soft = window.solidCreateClampHorizon01(window.envGroundHorizonSoft);
+        const s1 = document.getElementById('solid-create-horizon-start-slider');
+        const l1 = document.getElementById('solid-create-horizon-start-val');
+        const s2 = document.getElementById('solid-create-horizon-soft-slider');
+        const l2 = document.getElementById('solid-create-horizon-soft-val');
+        const p1 = Math.round(start * 100);
+        const p2 = Math.round(soft * 100);
+        if (s1 && document.activeElement !== s1) s1.value = String(p1);
+        if (l1) l1.textContent = String(p1);
+        if (s2 && document.activeElement !== s2) s2.value = String(p2);
+        if (l2) l2.textContent = String(p2);
+    };
+    window.solidCreateRefreshHorizonFade = function() {
+        try {
+            if (window.__solidPreviewLighting && window.__solidPreviewLighting.syncGroundShadowUniforms) {
+                window.__solidPreviewLighting.syncGroundShadowUniforms();
+            }
+        } catch (_eSync) {}
+        try { needsUpdate = true; lightMoved = true; } catch (_eNu) {}
+        try { if (typeof markDraftDirty === 'function') markDraftDirty(); } catch (_eDirty) {}
+    };
+    window.solidCreateSetHorizonStart = function(v) {
+        window.envGroundHorizonStart = window.solidCreateParseHorizonUi01(v, 55);
+        window.solidCreateSyncHorizonSliders();
+        window.solidCreateRefreshHorizonFade();
+    };
+    window.solidCreateSetHorizonSoft = function(v) {
+        window.envGroundHorizonSoft = window.solidCreateParseHorizonUi01(v, 55);
+        window.solidCreateSyncHorizonSliders();
+        window.solidCreateRefreshHorizonFade();
+    };
+    function installSolidCreateHorizonBlendUI() {
+        const s1 = document.getElementById('solid-create-horizon-start-slider');
+        const s2 = document.getElementById('solid-create-horizon-soft-slider');
+        if (s1 && !s1._solidHorizonBound) {
+            s1._solidHorizonBound = true;
+            const on1 = function() { window.solidCreateSetHorizonStart(this.value); };
+            s1.addEventListener('input', on1);
+            s1.addEventListener('change', on1);
+        }
+        if (s2 && !s2._solidHorizonBound) {
+            s2._solidHorizonBound = true;
+            const on2 = function() { window.solidCreateSetHorizonSoft(this.value); };
+            s2.addEventListener('input', on2);
+            s2.addEventListener('change', on2);
+        }
+        window.solidCreateSyncHorizonSliders();
+    }
     function buildDraftSceneData() { const inputNameEl = document.getElementById('scene-name-input');
     const inputName = inputNameEl ? String(inputNameEl.value || '').trim() : ''; const sceneName = inputName
     ? inputName
@@ -1336,6 +1420,7 @@
     azimuth: parseFloat(state.azimuth), elevation: parseFloat(state.elevation), distance: parseFloat(state.radius), temp: parseInt(state.lightTemp), size: parseFloat(state.lightSize),
     intensity: parseFloat(document.getElementById('lightIntensity').value) }, env: { hasWall: window.hasWall, defaultMat: window.matType, posterizeLevel: window.posterizeLevel,
     wallColor: window.envWallColor, groundColor: window.envGroundColor, skyColor: window.envSkyColor, skyLightScale: window.envSkyLightScale,
+    groundHorizonStart: window.solidCreateClampHorizon01(window.envGroundHorizonStart), groundHorizonSoft: window.solidCreateClampHorizon01(window.envGroundHorizonSoft),
     atmosphere: solidCreateGetAtmosphereStateFromPanel(), dof: solidCreateGetDoFStateFromHost(),
     noInterModelShadow: !!(window.__solidNoInterModelShadow || (document.getElementById('no-inter-model-shadow-toggle') && document.getElementById('no-inter-model-shadow-toggle').checked)) }, crop, items,
     groundAnnotations: sceneDataTemp.groundAnnotations || [], groundNormArrows: sceneDataTemp.groundNormArrows || [], groundPolygon3ds: sceneDataTemp.groundPolygon3ds || [],
@@ -1692,13 +1777,14 @@
     window.envGroundColor = data.env.groundColor || '#cccccc'; window.envSkyColor = data.env.skyColor || '#0d0d0f';
     window.envSkyLightScale = data.env.skyLightScale !== undefined && data.env.skyLightScale !== null ? Number(data.env.skyLightScale) : 1; if (Number.isNaN(window.envSkyLightScale)) window.envSkyLightScale = 1;
     window.envSkyLightScale = Math.min(1, Math.max(0, window.envSkyLightScale));
+    window.solidCreateApplyEnvHorizonFromData(data.env);
     const _atm = data.env.atmosphere || { enabled: false, density: 0.02, type: 'basic', color: '#ffffff', p1: 0, p2: 0 };
     const _dof = data.env.dof || { enabled: false, aperture: 2.8, focusDistance: 10 };
     window.isFogEnabled = !!_atm.enabled; window.fogDensity = Number.isFinite(Number(_atm.density)) ? Number(_atm.density) : 0.02; window.currentFogType = String(_atm.type || 'basic');
     window.__solidSceneAtmosphere = _atm; window.__solidSceneDoF = _dof;
     try { const _nis = !!(data.env && data.env.noInterModelShadow); window.__solidNoInterModelShadow = _nis; const _nisCb = document.getElementById('no-inter-model-shadow-toggle'); if (_nisCb) _nisCb.checked = _nis; } catch (_eNis) { window.__solidNoInterModelShadow = false; }
     } else { window.matType = 'origin'; window.posterizeLevel = 0;
-    window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 1;
+    window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 1; window.envGroundHorizonStart = 0.55; window.envGroundHorizonSoft = 0.55; try { window.solidCreateSyncHorizonSliders(); } catch (_eHb0) {}
     const _atm = { enabled: false, density: 0.02, type: 'basic', color: '#ffffff', p1: 0, p2: 0 }; const _dof = { enabled: false, aperture: 2.8, focusDistance: 10 };
     window.isFogEnabled = false; window.fogDensity = 0.02; window.currentFogType = 'basic'; window.__solidSceneAtmosphere = _atm; window.__solidSceneDoF = _dof;
     try { window.__solidNoInterModelShadow = false; const _nisCb0 = document.getElementById('no-inter-model-shadow-toggle'); if (_nisCb0) _nisCb0.checked = false; } catch (_eNis0) {} }
@@ -2568,7 +2654,7 @@
         window.hwLog(`[App-Save] 地面提取结束. 引线:${groundAnnos.length}, 法线:${groundNormArrows.length}, 面片:${groundPolys.length}, 取色:${groundColorSamples.length}`);
         const sceneName = inputName ? inputName : window.currentFileHandle.name.replace(/^\d{1,10}[A-Za-z]?_/, '').replace(/\.json$/i, '');
         const cropBox = document.getElementById('crop-box');
-        const nodeData = { name: sceneName, thumbnail: thumbnail, camera: window.solidCreatePackCamera(), light: { type: lightType, azimuth: parseFloat(state.azimuth), elevation: parseFloat(state.elevation), distance: parseFloat(state.radius), temp: parseInt(state.lightTemp), size: parseFloat(state.lightSize), intensity: parseFloat(document.getElementById('lightIntensity').value) }, env: { hasWall: window.hasWall, defaultMat: window.matType, posterizeLevel: window.posterizeLevel, wallColor: window.envWallColor, groundColor: window.envGroundColor, skyColor: window.envSkyColor, skyLightScale: window.envSkyLightScale, atmosphere: solidCreateGetAtmosphereStateFromPanel(), dof: solidCreateGetDoFStateFromHost(), lightIndicatorEnabled: !!(document.getElementById('light-indicator-toggle') && document.getElementById('light-indicator-toggle').checked), noInterModelShadow: !!(window.__solidNoInterModelShadow || (document.getElementById('no-inter-model-shadow-toggle') && document.getElementById('no-inter-model-shadow-toggle').checked)) }, crop: { display: cropBox.style.display, left: cropBox.style.left, top: cropBox.style.top, width: cropBox.style.width, height: cropBox.style.height }, items: items, groundAnnotations: groundAnnos, groundNormArrows: groundNormArrows, groundPolygon3ds: groundPolys, groundColorSampleAnnotations: groundColorSamples };
+        const nodeData = { name: sceneName, thumbnail: thumbnail, camera: window.solidCreatePackCamera(), light: { type: lightType, azimuth: parseFloat(state.azimuth), elevation: parseFloat(state.elevation), distance: parseFloat(state.radius), temp: parseInt(state.lightTemp), size: parseFloat(state.lightSize), intensity: parseFloat(document.getElementById('lightIntensity').value) }, env: { hasWall: window.hasWall, defaultMat: window.matType, posterizeLevel: window.posterizeLevel, wallColor: window.envWallColor, groundColor: window.envGroundColor, skyColor: window.envSkyColor, skyLightScale: window.envSkyLightScale, groundHorizonStart: window.solidCreateClampHorizon01(window.envGroundHorizonStart), groundHorizonSoft: window.solidCreateClampHorizon01(window.envGroundHorizonSoft), atmosphere: solidCreateGetAtmosphereStateFromPanel(), dof: solidCreateGetDoFStateFromHost(), lightIndicatorEnabled: !!(document.getElementById('light-indicator-toggle') && document.getElementById('light-indicator-toggle').checked), noInterModelShadow: !!(window.__solidNoInterModelShadow || (document.getElementById('no-inter-model-shadow-toggle') && document.getElementById('no-inter-model-shadow-toggle').checked)) }, crop: { display: cropBox.style.display, left: cropBox.style.left, top: cropBox.style.top, width: cropBox.style.width, height: cropBox.style.height }, items: items, groundAnnotations: groundAnnos, groundNormArrows: groundNormArrows, groundPolygon3ds: groundPolys, groundColorSampleAnnotations: groundColorSamples };
         const _meta = solidCreateBuildMetaFromPanel(); if (_meta) nodeData.meta = _meta;
         window.hwLog(`[App-Save] 最终 JSON 封包完成. 模型总数: ${items.length}`);
         items.forEach((item, idx) => { if(item.polygon3ds && item.polygon3ds.length > 0) window.hwLog(` -> 模型[${idx}] 携带面片: ${item.polygon3ds.length}个`); });
@@ -2656,7 +2742,7 @@
         window.initialMatType = 'origin'; // 【新增】新建场景时，初始材质重置为自带材质
         window.changePosterize(0); window.changeAtmosphere(false, 0.02); const fogCheck = document.getElementById('fogEnable'); if(fogCheck) fogCheck.checked = false; if(window.toggleFogAdvanced) window.toggleFogAdvanced(false); const posterizeCheck = document.getElementById('posterizeEnable'); if(posterizeCheck) posterizeCheck.checked = false;
         // 【核心解耦】：通知所有插件安全销毁自己的内存和 DOM 节点
-        if (window.PluginManager) window.PluginManager.trigger('onClearScene'); window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 0;
+        if (window.PluginManager) window.PluginManager.trigger('onClearScene'); window.envWallColor = '#cccccc'; window.envGroundColor = '#cccccc'; window.envSkyColor = '#0d0d0f'; window.envSkyLightScale = 0; window.envGroundHorizonStart = 0.55; window.envGroundHorizonSoft = 0.55; try { window.solidCreateSyncHorizonSliders(); } catch (_eHbClr) {}
         try { window.showAnnotations = true; if (typeof window.updateAnnotationEyeButtonVisibility === 'function') window.updateAnnotationEyeButtonVisibility(); } catch (_eEyeNs) {}
         lightType = 'spot'; state.azimuth = 113; state.elevation = 45; state.radius = 21; state.lightSize = 1.9; state.lightTemp = 38;
         document.getElementById('lightAzimuth').value = state.azimuth; document.getElementById('azimuthVal').innerText = String(state.azimuth);
@@ -2837,6 +2923,7 @@
             window.envWallColor = env.wallColor || '#cccccc'; window.envGroundColor = env.groundColor || '#cccccc'; window.envSkyColor = env.skyColor || '#0d0d0f';
             window.envSkyLightScale = env.skyLightScale !== undefined && env.skyLightScale !== null ? Number(env.skyLightScale) : 1; if (Number.isNaN(window.envSkyLightScale)) window.envSkyLightScale = 1;
             window.envSkyLightScale = Math.min(1, Math.max(0, window.envSkyLightScale));
+            window.solidCreateApplyEnvHorizonFromData(env);
             if (window.syncEnvColorPickers) window.syncEnvColorPickers();
 
             window.matType = env.defaultMat !== undefined ? env.defaultMat : (window.initialMatType || 'origin');
@@ -4112,7 +4199,7 @@
                 } catch (_e) {}
             }, 2000);
         }
-        function init() { installSolidCreateRightTabs(); installSolidCreateAnnotationDetailUI(); installSolidCreatePerspectiveUI(); const container = document.getElementById('canvas-container'); addHwLog("SolidCreate 初始化开始..."); // 【优化 3】：初始化时，自动读取上次存入缓存的颜色数据
+        function init() { installSolidCreateRightTabs(); installSolidCreateAnnotationDetailUI(); installSolidCreatePerspectiveUI(); installSolidCreateHorizonBlendUI(); const container = document.getElementById('canvas-container'); addHwLog("SolidCreate 初始化开始..."); // 【优化 3】：初始化时，自动读取上次存入缓存的颜色数据
         const cachedColor = localStorage.getItem('solid_obj_color_cache'); if (cachedColor) { const picker = document.getElementById('obj-color-picker'); if (picker) picker.value = cachedColor; }
         try { if (typeof window.syncSharedAnnoObjColorPickers === 'function') window.syncSharedAnnoObjColorPickers('obj'); } catch (_eCol0) {}
         const cachedBoldColor = localStorage.getItem('solid_anno_bold_color_cache'); if (cachedBoldColor) { const boldPicker = document.getElementById('anno-bold-color-picker'); if (boldPicker) boldPicker.value = cachedBoldColor; }
