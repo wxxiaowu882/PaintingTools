@@ -1581,6 +1581,15 @@ export function createSolidPreviewLightingManager(opts) {
             obj.receiveShadow = false;
             return;
           }
+          // 几何助线 / 外接盒：永不投影（Solid 预览光照会把所有 mesh 设成 castShadow）
+          const ud = obj.userData || {};
+          if (ud.geometryAssistStick || ud.geometryAssistHalo || ud.geometryAssistProxy
+              || ud.geometryAssistEndpoint || ud.geometryAssistWire || ud.geometryAssistLine
+              || ud.geometryAssistRoot || ud.perspectiveGuideStick) {
+            obj.castShadow = false;
+            obj.receiveShadow = false;
+            return;
+          }
           obj.receiveShadow = noInter ? false : true;
           obj.castShadow = true;
         });

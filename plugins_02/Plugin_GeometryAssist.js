@@ -206,9 +206,22 @@ window.GeometryAssistManager = {
             root = new THREE.Group();
             root.name = ROOT_NAME;
             root.userData.geometryAssistRoot = true;
+            root.castShadow = false;
+            root.receiveShadow = false;
             host.add(root);
         }
         return root;
+    },
+
+    /** 助线/外接盒一律不参与投影（含端点 Group 子节点） */
+    _disableAssistShadows: function (root) {
+        if (!root || !root.traverse) return;
+        root.traverse((o) => {
+            try {
+                o.castShadow = false;
+                o.receiveShadow = false;
+            } catch (_e) {}
+        });
     },
 
     _disposeGroupChildren: function (group) {
@@ -419,6 +432,7 @@ window.GeometryAssistManager = {
         proxy.castShadow = false;
         proxy.receiveShadow = false;
         group.add(proxy);
+        this._disableAssistShadows(group);
     },
 
     rebuildSolidLineGroup: function (group) {
@@ -529,6 +543,7 @@ window.GeometryAssistManager = {
             group.add(makeEp('a', endA, 0x5dffa8));
             group.add(makeEp('b', endB, 0xff9a4a));
         }
+        this._disableAssistShadows(group);
     },
 
     _spawnWireBox: function (host, params) {
