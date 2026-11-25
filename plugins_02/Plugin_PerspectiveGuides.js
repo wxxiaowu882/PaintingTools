@@ -389,18 +389,48 @@ window.PerspectiveGuidesManager = {
     },
 
     /**
+     * 按 edgeGroup 取平行轴世界方向（朝画面深处），供灭点叠层；
+     * 即使 showEdges=false（平行边改由 geometryAssist 画）也要能算灭点。
+     */
+    resolveVpDirWorld: function (guides, camera) {
+        if (!guides || !camera) return null;
+        const meshes = this.pickMeshes(guides);
+        if (!meshes.length) return null;
+        const mesh0 = meshes[0];
+        mesh0.updateWorldMatrix(true, false);
+        const axisLocal = (guides.edgeGroup === 'x')
+            ? new THREE.Vector3(1, 0, 0)
+            : (guides.edgeGroup === 'y')
+                ? new THREE.Vector3(0, 1, 0)
+                : new THREE.Vector3(0, 0, 1);
+        axisLocal.transformDirection(mesh0.matrixWorld).normalize();
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        if (axisLocal.dot(fwd) < 0) axisLocal.negate();
+        this._vpDir = axisLocal.clone();
+        return axisLocal;
+    },
+
+    /**
      * 重建 3D 实体延长线：严格沿盒子定向棱 → 朝灭点方向延长。
+     * showEdges=false 时不画棱，仍返回灭点屏幕坐标。
      * depthTest=true：可被实体挡住，不是屏幕强制测灭。
      */
     rebuildEdgeSticks: function (guides, camera) {
         this.clearEdgeSticks();
-        if (!guides || guides.showEdges === false || !camera) return null;
+        if (!guides || !camera) return null;
+
+        const vpDir = this.resolveVpDirWorld(guides, camera);
+        if (!vpDir) return null;
+        if (guides.showEdges === false) {
+            return this.vanishingPointScreen(camera, vpDir);
+        }
 
         const scene = this.getScene();
-        if (!scene) return null;
+        if (!scene) return this.vanishingPointScreen(camera, vpDir);
 
         const meshes = this.pickMeshes(guides);
-        if (!meshes.length) return null;
+        if (!meshes.length) return this.vanishingPointScreen(camera, vpDir);
 
         const radius = typeof guides.lineRadius === 'number' ? guides.lineRadius : 0.016;
         const extend = typeof guides.extendLength === 'number' ? guides.extendLength : 56;
@@ -425,19 +455,6 @@ window.PerspectiveGuidesManager = {
         group.userData = { perspectiveGuides: true };
 
         const pairs = edgePairsLocal(guides.edgeGroup || 'z');
-        const mesh0 = meshes[0];
-        mesh0.updateWorldMatrix(true, false);
-        const axisLocal = (guides.edgeGroup === 'x')
-            ? new THREE.Vector3(1, 0, 0)
-            : (guides.edgeGroup === 'y')
-                ? new THREE.Vector3(0, 1, 0)
-                : new THREE.Vector3(0, 0, 1);
-        const axisWorld = axisLocal.clone().transformDirection(mesh0.matrixWorld).normalize();
-        const fwd = new THREE.Vector3();
-        camera.getWorldDirection(fwd);
-        const vpDir = axisWorld.clone();
-        if (vpDir.dot(fwd) < 0) vpDir.negate();
-        this._vpDir = vpDir.clone();
 
         meshes.forEach((mesh) => {
             mesh.updateWorldMatrix(true, false);
@@ -637,28 +654,18 @@ window.PerspectiveGuidesManager = {
             const camera = (ctx && ctx.camera) || this.getCamera();
             const controls = this.getControls();
 
-            // 等盒子进场景后再建线；切课强制重建
+            // 等盒子进场景后再建线 / 算灭点；切课强制重建
+            // showEdges=false 时平行边由 geometryAssist 承担，仍要每帧刷新灭点叠层
             let vp = null;
             const cubesReady = this.collectCubeMeshes().length > 0;
-            if (cubesReady && (this._pendingRebuild || !this._stickGroup)) {
-                vp = this.rebuildEdgeSticks(guides, camera);
-                this._pendingRebuild = false;
-            } else if (this._stickGroup && camera) {
-                // 叠层灭点随相机更新；实体线留在世界坐标不动
-                const meshes = this.pickMeshes(guides);
-                if (meshes.length) {
-                    meshes[0].updateWorldMatrix(true, false);
-                    const axisLocal = (guides.edgeGroup === 'x')
-                        ? new THREE.Vector3(1, 0, 0)
-                        : (guides.edgeGroup === 'y')
-                            ? new THREE.Vector3(0, 1, 0)
-                            : new THREE.Vector3(0, 0, 1);
-                    axisLocal.transformDirection(meshes[0].matrixWorld);
-                    const fwd = new THREE.Vector3();
-                    camera.getWorldDirection(fwd);
-                    // 与 rebuild 一致：灭点朝画面深处
-                    if (axisLocal.dot(fwd) < 0) axisLocal.negate();
-                    vp = this.vanishingPointScreen(camera, axisLocal);
+            const drawEdges = guides.showEdges !== false;
+            if (cubesReady && camera) {
+                if (this._pendingRebuild || (drawEdges && !this._stickGroup) || (!drawEdges && this._stickGroup)) {
+                    vp = this.rebuildEdgeSticks(guides, camera);
+                    this._pendingRebuild = false;
+                } else {
+                    const vpDir = this.resolveVpDirWorld(guides, camera);
+                    if (vpDir) vp = this.vanishingPointScreen(camera, vpDir);
                 }
             }
 
