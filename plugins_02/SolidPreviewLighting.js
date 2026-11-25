@@ -15,7 +15,7 @@ import {
 import { solidInstallOnBeforeCompilePatch, solidSyncOnBeforeCompileExternalHead } from './SolidShaderCompilePipelineShared.js';
 
 /** 地面 SOLID_SHADOW_SOFT_GROUND 片元补丁修订号：递增可强制清缓存重编译（勿随意改）。 */
-const SOLID_GROUND_SHADOW_PATCH_REVISION = 17;
+const SOLID_GROUND_SHADOW_PATCH_REVISION = 21;
 
 /**
  * 与 Solid.html 中 shouldSkipEnvProbe 条件一致，供消费端与生产端共用，避免各写一套导致行为分叉。
@@ -1123,7 +1123,27 @@ export function createSolidPreviewLightingManager(opts) {
 
   const _dirGroundFadeCenterTmp = new THREE.Vector3();
   const _dirGroundFadeBoxTmp = new THREE.Box3();
+  const _dirGroundFadeMeshBoxTmp = new THREE.Box3();
   const _dirGroundFadeSkyTmp = new THREE.Color(0x0d0d0f);
+
+  /** 只扩当前 mesh 自身几何（不含子节点）。助线挂在盒子下时，expandByObject 会把长助线算进包围盒，中心被拉飞。 */
+  function _expandFadeBoxByMeshSelf(targetBox, mesh) {
+    try {
+      if (!targetBox || !mesh || !mesh.isMesh || !mesh.geometry) return false;
+      const geom = mesh.geometry;
+      if (!geom.boundingBox) {
+        try { geom.computeBoundingBox(); } catch (_eBb) {}
+      }
+      if (!geom.boundingBox) return false;
+      try { mesh.updateWorldMatrix(true, false); } catch (_eUw) {}
+      _dirGroundFadeMeshBoxTmp.copy(geom.boundingBox).applyMatrix4(mesh.matrixWorld);
+      if (_dirGroundFadeMeshBoxTmp.isEmpty()) return false;
+      targetBox.union(_dirGroundFadeMeshBoxTmp);
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
 
   function _ensureDirGroundFadeUniforms(ud) {
     if (!ud) return;
@@ -1133,6 +1153,7 @@ export function createSolidPreviewLightingManager(opts) {
     if (!ud.uSolidDirGroundFadeFar) ud.uSolidDirGroundFadeFar = { value: 42.0 };
     if (!ud.uSolidDirGroundFadeMin) ud.uSolidDirGroundFadeMin = { value: 0.05 };
     if (!ud.uSolidDirGroundFadeSkyColor) ud.uSolidDirGroundFadeSkyColor = { value: new THREE.Color(0x0d0d0f) };
+    if (!ud.uSolidDirGroundFadeCamPos) ud.uSolidDirGroundFadeCamPos = { value: new THREE.Vector3(0, 0, 0) };
   }
 
   function _readDirGroundFadeSkyColor(outColor) {
@@ -1162,17 +1183,24 @@ export function createSolidPreviewLightingManager(opts) {
       const cfg = _dirGroundFadeCfg();
       const want = !!(cfg.enabled !== false && mainLight);
       ud.uSolidDirGroundFadeEnable.value = want ? 1.0 : 0.0;
-      let near = Number(cfg.near);
-      let far = Number(cfg.far);
+      let nearFactor = Number(cfg.nearFactor);
+      let farFactor = Number(cfg.farFactor);
+      let nearMin = Number(cfg.nearMin);
+      let farMin = Number(cfg.farMin);
       let minF = Number(cfg.minFactor);
-      if (!Number.isFinite(near)) near = 14;
-      if (!Number.isFinite(far)) far = 42;
+      // 兼容旧配置字段（若仍有人本地改过 near/far 绝对值）
+      if (!Number.isFinite(nearFactor) && Number.isFinite(Number(cfg.near))) nearFactor = 0.72;
+      if (!Number.isFinite(farFactor) && Number.isFinite(Number(cfg.far))) farFactor = 1.85;
+      if (!Number.isFinite(nearFactor)) nearFactor = 0.72;
+      if (!Number.isFinite(farFactor)) farFactor = 1.85;
+      if (!Number.isFinite(nearMin)) nearMin = 6;
+      if (!Number.isFinite(farMin)) farMin = 18;
       if (!Number.isFinite(minF)) minF = 0.05;
-      near = Math.max(0.5, near);
-      far = Math.max(near + 0.5, far);
+      nearFactor = Math.max(0.05, nearFactor);
+      farFactor = Math.max(nearFactor + 0.05, farFactor);
+      nearMin = Math.max(0.5, nearMin);
+      farMin = Math.max(nearMin + 0.5, farMin);
       minF = Math.max(0, Math.min(1, minF));
-      ud.uSolidDirGroundFadeNear.value = near;
-      ud.uSolidDirGroundFadeFar.value = far;
       ud.uSolidDirGroundFadeMin.value = minF;
       ud.uSolidDirGroundFadeSkyColor.value.copy(_readDirGroundFadeSkyColor(_dirGroundFadeSkyTmp));
       try {
@@ -1184,8 +1212,28 @@ export function createSolidPreviewLightingManager(opts) {
       const c = _dirGroundFadeCenterTmp.set(0, 0, 0);
       try {
         if (sceneGroup) {
-          _dirGroundFadeBoxTmp.setFromObject(sceneGroup);
-          if (!_dirGroundFadeBoxTmp.isEmpty()) {
+          // 主体中心仅用于算 focusDist；助线不进包围盒（expandByObject 会递归子节点）。
+          _dirGroundFadeBoxTmp.makeEmpty();
+          let hasBox = false;
+          sceneGroup.traverse((obj) => {
+            if (!obj || !obj.isMesh || !obj.geometry) return;
+            const udObj = obj.userData || {};
+            if (
+              udObj.geometryAssistRoot || udObj.geometryAssistWire || udObj.geometryAssistLine
+              || udObj.geometryAssistStick || udObj.geometryAssistEndpoint || udObj.geometryAssistHalo
+              || udObj.geometryAssistRim || udObj.geometryAssistProxy || udObj.solidAssistOverlay
+              || udObj.perspectiveGuideStick
+            ) return;
+            let p = obj.parent;
+            while (p) {
+              const pud = p.userData || {};
+              if (pud.geometryAssistRoot || pud.geometryAssistWire || pud.geometryAssistLine) return;
+              if ((p.name || '') === 'GeometryAssistRoot') return;
+              p = p.parent;
+            }
+            if (_expandFadeBoxByMeshSelf(_dirGroundFadeBoxTmp, obj)) hasBox = true;
+          });
+          if (hasBox && !_dirGroundFadeBoxTmp.isEmpty()) {
             _dirGroundFadeBoxTmp.getCenter(c);
             c.y = 0;
           }
@@ -1193,7 +1241,62 @@ export function createSolidPreviewLightingManager(opts) {
       } catch (_eC) {
         c.set(0, 0, 0);
       }
+      // 轨道目标优先：缩小/平移时仍以用户看的点为 focus，而不是赌固定世界半径。
+      try {
+        const host = (typeof window !== 'undefined') ? window.__solidHost : null;
+        const controls = host && typeof host.getControls === 'function' ? host.getControls() : null;
+        if (controls && controls.target) {
+          c.set(controls.target.x, 0, controls.target.z);
+        }
+      } catch (_eT) {}
       ud.uSolidDirGroundFadeCenter.value.copy(c);
+
+      let camX = 0;
+      let camZ = 0;
+      try {
+        const cam = typeof getCamera === 'function' ? getCamera() : null;
+        if (cam && cam.position) {
+          camX = cam.position.x;
+          camZ = cam.position.z;
+          ud.uSolidDirGroundFadeCamPos.value.set(camX, 0, camZ);
+        }
+      } catch (_eCam) {}
+
+      const focusDist = Math.max(1, Math.hypot(camX - c.x, camZ - c.z));
+      let near = Math.max(nearMin, focusDist * nearFactor);
+      let far = Math.max(farMin, focusDist * farFactor);
+      far = Math.max(near + 0.5, far);
+      ud.uSolidDirGroundFadeNear.value = near;
+      ud.uSolidDirGroundFadeFar.value = far;
+
+      // 近处永远铺满地面：板半边盖过「镜头水平距 + 融天半径」，缩再小也不在近处露边/露天。
+      try {
+        const ground = typeof getGround === 'function' ? getGround() : null;
+        if (ground && ground.isMesh) {
+          let baseHalf = 50;
+          try {
+            const gp = ground.geometry && ground.geometry.parameters;
+            if (gp && Number.isFinite(Number(gp.width))) baseHalf = Math.max(0.5, Number(gp.width) * 0.5);
+          } catch (_eBh) {}
+          let coverMargin = Number(cfg.coverMargin);
+          let coverMaxHalf = Number(cfg.coverMaxHalf);
+          if (!Number.isFinite(coverMargin)) coverMargin = 64;
+          if (!Number.isFinite(coverMaxHalf)) coverMaxHalf = 2800;
+          coverMargin = Math.max(0, coverMargin);
+          coverMaxHalf = Math.max(baseHalf, coverMaxHalf);
+          const camR = Math.hypot(camX, camZ);
+          const focusR = Math.hypot(c.x, c.z);
+          let needHalf = Math.max(baseHalf, camR + far + coverMargin, focusR + far + coverMargin);
+          needHalf = Math.min(coverMaxHalf, needHalf);
+          const s = needHalf / baseHalf;
+          const sx = Number(ground.scale.x) || 1;
+          const sy = Number(ground.scale.y) || 1;
+          if (Math.abs(sx - s) > 0.02 || Math.abs(sy - s) > 0.02) {
+            // Plane 先绕 X -90°：local XY → world XZ；只拉平面两轴，不抬厚度。
+            ground.scale.set(s, s, 1);
+          }
+        }
+      } catch (_eCover) {}
     } catch (_e) {}
   }
 
@@ -2222,11 +2325,11 @@ export function createSolidPreviewLightingManager(opts) {
             shader.uniforms.uSolidMainLightPos = m.userData.uSolidMainLightPos;
             shader.uniforms.uSolidMainLightDir = m.userData.uSolidMainLightDir;
             shader.uniforms.uSolidDirGroundFadeEnable = m.userData.uSolidDirGroundFadeEnable;
-            shader.uniforms.uSolidDirGroundFadeCenter = m.userData.uSolidDirGroundFadeCenter;
             shader.uniforms.uSolidDirGroundFadeNear = m.userData.uSolidDirGroundFadeNear;
             shader.uniforms.uSolidDirGroundFadeFar = m.userData.uSolidDirGroundFadeFar;
             shader.uniforms.uSolidDirGroundFadeMin = m.userData.uSolidDirGroundFadeMin;
             shader.uniforms.uSolidDirGroundFadeSkyColor = m.userData.uSolidDirGroundFadeSkyColor;
+            shader.uniforms.uSolidDirGroundFadeCamPos = m.userData.uSolidDirGroundFadeCamPos;
 
             shader.fragmentShader =
               'varying vec3 vSolidShadowGroundPos;\n' +
@@ -2258,11 +2361,11 @@ export function createSolidPreviewLightingManager(opts) {
               'uniform vec3 uSolidMainLightPos;\n' +
               'uniform vec3 uSolidMainLightDir;\n' +
               'uniform float uSolidDirGroundFadeEnable;\n' +
-              'uniform vec3 uSolidDirGroundFadeCenter;\n' +
               'uniform float uSolidDirGroundFadeNear;\n' +
               'uniform float uSolidDirGroundFadeFar;\n' +
               'uniform float uSolidDirGroundFadeMin;\n' +
               'uniform vec3 uSolidDirGroundFadeSkyColor;\n' +
+              'uniform vec3 uSolidDirGroundFadeCamPos;\n' +
               'float solidRaySphereOcc( vec3 ro, vec3 rd, float tMax, vec3 c, float r ) {\n' +
               '  vec3 oc = ro - c;\n' +
               '  float b = dot( oc, rd );\n' +
@@ -2349,19 +2452,18 @@ export function createSolidPreviewLightingManager(opts) {
               }
             } catch (_eDbg) {}
 
-            // Parallel-light ground distance fade: soft horizon mixes toward sky (smoothstep).
-            // lights_fragment_end: light aux only (keep mild — heavy darken makes a dark rim vs sky).
-            // opaque: final mix toward sky color (soft horizon look).
+            // Ground fade by camera distance only (near never → sky; far soft-horizon).
+            // near/far uniforms are focusDist-scaled each frame (zoom/orbit honest).
             try {
               if (shader.fragmentShader) {
                 const fadeTag = '#include <lights_fragment_end>';
-                if (shader.fragmentShader.includes(fadeTag) && !shader.fragmentShader.includes('solidDirGroundDistanceFade')) {
+                if (shader.fragmentShader.includes(fadeTag) && !shader.fragmentShader.includes('solidDirGroundDistanceFadeByCam')) {
                   const fadeCode =
                     '\n{\n' +
-                    '\t// solidDirGroundDistanceFade: mild light-stage darken (aux; soft edge is final mix)\n' +
+                    '\t// solidDirGroundDistanceFadeByCam: mild light-stage darken (aux; soft edge is final mix)\n' +
                     '\tif ( uSolidDirGroundFadeEnable > 0.5 && uSolidMainLightType == 0 ) {\n' +
-                    '\t\tfloat dFade = length( vSolidShadowGroundPos.xz - uSolidDirGroundFadeCenter.xz );\n' +
-                    '\t\tfloat tFade = smoothstep( uSolidDirGroundFadeNear, uSolidDirGroundFadeFar, dFade );\n' +
+                    '\t\tfloat dCam = length( vSolidShadowGroundPos.xz - uSolidDirGroundFadeCamPos.xz );\n' +
+                    '\t\tfloat tFade = smoothstep( uSolidDirGroundFadeNear, uSolidDirGroundFadeFar, dCam );\n' +
                     '\t\tfloat fFade = mix( 1.0, max( uSolidDirGroundFadeMin, 0.55 ), tFade );\n' +
                     '\t\treflectedLight.directDiffuse *= fFade;\n' +
                     '\t\treflectedLight.directSpecular *= fFade;\n' +
@@ -2370,15 +2472,13 @@ export function createSolidPreviewLightingManager(opts) {
                     '}\n';
                   shader.fragmentShader = shader.fragmentShader.replace(fadeTag, fadeTag + fadeCode);
                 }
-                if (!shader.fragmentShader.includes('solidDirGroundDistanceFadeOut')) {
-                  // After tonemap so mix matches scene.background (also tonemapped); before colorspace.
-                  // All main light types: soft horizon (no hard ground/sky silhouette).
+                if (!shader.fragmentShader.includes('solidDirGroundDistanceFadeOutByCam')) {
                   const fadeOut =
                     '\n{\n' +
-                    '\t// solidDirGroundDistanceFadeOut: final mix toward sky after tonemap (all main lights)\n' +
+                    '\t// solidDirGroundDistanceFadeOutByCam: final mix toward sky after tonemap\n' +
                     '\tif ( uSolidDirGroundFadeEnable > 0.5 ) {\n' +
-                    '\t\tfloat dFadeOut = length( vSolidShadowGroundPos.xz - uSolidDirGroundFadeCenter.xz );\n' +
-                    '\t\tfloat tFadeOut = smoothstep( uSolidDirGroundFadeNear, uSolidDirGroundFadeFar, dFadeOut );\n' +
+                    '\t\tfloat dCamOut = length( vSolidShadowGroundPos.xz - uSolidDirGroundFadeCamPos.xz );\n' +
+                    '\t\tfloat tFadeOut = smoothstep( uSolidDirGroundFadeNear, uSolidDirGroundFadeFar, dCamOut );\n' +
                     '\t\tfloat skyW = tFadeOut * ( 1.0 - uSolidDirGroundFadeMin );\n' +
                     '\t\tvec3 skyTM = uSolidDirGroundFadeSkyColor;\n' +
                     '\t\t#ifdef TONE_MAPPING\n' +
