@@ -5,12 +5,13 @@
  * - 盒子用系统 MeshPhysical 受光，插件不改面色
  *
  * meta.perspectiveGuides = {
- *   enabled, showHorizon, showGaze, showVp,
+ *   enabled, showHorizon, showGaze, showVp, showVpLabel (默认 true；false 只留灭点圆点、不要「灭点」字),
  *   edgeGroup: 'z'|'x'|'y',
  *   extendMode: 'all'|'corners'|'one',
  *   extendLength, lineRadius, lineHaloRadius, lineColor, lineHaloColor,
  *   showEdges
  * }
+ * 灭点叠层：按盒子朝向聚类，可同时标多个灭点（同符号）；单朝向课仍只显示一个。
  */
 import * as THREE from 'three';
 
@@ -84,6 +85,7 @@ window.PerspectiveGuidesManager = {
     _labelH: null,
     _labelG: null,
     _labelVp: null,
+    _vpMarkers: null, // [{dot,label}, ...] 多灭点池；首项即 _vpEl/_labelVp
     _lastUid: null,
     _pendingRebuild: false,
     _opacityAppliedUid: null,
@@ -167,8 +169,8 @@ window.PerspectiveGuidesManager = {
         horizon.style.cssText = HORIZON_CSS;
         const gaze = document.createElement('div');
         gaze.style.cssText = 'position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid rgba(255,170,110,1);border-radius:50%;background:rgba(255,140,80,0.35);box-shadow:0 0 12px rgba(255,140,80,0.9);';
-        const vp = document.createElement('div');
-        vp.style.cssText = 'position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,230,120,1);border-radius:50%;background:rgba(255,220,80,0.45);box-shadow:0 0 14px rgba(255,220,80,0.95);';
+        const VP_DOT_CSS = 'position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,230,120,1);border-radius:50%;background:rgba(255,220,80,0.45);box-shadow:0 0 14px rgba(255,220,80,0.95);display:none;';
+        const VP_LABEL_CSS = 'position:absolute;padding:3px 8px;border-radius:6px;background:rgba(60,50,10,0.78);transform:translate(14px,10px);font:13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:#fff3b0;text-shadow:0 1px 2px rgba(0,0,0,0.8);white-space:nowrap;display:none;';
 
         const labelH = document.createElement('div');
         labelH.textContent = '视平线';
@@ -176,9 +178,11 @@ window.PerspectiveGuidesManager = {
         const labelG = document.createElement('div');
         labelG.textContent = '主点';
         labelG.style.cssText = 'position:absolute;padding:3px 8px;border-radius:6px;background:rgba(70,35,15,0.75);transform:translate(14px,-22px);font:13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:#ffe0c8;text-shadow:0 1px 2px rgba(0,0,0,0.8);white-space:nowrap;';
+        const vp = document.createElement('div');
+        vp.style.cssText = VP_DOT_CSS;
         const labelVp = document.createElement('div');
         labelVp.textContent = '灭点';
-        labelVp.style.cssText = 'position:absolute;padding:3px 8px;border-radius:6px;background:rgba(60,50,10,0.78);transform:translate(14px,10px);font:13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:#fff3b0;text-shadow:0 1px 2px rgba(0,0,0,0.8);white-space:nowrap;';
+        labelVp.style.cssText = VP_LABEL_CSS;
 
         root.appendChild(horizon);
         root.appendChild(labelH);
@@ -196,6 +200,27 @@ window.PerspectiveGuidesManager = {
         this._labelH = labelH;
         this._labelG = labelG;
         this._labelVp = labelVp;
+        this._vpDotCss = VP_DOT_CSS;
+        this._vpLabelCss = VP_LABEL_CSS;
+        this._vpMarkers = [{ dot: vp, label: labelVp }];
+    },
+
+    /** 保证至少 n 个灭点圆点+标签（符号与首个灭点一致） */
+    ensureVpMarkerCount: function (n) {
+        this.ensureOverlay();
+        if (!this._vpMarkers) this._vpMarkers = [{ dot: this._vpEl, label: this._labelVp }];
+        const need = Math.max(0, n | 0);
+        while (this._vpMarkers.length < need) {
+            const dot = document.createElement('div');
+            dot.style.cssText = this._vpDotCss || this._vpEl.style.cssText;
+            const label = document.createElement('div');
+            label.textContent = '灭点';
+            label.style.cssText = this._vpLabelCss || this._labelVp.style.cssText;
+            this._overlay.appendChild(dot);
+            this._overlay.appendChild(label);
+            this._vpMarkers.push({ dot, label });
+        }
+        return this._vpMarkers;
     },
 
     collectCubeMeshes: function () {
@@ -389,48 +414,78 @@ window.PerspectiveGuidesManager = {
     },
 
     /**
-     * 按 edgeGroup 取平行轴世界方向（朝画面深处），供灭点叠层；
+     * 按 edgeGroup 取各盒平行轴世界方向，聚类去重（朝画面深处）。
+     * 同朝向九宫 → 1 个；两组朝向（如 1206）→ 2 个。
      * 即使 showEdges=false（平行边改由 geometryAssist 画）也要能算灭点。
      */
-    resolveVpDirWorld: function (guides, camera) {
-        if (!guides || !camera) return null;
+    collectUniqueVpDirs: function (guides, camera) {
+        if (!guides || !camera) return [];
         const meshes = this.pickMeshes(guides);
-        if (!meshes.length) return null;
-        const mesh0 = meshes[0];
-        mesh0.updateWorldMatrix(true, false);
-        const axisLocal = (guides.edgeGroup === 'x')
+        if (!meshes.length) return [];
+        const axisTpl = (guides.edgeGroup === 'x')
             ? new THREE.Vector3(1, 0, 0)
             : (guides.edgeGroup === 'y')
                 ? new THREE.Vector3(0, 1, 0)
                 : new THREE.Vector3(0, 0, 1);
-        axisLocal.transformDirection(mesh0.matrixWorld).normalize();
         const fwd = new THREE.Vector3();
         camera.getWorldDirection(fwd);
-        if (axisLocal.dot(fwd) < 0) axisLocal.negate();
-        this._vpDir = axisLocal.clone();
-        return axisLocal;
+        const dirs = [];
+        const DOT_SAME = 0.998;
+        meshes.forEach((mesh) => {
+            mesh.updateWorldMatrix(true, false);
+            const d = axisTpl.clone().transformDirection(mesh.matrixWorld).normalize();
+            if (d.dot(fwd) < 0) d.negate();
+            let same = false;
+            for (let i = 0; i < dirs.length; i++) {
+                if (Math.abs(dirs[i].dot(d)) >= DOT_SAME) {
+                    same = true;
+                    break;
+                }
+            }
+            if (!same) dirs.push(d);
+        });
+        this._vpDir = dirs[0] ? dirs[0].clone() : null;
+        return dirs;
+    },
+
+    /** 兼容旧调用：取第一个朝向的灭点方向 */
+    resolveVpDirWorld: function (guides, camera) {
+        const dirs = this.collectUniqueVpDirs(guides, camera);
+        return dirs[0] || null;
+    },
+
+    /** 全部有限灭点的屏幕坐标 */
+    collectVpScreens: function (guides, camera) {
+        const dirs = this.collectUniqueVpDirs(guides, camera);
+        const out = [];
+        dirs.forEach((d) => {
+            const vp = this.vanishingPointScreen(camera, d);
+            if (vp && Number.isFinite(vp.x) && Number.isFinite(vp.y)) out.push(vp);
+        });
+        return out;
     },
 
     /**
      * 重建 3D 实体延长线：严格沿盒子定向棱 → 朝灭点方向延长。
-     * showEdges=false 时不画棱，仍返回灭点屏幕坐标。
+     * showEdges=false 时不画棱，仍返回灭点屏幕坐标数组。
      * depthTest=true：可被实体挡住，不是屏幕强制测灭。
+     * @returns {Array<{x,y,finite}>}
      */
     rebuildEdgeSticks: function (guides, camera) {
         this.clearEdgeSticks();
-        if (!guides || !camera) return null;
+        if (!guides || !camera) return [];
 
-        const vpDir = this.resolveVpDirWorld(guides, camera);
-        if (!vpDir) return null;
+        const vpDirs = this.collectUniqueVpDirs(guides, camera);
+        if (!vpDirs.length) return [];
         if (guides.showEdges === false) {
-            return this.vanishingPointScreen(camera, vpDir);
+            return this.collectVpScreens(guides, camera);
         }
 
         const scene = this.getScene();
-        if (!scene) return this.vanishingPointScreen(camera, vpDir);
+        if (!scene) return this.collectVpScreens(guides, camera);
 
         const meshes = this.pickMeshes(guides);
-        if (!meshes.length) return this.vanishingPointScreen(camera, vpDir);
+        if (!meshes.length) return this.collectVpScreens(guides, camera);
 
         const radius = typeof guides.lineRadius === 'number' ? guides.lineRadius : 0.016;
         const extend = typeof guides.extendLength === 'number' ? guides.extendLength : 56;
@@ -458,6 +513,17 @@ window.PerspectiveGuidesManager = {
 
         meshes.forEach((mesh) => {
             mesh.updateWorldMatrix(true, false);
+            // 每盒用自己的进深方向延长（两组朝向时不再共用 mesh0 的方向）
+            const axisTpl = (guides.edgeGroup === 'x')
+                ? new THREE.Vector3(1, 0, 0)
+                : (guides.edgeGroup === 'y')
+                    ? new THREE.Vector3(0, 1, 0)
+                    : new THREE.Vector3(0, 0, 1);
+            const meshVpDir = axisTpl.transformDirection(mesh.matrixWorld).normalize();
+            const fwd = new THREE.Vector3();
+            camera.getWorldDirection(fwd);
+            if (meshVpDir.dot(fwd) < 0) meshVpDir.negate();
+
             const boxCenter = new THREE.Vector3();
             mesh.getWorldPosition(boxCenter);
             pairs.forEach((e) => {
@@ -474,7 +540,7 @@ window.PerspectiveGuidesManager = {
                 const edgeLen = edgeDir.length();
                 if (edgeLen < 1e-5) return;
                 edgeDir.multiplyScalar(1 / edgeLen);
-                if (edgeDir.dot(vpDir) < 0) {
+                if (edgeDir.dot(meshVpDir) < 0) {
                     const swap = near;
                     near = farBox;
                     farBox = swap;
@@ -501,10 +567,11 @@ window.PerspectiveGuidesManager = {
         scene.add(group);
         this._stickGroup = group;
 
-        return this.vanishingPointScreen(camera, vpDir);
+        return this.collectVpScreens(guides, camera);
     },
 
-    updateOverlay: function (guides, camera, controls, vp) {
+    /** @param {Array|{x,y}|null} vpsOrOne — 灭点屏幕坐标数组，或兼容旧单点 */
+    updateOverlay: function (guides, camera, controls, vpsOrOne) {
         this.ensureOverlay();
         this.clearSvgLines(); // 不再用 SVG 画延长线
         if (!guides || !camera) {
@@ -578,32 +645,52 @@ window.PerspectiveGuidesManager = {
         }
 
         const showVp = guides.showVp !== false;
-        if (showVp && vp && Number.isFinite(vp.x) && Number.isFinite(vp.y)) {
-            if (gazePos) {
-                const d = Math.hypot(vp.x - gazePos.x, vp.y - gazePos.y);
-                this._labelVp.textContent = d < 10 ? '灭点（≈主点）' : '灭点';
-            } else {
-                this._labelVp.textContent = '灭点';
-            }
-            this._vpEl.style.display = 'block';
-            this._labelVp.style.display = 'block';
-            this._vpEl.style.left = vp.x + 'px';
-            this._vpEl.style.top = vp.y + 'px';
-            this._labelVp.style.left = vp.x + 'px';
-            this._labelVp.style.top = vp.y + 'px';
-            this._labelVp.style.transform = 'translate(14px,10px)';
-        } else if (showVp && !vp) {
-            this._vpEl.style.display = 'none';
-            this._labelVp.style.display = 'block';
-            this._labelVp.textContent = '无有限灭点（不收）';
-            this._labelVp.style.left = '50%';
-            this._labelVp.style.top = '18%';
-            this._labelVp.style.transform = 'translateX(-50%)';
-        } else {
-            this._vpEl.style.display = 'none';
-            this._labelVp.style.display = 'none';
+        const showVpLabel = guides.showVpLabel !== false;
+        let vps = [];
+        if (Array.isArray(vpsOrOne)) {
+            vps = vpsOrOne.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+        } else if (vpsOrOne && Number.isFinite(vpsOrOne.x) && Number.isFinite(vpsOrOne.y)) {
+            vps = [vpsOrOne];
         }
 
+        const markers = this.ensureVpMarkerCount(Math.max(1, vps.length));
+        // 先全部隐藏，再按需点亮
+        markers.forEach((m) => {
+            m.dot.style.display = 'none';
+            m.label.style.display = 'none';
+        });
+
+        if (showVp && vps.length) {
+            vps.forEach((vp, i) => {
+                const m = markers[i];
+                if (!m) return;
+                m.dot.style.display = 'block';
+                m.dot.style.left = vp.x + 'px';
+                m.dot.style.top = vp.y + 'px';
+                if (showVpLabel) {
+                    let text = '灭点';
+                    if (gazePos) {
+                        const d = Math.hypot(vp.x - gazePos.x, vp.y - gazePos.y);
+                        if (d < 10) text = '灭点（≈主点）';
+                    }
+                    m.label.textContent = text;
+                    m.label.style.display = 'block';
+                    m.label.style.left = vp.x + 'px';
+                    m.label.style.top = vp.y + 'px';
+                    // 多灭点时错开标签，减少叠字
+                    const dy = vps.length > 1 && i % 2 === 1 ? -28 : 10;
+                    m.label.style.transform = 'translate(14px,' + dy + 'px)';
+                }
+            });
+        } else if (showVp && !vps.length && showVpLabel) {
+            const m0 = markers[0];
+            m0.dot.style.display = 'none';
+            m0.label.style.display = 'block';
+            m0.label.textContent = '无有限灭点（不收）';
+            m0.label.style.left = '50%';
+            m0.label.style.top = '18%';
+            m0.label.style.transform = 'translateX(-50%)';
+        }
     },
 
     syncFromScene: function () {
@@ -656,20 +743,19 @@ window.PerspectiveGuidesManager = {
 
             // 等盒子进场景后再建线 / 算灭点；切课强制重建
             // showEdges=false 时平行边由 geometryAssist 承担，仍要每帧刷新灭点叠层
-            let vp = null;
+            let vps = [];
             const cubesReady = this.collectCubeMeshes().length > 0;
             const drawEdges = guides.showEdges !== false;
             if (cubesReady && camera) {
                 if (this._pendingRebuild || (drawEdges && !this._stickGroup) || (!drawEdges && this._stickGroup)) {
-                    vp = this.rebuildEdgeSticks(guides, camera);
+                    vps = this.rebuildEdgeSticks(guides, camera) || [];
                     this._pendingRebuild = false;
                 } else {
-                    const vpDir = this.resolveVpDirWorld(guides, camera);
-                    if (vpDir) vp = this.vanishingPointScreen(camera, vpDir);
+                    vps = this.collectVpScreens(guides, camera);
                 }
             }
 
-            this.updateOverlay(guides, camera, controls, vp);
+            this.updateOverlay(guides, camera, controls, vps);
         } catch (e) {
             if (window.hwLog) window.hwLog('[PerspectiveGuides] ' + (e && e.message));
         }

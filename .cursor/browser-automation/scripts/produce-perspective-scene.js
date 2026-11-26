@@ -28,8 +28,8 @@ const EYE_Y = 6;
 const GAP = 4.4;
 /** 截面再缩一档（0.85×0.85）→ 空隙更大；进深长度不变 */
 const BOX_SCALE = [0.7225, 0.7225, 2.15];
-/** 用户指定：R21 G76 B75 */
-const BOX_COLOR = '#154C4B';
+/** 与 1204 风格模板统一：中灰长方体 */
+const BOX_COLOR = '#636363';
 /** 水平/竖直偏角：手机竖屏水平 FOV 很窄，角太大灭点会出屏 */
 const YAW_OFF = 5;
 const PITCH_OFF = 8;
@@ -49,12 +49,13 @@ function baseEnv() {
     hasWall: false,
     defaultMat: 'origin',
     posterizeLevel: 0,
-    wallColor: '#c5cad0',
-    // 中灰地面/天穹：衬金色辅助线；天光强度必须为 0，否则把主光分面冲平
-    groundColor: '#8a8680',
-    skyColor: '#5e6876',
-    // 平行光主分面；略留天光，暗青绿不致死黑
+    // 与 1204 风格模板统一（暗紫灰地 + 晴蓝天）
+    wallColor: '#6A7A90',
+    groundColor: '#241C31',
+    skyColor: '#528CBC',
     skyLightScale: 0.1,
+    groundHorizonStart: 0.36,
+    groundHorizonSoft: 0.83,
     atmosphere: { enabled: false, density: 0.01, type: 'basic', color: '#ffffff', p1: 0, p2: 0 },
     dof: { enabled: false, aperture: 2.9, focusDistance: 10 },
     lightIndicatorEnabled: false
@@ -76,7 +77,7 @@ function softLight() {
   };
 }
 
-function camFront(z = 22, zoom = 0.78, fov = 34) {
+function camFront(z = 22, zoom = 0.78, fov = 56) {
   // fov 略放宽：竖屏手机水平可视角仍窄，但灭点偏一点还能留在画面里
   return { pos: [0, EYE_Y, z], target: [0, EYE_Y, 0], zoom, fov };
 }
@@ -158,7 +159,7 @@ function guides(edgeGroup, extra) {
       extendLength: 56,
       lineRadius: 0.018,
       lineHaloRadius: 0.034,
-      lineColor: '#ffe566',
+      lineColor: '#e0b700',
       lineHaloColor: '#000000',
       outlineColor: '#000000',
       outlineRadius: 0.032,
@@ -170,7 +171,7 @@ function guides(edgeGroup, extra) {
 }
 
 function sceneShell(uid, name, detail, keyPointsRich, items, camera, g) {
-  // 视点/灭点只用叠层文字；场景内经典引出线一律清空（解析文案仍保留）
+  // 主点/灭点只用叠层文字；场景内经典引出线一律清空（解析文案仍保留）
   const cleanedItems = (items || []).map((it) => {
     const next = Object.assign({}, it);
     next.annotations = [];
@@ -218,16 +219,16 @@ const SPECS = {
     return sceneShell(
       1201,
       '【透视】九宫 · 同向（夹角零）',
-      '<b>同向（夹角零）</b>\n\n进深边 ∥ 视线 → 灭点落在视线落点一带；九格共用。',
+      '<b>同向（夹角零）</b>\n\n进深边 ∥ 视线 → 灭点落在主点一带；九格共用。',
       kp(
         '【透视】九宫 · 同向（夹角零）',
         '眼前是 <strong style="color: rgb(255, 217, 102);">3×3 九个一样的长方体</strong>（朝屏幕的面略小、进深拉长），彼此平行；它们的<strong style="color: rgb(255, 217, 102);">进深边与视线同向</strong>（夹角≈0）。<br><br>' +
           '请对照画面上的辅助：<br>' +
           '1. <strong style="color: rgb(255, 217, 102);">视平线</strong>——过眼睛高度；上排在线之上，下排在线之下，中排贴近眼高。<br>' +
-          '2. <strong style="color: rgb(255, 217, 102);">视线落点</strong>——正前方；本场进深边的灭点就落在这一带。<br>' +
+          '2. <strong style="color: rgb(255, 217, 102);">主点</strong>——主视线正前方扎在画面上的点（约在取景框中心）；本场进深边的灭点就落在这一带。<br>' +
           '3. <strong style="color: rgb(255, 217, 102);">金色延长线</strong>——各盒同一组进深边的延长，奔向<strong style="color: rgb(255, 217, 102);">同一个灭点</strong>。<br>' +
           '4. 左右竖边、上下横边若仍贴着画面走，会显得不怎么收——后面专场讲「垂直·不收」。<br><br>' +
-          '请牢记：<strong style="color: rgb(255, 217, 102);">边与视线同向 → 灭点落在视线落点一带；同向的盒子共用灭点</strong>。<br><br>' +
+          '请牢记：<strong style="color: rgb(255, 217, 102);">边与视线同向 → 灭点落在主点一带；同向的盒子共用灭点</strong>。<br><br>' +
           '下一站：物体朝向相对视线<strong style="color: rgb(255, 217, 102);">水平偏左</strong>。'
       ),
       items,
@@ -249,7 +250,7 @@ const SPECS = {
         '【透视】九宫 · 水平偏左',
         '视线仍大体<strong style="color: rgb(255, 217, 102);">平视</strong>（与地面平行），变的是<strong style="color: rgb(255, 217, 102);">物体朝向</strong>。<br><br>' +
           '九宫彼此仍平行，但进深边相对视线有了<strong style="color: rgb(255, 217, 102);">水平夹角（偏左）</strong>。<br>' +
-          '请看金色延长线：它们不再奔向画面正中的视线落点，而是<strong style="color: rgb(255, 217, 102);">朝左偏</strong>——灭点跟着夹角偏向走。<br>' +
+          '请看金色延长线：它们不再奔向画面正中的主点，而是<strong style="color: rgb(255, 217, 102);">朝左偏</strong>——灭点跟着夹角偏向走。<br>' +
           '九格仍然<strong style="color: rgb(255, 217, 102);">共用同一个灭点</strong>。<br><br>' +
           '请牢记：<strong style="color: rgb(255, 217, 102);">夹角偏左，灭点偏左</strong>。不要说成「仰视/俯视」。'
       ),
@@ -281,8 +282,8 @@ const SPECS = {
   },
 
   1204: () => {
-    // 物体绕 X 负转：进深边相对视线偏上（角小，灭点不冲出屏顶）
-    const pitch = -PITCH_OFF;
+    // 产品口径：偏上 = 灭点在主点上方。Three 绕 X 正转 → 进深边灭点偏上（角小，不冲出屏顶）
+    const pitch = PITCH_OFF;
     const items = nineGridItems({ yawDeg: 0, pitchDeg: pitch });
     items[4].annotations = [leader('夹角偏上 → 灭点偏上', [0, 0.2, 1.5], 0.1, -0.18)];
     return sceneShell(
@@ -303,7 +304,8 @@ const SPECS = {
   },
 
   1205: () => {
-    const pitch = PITCH_OFF;
+    // 偏下 = 灭点在主点下方（与 1204 符号相反）
+    const pitch = -PITCH_OFF;
     const items = nineGridItems({ yawDeg: 0, pitchDeg: pitch });
     items[4].annotations = [leader('夹角偏下 → 灭点偏下', [0, 0.2, 1.5], -0.1, -0.18)];
     return sceneShell(
@@ -324,33 +326,33 @@ const SPECS = {
   },
 
   1206: () => {
-    const items = nineGridItems({ yawDeg: YAW_OFF, pitchDeg: -PITCH_OFF });
-    items[4].annotations = [leader('斜向混合：灭点跟着偏', [0, 0.25, 1.5], 0.12, -0.17)];
-    // 另加一簇轻微斜放示范（侧旁）
-    items.push({
-      type: 'builtin',
-      shape: 'cube',
-      pos: [10.5, EYE_Y, 2],
-      rot: [6 * DEG, 8 * DEG, 4 * DEG],
-      scale: BOX_SCALE.slice(),
-      color: BOX_COLOR,
-      annotations: [leader('斜放：灭点可离视平线', [0, 0.4, 1.5], 0.1, -0.12)]
+    // 九宫格占位不变，从九格分两组：A 偏左下 / B 偏右上。正式助线用 fix-1206 脚本烘焙。
+    const colA = BOX_COLOR;
+    const colB = '#6b8499';
+    const groupA = new Set([0, 1, 3, 6, 7]);
+    const items = nineGridItems({
+      color: colA,
+      perCell: ({ index }) => {
+        if (groupA.has(index)) return { yawDeg: 10, pitchDeg: -14, color: colA };
+        return { yawDeg: -10, pitchDeg: 14, color: colB };
+      }
     });
+    items[1].annotations = [leader('灰组：灭点偏左下', [0, 0.25, 1.5], 0.1, -0.14)];
+    items[5].annotations = [leader('青组：灭点偏右上', [0, 0.25, 1.5], 0.1, -0.14)];
     return sceneShell(
       1206,
       '【透视】夹角可斜 · 灭点跟着偏',
-      '<b>斜向混合偏</b>\n\n不限正交；灭点跟着任意夹角偏向走；斜放仍属「有夹角」。',
+      '<b>九宫两组 · 两个灭点</b>\n\n同一九宫格里：中灰一组朝左下偏，青灰一组朝右上偏；组内共灭点，两组灭点不同。',
       kp(
         '【透视】夹角可斜 · 灭点跟着偏',
-        '前面四场是标本：偏左 / 偏右 / 偏上 / 偏下。<br>' +
-          '现实里大多数是<strong style="color: rgb(255, 217, 102);">斜向混合</strong>（例如又偏左又偏上）。<br><br>' +
-          '本场九宫同时带水平与竖直夹角：灭点<strong style="color: rgb(255, 217, 102);">跟着这个斜向偏向走</strong>，不必先拆成「正交四种」。<br>' +
-          '旁边另有一只<strong style="color: rgb(255, 217, 102);">斜放</strong>的盒子：边不再水平时，灭点也可以<strong style="color: rgb(255, 217, 102);">离开视平线</strong>——仍属「有夹角」，不是第三大类。<br><br>' +
-          '请牢记：<strong style="color: rgb(255, 217, 102);">不管朝哪个方向偏，灭点就朝那个方向偏</strong>。'
+        '前面是单一朝向的标本。现实里常见<strong style="color: rgb(255, 217, 102);">好几组朝向</strong>。<br><br>' +
+          '本场仍是九宫格，但拆成两组：灰组进深边<strong style="color: rgb(255, 217, 102);">偏左下</strong>，青灰组<strong style="color: rgb(255, 217, 102);">偏右上</strong>。<br>' +
+          '请看助线：同组汇到<strong style="color: rgb(255, 217, 102);">同一个灭点</strong>，两组灭点<strong style="color: rgb(255, 217, 102);">不共用</strong>。<br><br>' +
+          '请牢记：<strong style="color: rgb(255, 217, 102);">平行共灭点；朝向不同，灭点也不同</strong>。'
       ),
       items,
-      camFront(26, 0.62, 30),
-      guides('z', { extendMode: 'corners', extendLength: 56 })
+      camFront(18.5, 0.78, 56),
+      guides('z', { extendMode: 'all', extendLength: 56, showEdges: false, showVp: true })
     );
   },
 
@@ -391,35 +393,37 @@ const SPECS = {
           '请牢记：<strong style="color: rgb(255, 217, 102);">贴着画面走的边，不收</strong>。'
       ),
       all,
-      camFront(28, 0.55, 32),
-      guides('x', { extendMode: 'all', extendLength: 56, lineColor: '#8fd3ff' })
+      camFront(28, 0.55, 56),
+      guides('x', { extendMode: 'all', extendLength: 56, lineColor: '#e0b700' })
     );
   },
 
   1208: () => {
-    // 总览：三簇各 3 只，对应三大情况
-    const mk = (ox, yaw, pitch, color) => {
-      const arr = [];
-      for (let i = -1; i <= 1; i++) {
-        arr.push({
-          type: 'builtin',
-          shape: 'cube',
-          pos: [ox + i * 3.6, EYE_Y, 0],
-          rot: [pitch * DEG, yaw * DEG, 0],
-          scale: BOX_SCALE.slice(),
-          color,
-          annotations: []
-        });
-      }
-      return arr;
-    };
-    const a = mk(-10, 0, 0, BOX_COLOR);
-    a[1].annotations = [leader('① 同向', [0, 0.3, 1.5], 0, -0.2)];
-    const b = mk(0, YAW_OFF, -PITCH_OFF, BOX_COLOR);
-    b[1].annotations = [leader('② 有夹角', [0, 0.3, 1.5], 0.08, -0.2)];
-    const c = mk(10, 0, 0, BOX_COLOR);
-    c[1].annotations = [leader('③ 垂直·不收', [1.5, 0.2, 0], 0.12, -0.16, [1, 0, 0])];
-    const items = a.concat(b, c);
+    // A同向 / B偏左 / C偏右 / D偏右上 / E垂直不收；正式助线用 fix-1208 烘焙。
+    const sitY = (sy) => 1.5 * sy;
+    const box = (pos, yawDeg, pitchDeg, scale, color) => ({
+      type: 'builtin',
+      shape: 'cube',
+      pos: pos.slice(),
+      rot: [pitchDeg * DEG, yawDeg * DEG, 0],
+      scale: scale.slice(),
+      color,
+      annotations: []
+    });
+    const items = [
+      box([-5.2, sitY(0.42), 2.2], 0, 0, [0.42, 0.42, 1.05], '#4a4a4a'),
+      box([1.2, sitY(0.5), -3.4], 0, 0, [0.38, 0.5, 1.15], '#4a4a4a'),
+      box([-0.8, 9.8, -0.6], 0, 0, [0.36, 0.36, 0.95], '#4a4a4a'),
+      box([-5.6, sitY(0.4), -2.8], 16, 0, [0.4, 0.4, 1.1], '#2f6f9e'),
+      box([-6.0, 8.6, 0.2], 16, 0, [0.34, 0.34, 0.9], '#2f6f9e'),
+      box([-3.2, 4.0, 3.6], 16, 0, [0.45, 0.38, 1.2], '#2f6f9e'),
+      box([5.4, sitY(0.4), 2.0], -7, 0, [0.4, 0.4, 1.1], '#c45c2a'),
+      box([4.6, 5.2, -3.2], -7, 0, [0.36, 0.36, 1.0], '#c45c2a'),
+      box([5.0, 9.4, -0.8], -9, 12, [0.38, 0.38, 1.05], '#2f7a4a'),
+      box([2.6, 3.6, 3.2], -9, 12, [0.44, 0.36, 1.2], '#2f7a4a'),
+      box([3.8, 7.4, -2.2], -9, 12, [0.34, 0.34, 0.9], '#2f7a4a'),
+      box([0.15, sitY(0.4), 5.4], 0, 0, [0.48, 0.4, 0.85], '#7a3d9e')
+    ];
     return sceneShell(
       1208,
       '【透视】三大情况与三步',
@@ -427,7 +431,7 @@ const SPECS = {
       kp(
         '【透视】三大情况与三步',
         '把前面看过的收成三条：<br><br>' +
-          '<strong style="color: rgb(255, 217, 102);">① 同向</strong>——视线 ∥ 该组平行边 → 灭点落在视线落点一带。<br>' +
+          '<strong style="color: rgb(255, 217, 102);">① 同向</strong>——视线 ∥ 该组平行边 → 灭点落在主点一带。<br>' +
           '<strong style="color: rgb(255, 217, 102);">② 有夹角</strong>——有夹角 → 灭点朝偏向那一侧偏（含斜向混合）。<br>' +
           '<strong style="color: rgb(255, 217, 102);">③ 垂直·不收</strong>——边贴画面走 → 无有限灭点。<br><br>' +
           '实操三步：<br>' +
@@ -437,77 +441,13 @@ const SPECS = {
           '书上的一点 / 两点 / 三点，只是对照外号，不是另一套物理。'
       ),
       items,
-      camFront(30, 0.5, 34),
-      guides('z', { extendMode: 'one', extendLength: 16, showEdges: true })
+      camFront(24, 0.7, 56),
+      guides('z', { extendMode: 'all', extendLength: 48, showEdges: false, showVp: true, showVpLabel: false })
     );
   },
 
+  // 旧 1209/1210（部分同向、朝向随机）已删；原 1211/1212 提号为 1209/1210
   1209: () => {
-    const items = nineGridItems({
-      perCell: ({ index }) => {
-        // 6 同向，3 改朝向
-        if (index === 2 || index === 4 || index === 6) {
-          return { yawDeg: index === 4 ? -YAW_OFF : YAW_OFF + 2, pitchDeg: index === 6 ? -PITCH_OFF : 0, color: BOX_COLOR };
-        }
-        return { yawDeg: 0, pitchDeg: 0, color: BOX_COLOR };
-      }
-    });
-    items[0].annotations = [leader('这几只同向 → 应共点', [0, 0.3, 1.5], -0.1, -0.16)];
-    items[4].annotations = [leader('这只不同向 → 不共点', [0, 0.3, 1.5], 0.12, -0.16)];
-    return sceneShell(
-      1209,
-      '【透视】有的同向有的不同向',
-      '<b>桥·部分同向</b>\n\n练步骤3：谁该共用灭点，谁不该。',
-      kp(
-        '【透视】有的同向有的不同向',
-        '九宫里<strong style="color: rgb(255, 217, 102);">多数仍同向</strong>，少数改了朝向。<br><br>' +
-          '请自己指：哪些盒子的进深边彼此平行，延长线该<strong style="color: rgb(255, 217, 102);">归到同一灭点</strong>？哪些已经不同向，<strong style="color: rgb(255, 217, 102);">不该硬共点</strong>？<br><br>' +
-          '过关：能说清「谁和谁共点、谁不共点」——这就是实操第三步。'
-      ),
-      items,
-      camFront(),
-      guides('z', { extendMode: 'all', extendLength: 18 })
-    );
-  },
-
-  1210: () => {
-    const seeds = [
-      [0, 0],
-      [YAW_OFF, 0],
-      [-YAW_OFF, 0],
-      [0, -PITCH_OFF],
-      [0, PITCH_OFF],
-      [12, -10],
-      [-12, 10],
-      [YAW_OFF + 2, 8],
-      [-10, -PITCH_OFF]
-    ];
-    const items = nineGridItems({
-      perCell: ({ index }) => {
-        const s = seeds[index] || [10, -10];
-        return { yawDeg: s[0], pitchDeg: s[1], color: BOX_COLOR };
-      }
-    });
-    items[4].annotations = [leader('逐个代入：同向/偏向/不收', [0, 0.35, 1.5], 0.1, -0.18)];
-    return sceneShell(
-      1210,
-      '【透视】朝向随机 · 代入',
-      '<b>桥·随机代入</b>\n\n对每只盒子走三步，归到馆里短名（可混合）。',
-      kp(
-        '【透视】朝向随机 · 代入',
-        '朝向打乱了。请对<strong style="color: rgb(255, 217, 102);">每一只</strong>盒子：<br>' +
-          '1. 找出它的进深平行边；<br>' +
-          '2. 判断相对视线：同向，还是偏左/右/上/下，或斜向混合；<br>' +
-          '3. 再看它和邻居是否同向、该不该共点。<br><br>' +
-          '允许「混合」标签。过关：每只都能归到馆里见过的情况。'
-      ),
-      items,
-      camFront(24, 0.68, 30),
-      guides('z', { extendMode: 'corners', extendLength: 16 })
-    );
-  },
-
-  1211: () => {
     // 外接盒用虚线框（dashedLines），避免实体盒挡住圆柱/圆锥
     function boxDashed(hx, hy, hz, color) {
       const corners = [
@@ -565,7 +505,7 @@ const SPECS = {
       }
     ];
     return sceneShell(
-      1211,
+      1209,
       '【透视】装盒子 · 代入',
       '<b>出馆·装盒子</b>\n\n先给外接长方体打夹角标签，再看物体。',
       kp(
@@ -576,12 +516,12 @@ const SPECS = {
           '请牢记：<strong style="color: rgb(255, 217, 102);">先装进盒子，再量平行</strong>。'
       ),
       items,
-      { pos: [0, 5.2, 17], target: [0, 2.2, 0], zoom: 0.72, fov: 30 },
+      { pos: [0, 5.2, 17], target: [0, 2.2, 0], zoom: 0.72, fov: 56 },
       guides('z', { extendMode: 'all', extendLength: 10, showHorizon: true, showGaze: true, showEdges: false })
     );
   },
 
-  1212: () => {
+  1210: () => {
     // 杂物台：多用内置几何拼「静物感」；无直边用球
     const items = [
       {
@@ -640,7 +580,7 @@ const SPECS = {
       }
     ];
     return sceneShell(
-      1212,
+      1210,
       '【透视】杂物台 · 代入',
       '<b>出馆·杂物台</b>\n\n对每件走三步；球等无直边组单独标明。',
       kp(
@@ -651,7 +591,7 @@ const SPECS = {
           '过关：每件都能代入（或明确标「无直边组」）。'
       ),
       items,
-      { pos: [2, 7, 16], target: [0, 1.8, -0.5], zoom: 0.68, fov: 32 },
+      { pos: [2, 7, 16], target: [0, 1.8, -0.5], zoom: 0.68, fov: 56 },
       guides('z', { extendMode: 'all', extendLength: 12, showEdges: true })
     );
   }

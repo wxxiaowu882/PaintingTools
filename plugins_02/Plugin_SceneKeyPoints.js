@@ -966,6 +966,38 @@
                 } catch (_e) {}
             }
 
+            /**
+             * 去粗体：选区若落在外层 <strong> 内部，extractContents 只会抽出文字再插回同一父级，
+             * 看起来「Ctrl+B 去不掉」。用临时标记把选中段从粗体祖先里拆出来。
+             */
+            function liftOutOfBoldAncestors(marker) {
+                if (!marker || !marker.parentNode) return;
+                let guard = 0;
+                while (marker.parentNode && marker.parentNode !== editor && guard++ < 32) {
+                    const bold = marker.parentNode;
+                    if (!isBoldElement(bold)) break;
+                    const host = bold.parentNode;
+                    if (!host) break;
+                    // 选区之后仍属粗体的部分 → 新粗体节点，接在标记后面
+                    const afterBold = bold.cloneNode(false);
+                    let sib = marker.nextSibling;
+                    while (sib) {
+                        const next = sib.nextSibling;
+                        afterBold.appendChild(sib);
+                        sib = next;
+                    }
+                    // 标记挪到粗体之后（脱离粗体）
+                    host.insertBefore(marker, bold.nextSibling);
+                    if (afterBold.childNodes.length) {
+                        host.insertBefore(afterBold, marker.nextSibling);
+                    }
+                    // 粗体前半若已空则删掉
+                    if (!bold.childNodes.length) {
+                        try { host.removeChild(bold); } catch (_eRm) {}
+                    }
+                }
+            }
+
             function unboldSelection(range) {
                 const frag = range.extractContents();
                 normalizeFragmentInline(frag, true);
@@ -979,10 +1011,20 @@
                         else stripColorAndEmptyShells(el);
                     });
                 } catch (_e) {}
-                const first = frag.firstChild;
-                const last = frag.lastChild;
-                range.insertNode(frag);
-                reselectNodes(first, last);
+                if (!frag.childNodes.length) {
+                    cleanupEmptyFormatTags();
+                    return;
+                }
+                const marker = document.createElement('span');
+                marker.setAttribute('data-solid-kp-unbold', '1');
+                while (frag.firstChild) marker.appendChild(frag.firstChild);
+                range.insertNode(marker);
+                liftOutOfBoldAncestors(marker);
+                const first = marker.firstChild;
+                const last = marker.lastChild;
+                unwrapElement(marker);
+                if (first && last) reselectNodes(first, last);
+                cleanupEmptyFormatTags();
             }
 
             function boldSelection(range) {
