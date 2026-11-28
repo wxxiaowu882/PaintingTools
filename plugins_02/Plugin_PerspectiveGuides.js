@@ -11,7 +11,9 @@
  *   extendLength, lineRadius, lineHaloRadius, lineColor, lineHaloColor,
  *   showEdges
  * }
- * 灭点叠层：按盒子朝向聚类，可同时标多个灭点（同符号）；单朝向课仍只显示一个。
+ * 灭点叠层：按盒子/助线宿主朝向聚类，可同时标多个灭点（同符号）；单朝向课仍只显示一个。
+ * showEdges=false 且无内置立方体时（如 1209 GLB+wireBoxes），改从 GeometryAssist 宿主取朝向。
+ * 若宿主已有 geometryAssist.solidLines（平行助线）：灭点方向优先跟助线 a→b，与画面上延长棱一致。
  */
 import * as THREE from 'three';
 
@@ -240,8 +242,62 @@ window.PerspectiveGuidesManager = {
         return cubes;
     },
 
-    pickMeshes: function (guides) {
+    /**
+     * 挂了 geometryAssist（外接盒/助线）的宿主：用于 showEdges=false 的 GLB 课算灭点。
+     * 用宿主 Object3D 的 matrixWorld 取进深轴朝向（与立方体 mesh 同口径）。
+     */
+    collectAssistOrientHosts: function () {
+        const root = this.getSceneGroup();
+        if (!root || !root.children) return [];
+        const out = [];
+        for (let i = 0; i < root.children.length; i++) {
+            const h = root.children[i];
+            if (!h || !h.userData) continue;
+            const t = h.userData.type;
+            if (t !== 'glb' && t !== 'builtin') continue;
+            // 内置立方体已由 collectCubeMeshes 覆盖
+            if (t === 'builtin' && h.userData.shape === 'cube') continue;
+            let hasAssist = false;
+            for (let j = 0; j < h.children.length; j++) {
+                const ch = h.children[j];
+                if (!ch) continue;
+                if (ch.name === 'GeometryAssistRoot' || (ch.userData && ch.userData.geometryAssistRoot)) {
+                    hasAssist = true;
+                    break;
+                }
+            }
+            if (hasAssist) out.push(h);
+        }
+        return out;
+    },
+
+    /** 场景内全部 glb/builtin 宿主（用于尚无立方体、也无助线时仍能按朝向标灭点） */
+    collectSceneOrientHosts: function () {
+        const root = this.getSceneGroup();
+        if (!root || !root.children) return [];
+        const out = [];
+        for (let i = 0; i < root.children.length; i++) {
+            const h = root.children[i];
+            if (!h || !h.userData) continue;
+            const t = h.userData.type;
+            if (t !== 'glb' && t !== 'builtin') continue;
+            if (t === 'builtin' && h.userData.shape === 'cube') continue;
+            out.push(h);
+        }
+        return out;
+    },
+
+    /** 灭点/贴棱取样：立方体 → 带助线宿主 → 普通 GLB/形体宿主 */
+    collectOrientObjects: function () {
         const cubes = this.collectCubeMeshes();
+        if (cubes.length) return cubes;
+        const assist = this.collectAssistOrientHosts();
+        if (assist.length) return assist;
+        return this.collectSceneOrientHosts();
+    },
+
+    pickMeshes: function (guides) {
+        const cubes = this.collectOrientObjects();
         if (!cubes.length) return [];
         const mode = guides.extendMode || 'all';
         if (mode === 'all') return cubes;
@@ -414,9 +470,47 @@ window.PerspectiveGuidesManager = {
     },
 
     /**
-     * 按 edgeGroup 取各盒平行轴世界方向，聚类去重（朝画面深处）。
-     * 同朝向九宫 → 1 个；两组朝向（如 1206）→ 2 个。
-     * 即使 showEdges=false（平行边改由 geometryAssist 画）也要能算灭点。
+     * 从 GeometryAssist 平行助线（solidLines / lineParams）取世界方向。
+     * 每宿主只取一条（同组平行）；无助线则返回 null。
+     */
+    solidLineDirWorldFromHost: function (host, fwd) {
+        if (!host) return null;
+        let found = null;
+        host.traverse((o) => {
+            if (found || !o || !o.userData || !o.userData.lineParams) return;
+            // 优先正式助线组；否则任意带 a/b 的 lineParams
+            if (o.userData.geometryAssistLine || o.userData.solidLineId) {
+                found = o.userData.lineParams;
+                return;
+            }
+            const p = o.userData.lineParams;
+            if (Array.isArray(p.a) && Array.isArray(p.b)) found = p;
+        });
+        if (!found || !Array.isArray(found.a) || !Array.isArray(found.b)) return null;
+        host.updateWorldMatrix(true, false);
+        const a = new THREE.Vector3(
+            Number(found.a[0]) || 0,
+            Number(found.a[1]) || 0,
+            Number(found.a[2]) || 0
+        );
+        const b = new THREE.Vector3(
+            Number(found.b[0]) || 0,
+            Number(found.b[1]) || 0,
+            Number(found.b[2]) || 0
+        );
+        a.applyMatrix4(host.matrixWorld);
+        b.applyMatrix4(host.matrixWorld);
+        const d = b.sub(a);
+        if (d.lengthSq() < 1e-12) return null;
+        d.normalize();
+        if (fwd && d.dot(fwd) < 0) d.negate();
+        return d;
+    },
+
+    /**
+     * 各盒/宿主平行轴世界方向，聚类去重（朝画面深处）。
+     * 优先：geometryAssist 平行助线方向（与画面延长棱一致）；
+     * 否则：按 edgeGroup 取宿主/立方体局部轴（旧课兼容）。
      */
     collectUniqueVpDirs: function (guides, camera) {
         if (!guides || !camera) return [];
@@ -431,18 +525,29 @@ window.PerspectiveGuidesManager = {
         camera.getWorldDirection(fwd);
         const dirs = [];
         const DOT_SAME = 0.998;
+        const pushDir = (d) => {
+            if (!d || d.lengthSq() < 1e-12) return;
+            d.normalize();
+            if (d.dot(fwd) < 0) d.negate();
+            for (let i = 0; i < dirs.length; i++) {
+                if (Math.abs(dirs[i].dot(d)) >= DOT_SAME) return;
+            }
+            dirs.push(d.clone());
+        };
         meshes.forEach((mesh) => {
             mesh.updateWorldMatrix(true, false);
-            const d = axisTpl.clone().transformDirection(mesh.matrixWorld).normalize();
-            if (d.dot(fwd) < 0) d.negate();
-            let same = false;
-            for (let i = 0; i < dirs.length; i++) {
-                if (Math.abs(dirs[i].dot(d)) >= DOT_SAME) {
-                    same = true;
-                    break;
+            // GLB 助线宿主：灭点跟 solidLines；内置立方体仍走 edgeGroup
+            const ud = mesh.userData || {};
+            const isAssistHost = ud.type === 'glb' || (ud.type === 'builtin' && ud.shape !== 'cube');
+            if (isAssistHost) {
+                const fromSl = this.solidLineDirWorldFromHost(mesh, fwd);
+                if (fromSl) {
+                    pushDir(fromSl);
+                    return;
                 }
             }
-            if (!same) dirs.push(d);
+            const d = axisTpl.clone().transformDirection(mesh.matrixWorld).normalize();
+            pushDir(d);
         });
         this._vpDir = dirs[0] ? dirs[0].clone() : null;
         return dirs;
@@ -744,9 +849,10 @@ window.PerspectiveGuidesManager = {
             // 等盒子进场景后再建线 / 算灭点；切课强制重建
             // showEdges=false 时平行边由 geometryAssist 承担，仍要每帧刷新灭点叠层
             let vps = [];
-            const cubesReady = this.collectCubeMeshes().length > 0;
+            // 立方体课 或 GLB+外接盒课：都能算灭点（1209 无内置立方体）
+            const orientReady = this.collectOrientObjects().length > 0;
             const drawEdges = guides.showEdges !== false;
-            if (cubesReady && camera) {
+            if (orientReady && camera) {
                 if (this._pendingRebuild || (drawEdges && !this._stickGroup) || (!drawEdges && this._stickGroup)) {
                     vps = this.rebuildEdgeSticks(guides, camera) || [];
                     this._pendingRebuild = false;

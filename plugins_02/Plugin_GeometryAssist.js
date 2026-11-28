@@ -569,8 +569,9 @@ window.GeometryAssistManager = {
         group.userData.geometryAssistWire = true;
         group.userData.wireBoxId = params.id;
         group.userData.wireBoxParams = JSON.parse(JSON.stringify(params));
-        this.rebuildWireGroup(group);
+        // 必须先挂到宿主再 rebuild：否则算不出 host 缩放，棱会按 scale=1 建得过粗；点选重建才变细
         root.add(group);
+        this.rebuildWireGroup(group);
         return group;
     },
 
@@ -582,8 +583,9 @@ window.GeometryAssistManager = {
         group.userData.geometryAssistLine = true;
         group.userData.solidLineId = params.id;
         group.userData.lineParams = JSON.parse(JSON.stringify(params));
-        this.rebuildSolidLineGroup(group);
+        // 同上：先入树再按宿主世界缩放换算线径
         root.add(group);
+        this.rebuildSolidLineGroup(group);
         return group;
     },
 

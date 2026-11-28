@@ -1,5 +1,6 @@
 #!/bin/sh
 # 每次提交自动带上淘宝确认页「最新权威草稿」（永远同一文件名）
+# GitHub 单文件上限 100MB：超限则跳过暂存，避免推送被拒。
 set -e
 
 DRAFT="自用工具文件_不部署/设计方案确认/drafts/tb-product-detail-slots.json"
@@ -9,11 +10,16 @@ if [ ! -f "$DRAFT" ]; then
   exit 0
 fi
 
-# 体积提醒（不拦截）：内嵌 dataURL 时可能上百 MB
 SIZE_BYTES=$(wc -c < "$DRAFT" | tr -d ' ')
 SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
 if [ "$SIZE_MB" -ge 30 ]; then
   echo "[pre-commit] warn: latest TB draft is ~${SIZE_MB}MB (prefer assets/ links over dataURL)"
+fi
+
+# GitHub hard limit 100MB — do not stage oversized draft into commits
+if [ "$SIZE_BYTES" -ge 104857600 ]; then
+  echo "[pre-commit] skip stage: draft is ${SIZE_MB}MB (>=100MB GitHub limit). Keep local only."
+  exit 0
 fi
 
 git add -- "$DRAFT"

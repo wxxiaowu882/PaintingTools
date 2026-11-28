@@ -383,10 +383,10 @@ const SPECS = {
     const all = items.concat(compareRow);
     return sceneShell(
       1207,
-      '【透视】与目光垂直 · 不收',
-      '<b>垂直·不收</b>\n\n平行边贴着画面走 → 无有限灭点；微转出夹角 → 回到「有夹角」。',
+      '【透视】与视线垂直 · 无灭点',
+      '<b>与视线垂直 · 无灭点</b>\n\n平行边贴着画面走 → 无有限灭点；微转出夹角 → 回到「有夹角」。',
       kp(
-        '【透视】与目光垂直 · 不收',
+        '【透视】与视线垂直 · 无灭点',
         '第三大类：这组平行边<strong style="color: rgb(255, 217, 102);">贴着画面走</strong>（相对目光「横着走」）→ <strong style="color: rgb(255, 217, 102);">没有有限灭点</strong>，延长线<strong style="color: rgb(255, 217, 102);">互不汇聚</strong>。<br><br>' +
           '左边九宫：金色线沿<strong style="color: rgb(255, 217, 102);">左右方向</strong>延长——看起来仍平行，不是画错了。<br>' +
           '右边对照：同一组关系一旦<strong style="color: rgb(255, 217, 102);">转出夹角</strong>，线就开始收向灭点（回到第二大类）。<br><br>' +
@@ -447,77 +447,50 @@ const SPECS = {
   },
 
   // 旧 1209/1210（部分同向、朝向随机）已删；原 1211/1212 提号为 1209/1210
+  // 1209 正式：GLB 静物贴地 + wireBoxes；以 fix-1209-boxed-shapes + measure-bake 为准。
+  // pitch 恒 0 → 灭点在视平线；只分同向/偏左/偏右/垂直。
   1209: () => {
-    // 外接盒用虚线框（dashedLines），避免实体盒挡住圆柱/圆锥
-    function boxDashed(hx, hy, hz, color) {
-      const corners = [
-        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
-        [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
-      ];
-      const edges = [
-        [0, 1], [1, 2], [2, 3], [3, 0],
-        [4, 5], [5, 6], [6, 7], [7, 4],
-        [0, 4], [1, 5], [2, 6], [3, 7]
-      ];
-      return edges.map((e, i) => ({
-        id: 'boxdash_' + i + '_' + Math.floor(Math.random() * 1e5),
-        color: color || '#7eb6ff',
-        kind: 'bezier',
-        strokeWidth: 1.6,
-        opacity: 0.85,
-        projected: true,
-        points: [
-          { pos: corners[e[0]], norm: [0, 1, 0] },
-          { pos: corners[e[1]], norm: [0, 1, 0] }
-        ]
-      }));
-    }
+    const mk = (url, pos, yawDeg, scale, color) => ({
+      type: 'glb',
+      url,
+      pos: pos.slice(),
+      rot: [0, yawDeg * DEG, 0],
+      scale: [scale, scale, scale],
+      color,
+      annotations: []
+    });
+    const M = {
+      car: '/docs/m/静物_车_玩具车Ford-f100_opt.png',
+      cloth: '/docs/m/静物_几何体_正方体与衬布01_opt.png',
+      anubis: '/docs/m/静物_其它_Anubis Statue_20260324195120_opt.png',
+      aid: '/docs/m/静物_其它_first_aid_box.png',
+      boxes: '/docs/m/静物_其它_Paperboxes_opt.png',
+      house: '/docs/m/静物_其它_tavern_medieval_house_opt.png',
+      still: '/docs/m/静物_其它_陶罐水果面包01_opt.png',
+      luxun: '/docs/m/人物其它_鲁迅半身像_opt.png',
+      cartoon: '/docs/m/人物其它_Cartoon Character Head_opt.png',
+      horse: '/docs/m/动物_Wild West Horse_opt.png'
+    };
+    // 脚手架：现行 4 件（已删车）；正式以用户手调 JSON + bake-solid-lines-only 为准
     const items = [
-      {
-        type: 'builtin',
-        shape: 'cylinder',
-        pos: [-5.2, 2, 0],
-        rot: [0, 18 * DEG, 0],
-        scale: [1, 1, 1],
-        color: '#e8e4dc',
-        annotations: [leader('圆柱：先找轴线 / 外接盒', [0, 1.4, 1.5], 0.12, -0.16)],
-        dashedLines: boxDashed(1.65, 2.05, 1.65, '#8fd3ff')
-      },
-      {
-        type: 'builtin',
-        shape: 'cone',
-        pos: [5.2, 2, 0],
-        rot: [0, -14 * DEG, 0],
-        scale: [1, 1, 1],
-        color: '#e4ded4',
-        annotations: [leader('圆锥：同样先装盒子', [0, 1.2, 1.5], -0.12, -0.16)],
-        dashedLines: boxDashed(2.15, 2.05, 2.15, '#8fd3ff')
-      },
-      {
-        type: 'builtin',
-        shape: 'intersect_cube',
-        pos: [0, 2, -0.6],
-        rot: [0, YAW_OFF * DEG, 0],
-        scale: [0.95, 0.95, 0.95],
-        color: '#ddd6ca',
-        annotations: [leader('复杂形：外接盒上量夹角', [0, 1.8, 1.4], 0.08, -0.18)],
-        dashedLines: boxDashed(2.4, 2.15, 2.4, '#e8c96a')
-      }
+      mk(M.boxes, [-2.76, 0, 4.76], 0, 1.57, '#3f3f3f'),
+      mk(M.house, [-5.65, 0, 2.2], 0, 10.4, '#3f3f3f'),
+      mk(M.horse, [-0.31, 0, 2.95], 18, 2.13, '#2f6f9e'),
+      mk(M.anubis, [-1.46, 0, 2.21], -12, 2.9, '#a83212')
     ];
     return sceneShell(
       1209,
-      '【透视】装盒子 · 代入',
-      '<b>出馆·装盒子</b>\n\n先给外接长方体打夹角标签，再看物体。',
+      '【透视】装进盒子',
+      '<b>装进盒子</b>\n\n房+箱同灭点；马另灭点；阿努比斯另灭点。外接盒上手调后挂平行助线。',
       kp(
-        '【透视】装盒子 · 代入',
-        '圆柱、圆锥、穿插体没有「整组方边」那么直观。<br>' +
-          '做法：先想象（或对照）一只<strong style="color: rgb(255, 217, 102);">外接长方体盒子</strong>（画面里的线框），在盒子上走三步：找线 → 定偏向 → 归同点。<br><br>' +
-          '请先给<strong style="color: rgb(255, 217, 102);">盒子</strong>归类，再看真实形体。<br><br>' +
+        '【透视】装进盒子',
+        '本课地上静物（房 / 马 / 阿努比斯 / 纸箱），盒子与地面平行，灭点落在视平线上。<br><br>' +
+          '朝向分组：房+纸箱 → 同一灭点；马 → 一灭点；阿努比斯 → 另一灭点。<br><br>' +
           '请牢记：<strong style="color: rgb(255, 217, 102);">先装进盒子，再量平行</strong>。'
       ),
       items,
-      { pos: [0, 5.2, 17], target: [0, 2.2, 0], zoom: 0.72, fov: 56 },
-      guides('z', { extendMode: 'all', extendLength: 10, showHorizon: true, showGaze: true, showEdges: false })
+      camFront(26, 0.68, 56),
+      guides('z', { extendMode: 'all', extendLength: 48, showEdges: false, showVp: true, showVpLabel: true })
     );
   },
 
@@ -582,7 +555,7 @@ const SPECS = {
     return sceneShell(
       1210,
       '【透视】杂物台 · 代入',
-      '<b>出馆·杂物台</b>\n\n对每件走三步；球等无直边组单独标明。',
+      '<b>杂物台</b>\n\n对每件走三步；球等无直边组单独标明。',
       kp(
         '【透视】杂物台 · 代入',
         '把馆里学的用到「像静物」的一堆东西上。<br><br>' +
