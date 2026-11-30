@@ -26,6 +26,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      padding-top: 52px; /* 给固定顶栏留空 */
       background: #020202;
       color: var(--ink);
       font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
@@ -59,59 +60,88 @@
       margin-bottom: 16px;
     }
     .page-note b { color: var(--gold); }
-    .toolbar {
+    /* 顶栏：手机/电脑 + 导出/保存，固定视窗顶部（对齐详情确认页） */
+    .float-dock {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 0px));
+      z-index: 10060;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
     }
-    .toolbar button {
-      appearance: none;
-      border: 1px solid rgba(255,255,255,0.16);
-      background: #101010;
-      color: rgba(255,255,255,0.78);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      padding: 8px 12px;
-      cursor: pointer;
-      border-radius: 4px;
-      font-family: inherit;
+    .float-dock-top {
+      left: max(8px, env(safe-area-inset-left, 0px));
+      right: max(8px, env(safe-area-inset-right, 0px));
+      max-width: none;
+      width: auto;
+      justify-content: flex-start;
+      pointer-events: auto;
+      padding: 5px 7px;
+      border-radius: 12px;
+      background: rgba(10, 8, 6, 0.94);
+      border: 1px solid rgba(203,184,146,0.32);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
     }
-    .toolbar button:hover { border-color: rgba(203,184,146,0.45); color: #fff; }
-    .toolbar .hint {
-      flex: 1 1 220px;
-      align-self: center;
-      font-size: 11px;
-      color: var(--dim);
+    .float-dock-top .top-gap {
+      flex: 1 1 8px;
+      min-width: 8px;
+      pointer-events: none;
     }
-
-    .view-toggle {
+    .float-dock-top .top-views,
+    .float-dock-top .top-ops {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 0 0 14px;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 4px;
+      flex: 0 0 auto;
       align-items: center;
     }
-    .view-toggle button {
+    .float-dock button {
+      pointer-events: auto;
       appearance: none;
-      border: 1px solid var(--line);
-      background: #0a0a0a;
-      color: var(--mute);
-      padding: 6px 11px;
+      border: 1px solid rgba(203,184,146,0.38);
+      background: rgba(14,12,10,0.92);
+      color: #e8dfc8;
+      padding: 4px 8px;
       border-radius: 999px;
       font-size: 11px;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
       cursor: pointer;
       font-family: inherit;
+      box-shadow: none;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
-    .view-toggle button.on {
-      color: var(--ink);
-      border-color: rgba(203,184,146,0.45);
-      background: #14110e;
+    .float-dock button:hover {
+      border-color: rgba(203,184,146,0.62);
+      color: #f5ead2;
+      background: rgba(22,18,14,0.96);
     }
-    .view-toggle .hint {
-      font-size: 11px;
-      color: var(--dim);
+    .float-dock button.on {
+      border-color: rgba(168, 210, 140, 0.85);
+      color: #eaf6de;
+      background: rgba(22, 36, 22, 0.98);
+      box-shadow: inset 0 0 0 1px rgba(168, 210, 140, 0.25);
+      font-weight: 600;
+    }
+    .float-dock .save-status {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: rgba(232,223,200,0.55);
+      white-space: nowrap;
+      max-width: 42vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
     }
 
     .stages {
@@ -1199,6 +1229,19 @@
   </style>
 </head>
 <body>
+  <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
+    <div class="top-views" id="homeViewToggle" role="group" aria-label="预览端">
+      <button type="button" data-view="phone" title="手机端首页预览（固定 340）">手机</button>
+      <button type="button" data-view="pc" class="on" title="电脑端首页预览（基础版右栏固定 750）">电脑</button>
+    </div>
+    <div class="top-gap" aria-hidden="true"></div>
+    <div class="top-ops" aria-label="常用操作">
+      <button type="button" id="btnExport" title="导出当前参数 JSON">导出 JSON</button>
+      <button type="button" id="btnSaveNow" title="立即写入仓库槽位状态文件">保存到仓库</button>
+      <span class="save-status" id="saveStatus">保存状态：加载中…</span>
+    </div>
+  </div>
+
   <div class="wrap">
     <h1 class="page-h">深色画室 · 高规格首页 v2（可调图）</h1>
     <p class="page-lead">
@@ -1206,20 +1249,8 @@
       <strong>设置会写入仓库文件</strong>，关掉 Cursor / 换浏览器也能恢复（不只靠内嵌浏览器缓存）。
     </p>
     <div class="page-note">
-      <b>怎么才算记住</b>：换图 / 调参后务必点编辑窗的<strong>「完成」</strong>（或顶栏「立即保存到仓库」）。只换图不点完成 = 不会写入。<br />
+      <b>怎么才算记住</b>：换图 / 调参后务必点编辑窗的<strong>「完成」</strong>（或顶栏「保存到仓库」）。只换图不点完成 = 不会写入。<br />
       <b>落盘位置</b>：`设计方案确认/淘宝店铺装修_深色画室_槽位状态.json`；本机换的图 → `atelier-src/user-slots/`。刷新后应显示「已从仓库文件恢复」。
-    </div>
-    <div class="toolbar">
-      <button type="button" id="btnReset">恢复默认图与参数</button>
-      <button type="button" id="btnExport">导出当前参数 JSON</button>
-      <button type="button" id="btnSaveNow">立即保存到仓库</button>
-      <span class="hint" id="saveStatus">保存状态：加载中…</span>
-    </div>
-
-    <div class="view-toggle" id="homeViewToggle" role="group" aria-label="预览端">
-      <button type="button" data-view="phone" title="手机端首页预览（固定 340）">手机</button>
-      <button type="button" data-view="pc" class="on" title="电脑端首页预览（基础版右栏固定 750）">电脑</button>
-      <span class="hint">同一套图参 · 默认看电脑（主设计）</span>
     </div>
 
     <div class="stages">
@@ -2080,23 +2111,6 @@
       else delete draft.empty;
       delete pendingImages[editingId];
       paintPreview();
-    });
-    document.getElementById('btnReset').addEventListener('click', async () => {
-      if (!confirm('恢复全部默认图与剪裁/渐变参数？将清除仓库中的槽位状态文件。')) return;
-      state = clone(DEFAULTS);
-      localStorage.removeItem(STORE_KEY);
-      Object.keys(customBlobUrls).forEach((k) => URL.revokeObjectURL(customBlobUrls[k]));
-      customBlobUrls = {};
-      pendingImages = {};
-      try {
-        await fetch(SLOTS_API, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'clear' })
-        });
-      } catch (e) {}
-      setSaveStatus('已恢复默认，仓库状态已清除', true);
-      render();
     });
     document.getElementById('btnExport').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
