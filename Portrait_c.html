@@ -1390,7 +1390,18 @@
   if(data.camera.orbit) viewer.setAttribute('camera-orbit', data.camera.orbit); if(data.camera.fov) viewer.setAttribute('field-of-view', data.camera.fov); }
   rememberCourseCamera(data.camera || null);
   viewer.querySelectorAll('.preview-hotspot, .ink-anchor').forEach(el => el.remove()); data.pointsData.forEach(p => { p.hidden = false; window.AnnotationPluginManager.dispatchMountDOM(p, viewer); });
-  window._hasAppliedSnapshot = false; _authoredSnapshotFovDeg = null; clearTimeout(_fovLockTimer); applyInitialShowText(); renderLists(); const hideLoading = () => {
+  window._hasAppliedSnapshot = false; _authoredSnapshotFovDeg = null; clearTimeout(_fovLockTimer); applyInitialShowText(); renderLists();
+  /* 进课默认首张童画师解析：课级 camera 常停在生产末次机位（≈末张快照），勿把末视角当进页默认 */
+  const bootSnaps = currentData.snapshots || [];
+  if (bootSnaps.length > 0) {
+    const s0 = bootSnaps[0];
+    document.querySelectorAll('#snap-list .list-item').forEach(n => n.classList.remove('active'));
+    const el0 = document.getElementById('list-item-snap-' + s0.id);
+    if (el0) el0.classList.add('active');
+    try { snapListEl.scrollTop = 0; } catch (_eScroll) {}
+    window.applySnapshot(s0);
+  }
+  const hideLoading = () => {
   setTimeout(() => { setPortraitBootLoader(false); loading.classList.add('is-hidden');
   document.getElementById('control-panel').style.display = 'flex'; 
   const tb = document.getElementById('top-bar'); tb.style.display = 'block'; tb.offsetHeight; tb.style.opacity = '1'; /* 模型加载完后才物理呈现菜单栏 */
