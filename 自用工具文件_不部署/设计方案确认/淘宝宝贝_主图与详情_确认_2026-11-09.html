@@ -3518,7 +3518,7 @@
     ];
     /**
      * 视觉领悟·基础（2026-12-01）：
-     * 知情短 → 详情总览五屏（光影/透视/色彩/构图/氛围）→ 攻心引子 → 方法落点 → 进房 → 本支地图 → 规模 → 边界/搭配 → 拍前…
+     * 知情短 → 详情总览五屏 → 攻心 → 方法 → 进房 → 地图 → 规模 → 诗·那间房间（正文收束）→ 诚实边界 → 搭配/拍前…
      */
     const MODULE_PRESET_VB = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
@@ -3528,13 +3528,14 @@
       { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
       { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
       { id: 'region-course', type: 'region', regionId: 'course', label: '规模·基础', on: true },
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true },
       { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
       { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
       { id: 'important', type: 'important', label: '拍前看清', on: true },
       { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
-    /** 人像单品：与基础同构；攻心拆两篇 Solo 短文 + 落点 */
+    /** 人像单品：与基础同构；攻心拆两篇 Solo 短文 + 落点；诗在诚实边界之上收束正文 */
     const MODULE_PRESET_VP = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
       { id: 'hook', type: 'textProse', blockId: 'hook', bh: 'Solo·格局', label: 'Solo·格局', on: true },
@@ -3543,6 +3544,7 @@
       { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
       { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
       { id: 'region-course', type: 'region', regionId: 'course', label: '规模·人像', on: true },
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true },
       { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
       { id: 'combo', type: 'textList', blockId: 'combo', bh: '单买 / 搭配', label: '单买/搭配', on: true },
       { id: 'important', type: 'important', label: '拍前看清', on: true },
@@ -3550,10 +3552,11 @@
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
     const VB_MODULE_ORDER = MODULE_PRESET_VB.map((m) => m.id);
-    /** 3：总览五屏叠字去 AI 腔 / 禁用「拧」等；不冲其它 detailText 键 */
-    const VB_NARRATIVE_V = 3;
+    /** 5：规模后、诚实边界前插入诗·那间房间（与 Pro 同稿）；不冲总览叠字 */
+    const VB_NARRATIVE_V = 5;
     const VP_MODULE_ORDER = MODULE_PRESET_VP.map((m) => m.id);
-    const VP_NARRATIVE_V = 2;
+    /** 3：规模后、诚实边界前插入诗·那间房间 */
+    const VP_NARRATIVE_V = 3;
     /**
      * Pro 详情 · 诗后：
      * 进房过渡 → 房间感性图文 → 规模门闩 → 基础/人像/写生规模图 → 三工具薄述 → 决策…
@@ -3841,27 +3844,16 @@
         let dirty = false;
         seedVisionMainBoxesIfEmpty(bag, pid);
         if (bag.vbNarrativeV !== VB_NARRATIVE_V) {
-          /* 升版：排模块；总览改五环主题时只剥旧叠字正文，保留 layout/colors；不删 detailText 键 */
+          /* 升版：只排模块 + 脚注纠偏；禁止清空/瘦写 overviewCopy 与总览贴图（用户叠字神圣） */
           bag.modules = orderVbModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('vb'));
-          if (bag.overviewCopy && typeof bag.overviewCopy === 'object') {
-            Object.keys(bag.overviewCopy).forEach((k) => {
-              const o = bag.overviewCopy[k];
-              if (!o || typeof o !== 'object') return;
-              const keep = {};
-              if (o.layoutPhone) keep.layoutPhone = o.layoutPhone;
-              if (o.layoutPc) keep.layoutPc = o.layoutPc;
-              if (o.colors && typeof o.colors === 'object') keep.colors = o.colors;
-              /* 旧四屏正文 / nl 分端稿一律丢掉，回落到五环默认叠字 */
-              bag.overviewCopy[k] = keep;
-            });
-          }
+          repairVisionRingOrderInBag(bag);
           if (!bag.detailText) bag.detailText = {};
           if (!bag.detailText.overviewBoard || typeof bag.detailText.overviewBoard !== 'object') {
             bag.detailText.overviewBoard = {};
           }
           const ovFoot = String(bag.detailText.overviewBoard.foot || '').trim();
-          if (!ovFoot || ovFoot === '场景与功能') {
-            bag.detailText.overviewBoard.foot = '光影 → 透视 → 色彩 → 构图 → 氛围';
+          if (!ovFoot || ovFoot === '场景与功能' || /色彩\s*→\s*构图\s*→\s*氛围/.test(ovFoot)) {
+            bag.detailText.overviewBoard.foot = '光影 → 透视 → 色彩 → 氛围 → 构图';
           }
           bag.vbNarrativeV = VB_NARRATIVE_V;
           dirty = true;
@@ -3872,14 +3864,17 @@
           const ids = new Set((bag.modules || []).map((m) => m && m.id));
           const need = [
             'topbar', 'overview', 'hook', 'method', 'region-room', 'map',
-            'region-course', 'supplement', 'combo', 'important'
+            'region-course', 'poem', 'supplement', 'combo', 'important'
           ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = orderVbModules(bag.modules);
             dirty = true;
           }
         }
+        if (seedVisionPoemFromProIfEmpty(bag)) dirty = true;
+        if (repairVbAtmosphereBeforeComposition(bag)) dirty = true;
         if (seedVbOverviewSlotsIfEmpty(bag)) dirty = true;
+        if (repairVisionRingOrderInBag(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -3888,6 +3883,7 @@
       if (pid === 'vp') {
         let dirty = false;
         seedVisionMainBoxesIfEmpty(bag, pid);
+        if (repairVisionRingOrderInBag(bag)) dirty = true;
         if (bag.vpNarrativeV !== VP_NARRATIVE_V) {
           bag.modules = orderVpModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('vp'));
           bag.vpNarrativeV = VP_NARRATIVE_V;
@@ -3899,13 +3895,14 @@
           const ids = new Set((bag.modules || []).map((m) => m && m.id));
           const need = [
             'topbar', 'hook', 'hook2', 'method', 'region-room', 'map',
-            'region-course', 'supplement', 'combo', 'important'
+            'region-course', 'poem', 'supplement', 'combo', 'important'
           ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = orderVpModules(bag.modules);
             dirty = true;
           }
         }
+        if (seedVisionPoemFromProIfEmpty(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -3943,6 +3940,7 @@
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
         }
         if (repairProVisionExclusiveIfStale(bag)) dirty = true;
+        if (repairVisionRingOrderInBag(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -4052,6 +4050,50 @@
       ensure(2, [{ id: 'pro-m3-sub', text: '视觉领悟 · 不是录播视频', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
       ensure(4, [{ id: 'pro-m5-sub', text: '人像课件 · 头骨·骨点·肌肉·五官·造型规律', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
+    /**
+     * 领悟·基础 / 人像：规模后、诚实边界前的诗块。
+     * 空槽才种；优先抄 Pro 草稿现稿《那间房间》，禁止覆盖用户已改诗。
+     */
+    function seedVisionPoemFromProIfEmpty(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const cur = bag.detailText.poem;
+      if (cur && typeof cur === 'object') {
+        const h3 = String(cur.h3 || '').trim();
+        const paras = Array.isArray(cur.paras) ? cur.paras : [];
+        const hasBody = paras.some((t) => String(t || '').trim());
+        if (h3 || hasBody) return false;
+      }
+      let src = null;
+      try {
+        const proBag = productBag('pro');
+        const proPoem = proBag && proBag.detailText && proBag.detailText.poem;
+        if (proPoem && typeof proPoem === 'object') {
+          const h3 = String(proPoem.h3 || '').trim();
+          const paras = Array.isArray(proPoem.paras) ? proPoem.paras : [];
+          if (h3 || paras.some((t) => String(t || '').trim())) {
+            src = {
+              h3: proPoem.h3 || '',
+              paras: paras.map((t) => String(t == null ? '' : t))
+            };
+          }
+        }
+      } catch (_e) { /* ignore */ }
+      if (!src) {
+        const fallback = (DETAIL_DEFAULTS_VB && DETAIL_DEFAULTS_VB.poem)
+          || (DETAIL_DEFAULTS_PRO && DETAIL_DEFAULTS_PRO.poem)
+          || null;
+        if (!fallback) return false;
+        src = {
+          h3: fallback.h3 || '',
+          paras: Array.isArray(fallback.paras)
+            ? fallback.paras.map((t) => String(t == null ? '' : t))
+            : []
+        };
+      }
+      bag.detailText.poem = src;
+      return true;
+    }
     /** 视觉领悟单品：与 Pro 同款主图文本框能力；空槽才种副句 */
     function seedVisionMainBoxesIfEmpty(bag, which) {
       if (!bag.mainCopy) bag.mainCopy = {};
@@ -4069,9 +4111,97 @@
         ensure(2, [{ id: prefix + '-m3-sub', text: '头骨骨点肌肉五官 · 外轮廓交界', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
       } else {
         ensure(0, [{ id: prefix + '-m1-sub', text: '不是录播 · 调灯转视角就懂', left: 2.2, top: 74.5, scale: 3.2, orient: 'h', color: '#ffffff' }]);
-        ensure(2, [{ id: prefix + '-m3-sub', text: '光影·透视·色彩·构图·氛围 · 可自己调灯', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
+        ensure(2, [{ id: prefix + '-m3-sub', text: '光影·透视·色彩·氛围·构图 · 可自己调灯', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
       }
       ensure(4, [{ id: prefix + '-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
+    }
+    /** 知识线旧序 → 新序（氛围在色彩后、构图收尾） */
+    function repairVisionRingOrderText(str) {
+      let s = String(str == null ? '' : str);
+      if (!s) return s;
+      const reps = [
+        ['光影结构 → 透视 → 色彩 → 构图 → 氛围', '光影结构 → 透视 → 色彩 → 氛围 → 构图'],
+        ['光影结构 / 透视 / 色彩 / 构图 / 氛围', '光影结构 / 透视 / 色彩 / 氛围 / 构图'],
+        ['光影 → 透视 → 色彩 → 构图 → 氛围', '光影 → 透视 → 色彩 → 氛围 → 构图'],
+        ['光影 / 透视 / 色彩 / 构图 / 氛围', '光影 / 透视 / 色彩 / 氛围 / 构图'],
+        ['光影 · 透视 · 色彩 · 构图 · 氛围', '光影 · 透视 · 色彩 · 氛围 · 构图'],
+        ['光影·透视·色彩·构图·氛围', '光影·透视·色彩·氛围·构图'],
+        ['光影/透视/色彩/构图/氛围', '光影/透视/色彩/氛围/构图'],
+        ['光影 · 色彩 · 构图 · 氛围', '光影 · 色彩 · 氛围 · 构图'],
+        ['光影/色彩/构图/氛围', '光影/色彩/氛围/构图'],
+        ['光影结构 → 色彩 → 构图 → 氛围', '光影结构 → 色彩 → 氛围 → 构图'],
+        ['光影 / 色彩 / 构图 / 氛围', '光影 / 色彩 / 氛围 / 构图'],
+        ['光影·色彩·构图·氛围', '光影·色彩·氛围·构图'],
+        ['色彩的关系、构图的平衡、氛围的变化', '色彩的关系、氛围的变化、构图的平衡'],
+        ['结构、透视、色彩、构图、氛围、光影', '结构、透视、色彩、氛围、构图、光影'],
+        ['光影 透视 色彩 构图 氛围', '光影 透视 色彩 氛围 构图'],
+        ['光影透视色彩构图氛围', '光影透视色彩氛围构图']
+      ];
+      reps.forEach((pair) => { s = s.split(pair[0]).join(pair[1]); });
+      return s;
+    }
+    function repairVisionRingOrderInBag(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      let dirty = false;
+      const walk = (node) => {
+        if (node == null) return;
+        if (typeof node === 'string') return;
+        if (Array.isArray(node)) {
+          node.forEach((it, i) => {
+            if (typeof it === 'string') {
+              const n = repairVisionRingOrderText(it);
+              if (n !== it) { node[i] = n; dirty = true; }
+            } else walk(it);
+          });
+          return;
+        }
+        if (typeof node !== 'object') return;
+        Object.keys(node).forEach((k) => {
+          const v = node[k];
+          if (typeof v === 'string') {
+            const n = repairVisionRingOrderText(v);
+            if (n !== v) { node[k] = n; dirty = true; }
+          } else walk(v);
+        });
+      };
+      walk(bag.detailText);
+      walk(bag.mainCopy);
+      walk(bag.overviewCopy);
+      return dirty;
+    }
+    /** 领悟·基础：若规模长图/主图仍是「构图→氛围」，整槽对调为「氛围→构图」 */
+    function repairVbAtmosphereBeforeComposition(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      let dirty = false;
+      const isComp = (s) => /构图/.test(String(s || '')) && !/氛围/.test(String(s || ''));
+      const isAtm = (s) => /氛围/.test(String(s || '')) && !/构图/.test(String(s || ''));
+      if (!bag.regions) bag.regions = {};
+      if (!bag.regions.course) bag.regions.course = { items: [] };
+      const items = Array.isArray(bag.regions.course.items) ? bag.regions.course.items : [];
+      if (items.length >= 5 && isComp(items[3] && items[3].caption) && isAtm(items[4] && items[4].caption)) {
+        const tmp = items[3];
+        items[3] = items[4];
+        items[4] = tmp;
+        if (items[3]) items[3].caption = '氛围:';
+        if (items[4]) items[4].caption = '构图:';
+        dirty = true;
+      }
+      if (!bag.mainCopy) bag.mainCopy = {};
+      if (!bag.mains) bag.mains = {};
+      const t3 = bag.mainCopy['3'] && bag.mainCopy['3'].title;
+      const t4 = bag.mainCopy['4'] && bag.mainCopy['4'].title;
+      if (isComp(t3) && isAtm(t4)) {
+        const tm = bag.mains['3'];
+        bag.mains['3'] = bag.mains['4'];
+        bag.mains['4'] = tm;
+        const tc = bag.mainCopy['3'];
+        bag.mainCopy['3'] = bag.mainCopy['4'];
+        bag.mainCopy['4'] = tc;
+        if (bag.mainCopy['3']) bag.mainCopy['3'].title = '｢视觉领悟｣氛围基础';
+        if (bag.mainCopy['4']) bag.mainCopy['4'].title = '｢视觉领悟｣构图基础';
+        dirty = true;
+      }
+      return dirty;
     }
     /** 领悟·基础总览五屏：空槽才从主图 / 透视图补拼图；已有贴图不覆盖 */
     const VB_OVERVIEW_PERSPECTIVE_SRC =
@@ -4081,6 +4211,7 @@
       if (!bag.overview) bag.overview = {};
       if (!bag.mains) bag.mains = {};
       let dirty = false;
+      /* 屏序：光影/透视/色彩/氛围/构图；主图 2～5 对齐（主图1身份卡不进总览） */
       const plan = [
         { ov: 0, fromMain: 1 },
         { ov: 1, src: VB_OVERVIEW_PERSPECTIVE_SRC },
@@ -4391,7 +4522,7 @@
       topbar: {
         h3: '本链接先看清三件事',
         items: [
-          '卖的是开通码：视觉领悟·基础（光影 / 透视 / 色彩 / 构图 / 氛围 · 约 80+ 间）',
+          '卖的是开通码：视觉领悟·基础（光影 / 透视 / 色彩 / 氛围 / 构图 · 约 80+ 间）',
           '不是录播视频，不是网盘打包课，不是账号密码',
           '一次开通，长期可用（以兑换页 / 会员页说明为准）'
         ]
@@ -4406,13 +4537,13 @@
       method: {
         h3: '更妙的一层：为每一条美学规律，单独搭建一间可进入、可亲身体验的房间',
         paras: [
-          '人们大多也就停留于此：拿这些文字，配上几张<b>静态配图</b>，算是把道理讲完。而我们想走得更远 —— <b>顺着这些路标</b>，<b>复原规律原本所在的光影现场</b>，将它搬进一间可以亲身进入、调试的房间，让你直接看见它连贯流动的全貌。这，便是我们「视觉领悟」系列想要做的事。\n\n我们没有把构图、光影、造型这些美学道理打包成厚厚的讲义，也没有只用单张定格截图去注解道理。而是在三维空间里，为每一条美学规律，单独搭建一间<b>可进入、可亲身体验的房间</b>—— 也就是这套可交互的<b>光影沙盒</b>。模型、布光、视角、色调都任由你调动；一旁的标注与文字解析，仅仅是一张辅助你定位的地图，不是需要死记硬背的剧本，大可不必对着它咬牙背诵。\n\n在「视觉领悟・基础」里，你可以亲手挪动光源，转动视角，亲眼看见光影的转折、透视的远近与灭点、色彩的关系、构图的平衡、氛围的变化。它不是一张截好的结果图，而是一套<b>连贯完整的动态现场</b>：光往一处偏移，明暗、层次、氛围随之同步改变。那些曾经拗口难懂的抽象美学结论，不再是纸上枯燥的句子，而是你<b>亲手操控、全程目击</b>的空间变化。\n\n<b>文字负责指路，眼睛负责领会</b>。地图交给你，路，由你亲自用目光走完。\n\n等到你从一间间光影房间走出来的时候，收获的不是一堆背熟了又容易忘掉的理论，而是一双能够自行读懂光影与造型的眼睛。\n\n<b>美，终究是看会的</b>。'
+          '人们大多也就停留于此：拿这些文字，配上几张<b>静态配图</b>，算是把道理讲完。而我们想走得更远 —— <b>顺着这些路标</b>，<b>复原规律原本所在的光影现场</b>，将它搬进一间可以亲身进入、调试的房间，让你直接看见它连贯流动的全貌。这，便是我们「视觉领悟」系列想要做的事。\n\n我们没有把构图、光影、造型这些美学道理打包成厚厚的讲义，也没有只用单张定格截图去注解道理。而是在三维空间里，为每一条美学规律，单独搭建一间<b>可进入、可亲身体验的房间</b>—— 也就是这套可交互的<b>光影沙盒</b>。模型、布光、视角、色调都任由你调动；一旁的标注与文字解析，仅仅是一张辅助你定位的地图，不是需要死记硬背的剧本，大可不必对着它咬牙背诵。\n\n在「视觉领悟・基础」里，你可以亲手挪动光源，转动视角，亲眼看见光影的转折、透视的远近与灭点、色彩的关系、氛围的变化、构图的平衡。它不是一张截好的结果图，而是一套<b>连贯完整的动态现场</b>：光往一处偏移，明暗、层次、氛围随之同步改变。那些曾经拗口难懂的抽象美学结论，不再是纸上枯燥的句子，而是你<b>亲手操控、全程目击</b>的空间变化。\n\n<b>文字负责指路，眼睛负责领会</b>。地图交给你，路，由你亲自用目光走完。\n\n等到你从一间间光影房间走出来的时候，收获的不是一堆背熟了又容易忘掉的理论，而是一双能够自行读懂光影与造型的眼睛。\n\n<b>美，终究是看会的</b>。'
         ]
       },
       map: {
         h3: '基础知识架构：五环相扣',
         paras: [
-          '光影 → 透视 → 色彩 → 构图 → 氛围：五环按体系内关系相扣，形成知识链。每一环是一类知识，每类含若干点，每个点对应一间「房间」。\n「光影」含基本结构与光影；透视紧随其后（几何透视，≠ 大气远淡）。\n顺序即架构，不是相册乱堆。下面报规模。'
+          '光影 → 透视 → 色彩 → 氛围 → 构图：五环按体系内关系相扣，形成知识链。每一环是一类知识，每类含若干点，每个点对应一间「房间」。\n「光影」含基本结构与光影；透视紧随其后（几何透视，≠ 大气远淡）。\n顺序即架构，不是相册乱堆。下面报规模。'
         ]
       },
       region_room: {
@@ -4426,6 +4557,13 @@
         h3: '视觉领悟 · 基础　约 80+ 间',
         hint: '可进房间，可调灯、可转视角。',
         foot: ''
+      },
+      /* 与 Pro《那间房间》同稿；放在诚实边界之上作正文收束 */
+      poem: {
+        h3: '《那间房间》',
+        paras: [
+          '有人用千言万语描述一束光，<br>有人在想象里把调子背熟。<br>可美若只住在句子里，<br>心总隔着一层纱。<br><br>你本就活在看得见的世界——<br>何须处处请语言来翻译。<br>路能自己走，就别老扶着栏杆，<br>用自己的眼睛，重新遇见光。<br><br>于是我们留了一间<br>沙盒——可实验的场景，就是那间房间。<br>灯可近可远，影可柔可利，<br>你拧一下，世界就答你一声。<br><br>这里的光比日常更纯粹些，<br>像把散碎的天光，轻轻收成一条可辨的路。<br>注解站在侧旁，引导着每一步；<br>主角就在灯下，等待你的加入。<br><br>快照只给你一个缩影，<br>而沙盒给你一段经历——<br>连贯的，亲历的，像自己做过的事。<br>记得住的，绝不是辞藻，<br>是那一盏灯下，主角和光影的舞蹈。<br><br>百闻不如一见。<br>千言万语，不如一眼。<br>见过，就会；<br>会，像站起身来走路，<br>像下一秒的呼吸——<br>不是算出来的，<br>是涌出来的。<br><br>若你愿意，<br>请进来看看。<br>美学，是看会的。'
+        ]
       },
       supplement: {
         h3: '诚实边界',
@@ -4450,7 +4588,7 @@
         h3: '拍前看清',
         lead: '本链接出售的是「视觉领悟·基础」权益开通码；不是账号密码，也不是网盘打包课，更不是录播视频。',
         items: [
-          '本链接：视觉领悟·基础课件（光影 / 透视 / 色彩 / 构图 / 氛围 · 约 80+ 间）',
+          '本链接：视觉领悟·基础课件（光影 / 透视 / 色彩 / 氛围 / 构图 · 约 80+ 间）',
           '一次开通，长期可用（以兑换页 / 会员页说明为准）',
           '不含写生室、三工具、视觉领悟·人像、Pro 合辑时长；可另购或见系列'
         ],
@@ -4472,7 +4610,7 @@
       series: { h3: '还可以搭配' },
       overviewBoard: {
         h3: '',
-        foot: '光影 → 透视 → 色彩 → 构图 → 氛围'
+        foot: '光影 → 透视 → 色彩 → 氛围 → 构图'
       }
     };
     /** 视觉领悟·人像（单买）· 与基础同构；攻心另起（格局/标准/房间），不以基础引子复用 */
@@ -4522,6 +4660,13 @@
         hint: '结构约 8 间（头骨·骨点·肌肉·五官）+ 头部造型规律约 102 间。\\n合计人像理论房间约 110。',
         foot: ''
       },
+      /* 与 Pro《那间房间》同稿；放在诚实边界之上作正文收束 */
+      poem: {
+        h3: '《那间房间》',
+        paras: [
+          '有人用千言万语描述一束光，<br>有人在想象里把调子背熟。<br>可美若只住在句子里，<br>心总隔着一层纱。<br><br>你本就活在看得见的世界——<br>何须处处请语言来翻译。<br>路能自己走，就别老扶着栏杆，<br>用自己的眼睛，重新遇见光。<br><br>于是我们留了一间<br>沙盒——可实验的场景，就是那间房间。<br>灯可近可远，影可柔可利，<br>你拧一下，世界就答你一声。<br><br>这里的光比日常更纯粹些，<br>像把散碎的天光，轻轻收成一条可辨的路。<br>注解站在侧旁，引导着每一步；<br>主角就在灯下，等待你的加入。<br><br>快照只给你一个缩影，<br>而沙盒给你一段经历——<br>连贯的，亲历的，像自己做过的事。<br>记得住的，绝不是辞藻，<br>是那一盏灯下，主角和光影的舞蹈。<br><br>百闻不如一见。<br>千言万语，不如一眼。<br>见过，就会；<br>会，像站起身来走路，<br>像下一秒的呼吸——<br>不是算出来的，<br>是涌出来的。<br><br>若你愿意，<br>请进来看看。<br>美学，是看会的。'
+        ]
+      },
       supplement: {
         h3: '诚实边界',
         items: [
@@ -4536,7 +4681,7 @@
       combo: {
         h3: '和别的品什么关系',
         items: [
-          '只要光影 / 透视 / 色彩 / 构图 / 氛围 → 看「视觉领悟·基础」',
+          '只要光影 / 透视 / 色彩 / 氛围 / 构图 → 看「视觉领悟·基础」',
           '要练场（写生）→ 看肖像写生室；与本链接理论房间不同',
           '想收齐写生室 + 三工具 + 两组课件 → 看 Pro（按时长）',
           '只缺某一工具 → 去店里看那一件就够'
@@ -4576,7 +4721,7 @@
           '③ 晓阶（亦可单买）',
           '④ 晓色（亦可单买）',
           '⑤ 晓摹（亦可单买）',
-          '⑥ 视觉领悟·基础【光影结构 / 透视 / 色彩 / 构图 / 氛围】（亦可单买）',
+          '⑥ 视觉领悟·基础【光影结构 / 透视 / 色彩 / 氛围 / 构图】（亦可单买）',
           '⑦ 视觉领悟·人像【头骨/骨点/肌肉/五官结构基础 / 头部造型规律】（亦可单买）'
         ]
       },
@@ -4591,7 +4736,7 @@
         h3: '视觉领悟',
         /* 正文只用一段 paras[0]：确认页上一个文本框，段间用空行 */
         paras: [
-          '背了一堆术语、技法口诀，还是不会画画？\n\n美，不是背会的；美，是看会的。\n地图背得再熟，也不等于你到过那儿。\n\nPro 给你的，不是 PPT，不是文稿，不是视频进度条，也不是一份素材清单，而是一条靠「看」把美学吃进去的路：千言万语，不如一眼——这就是「视觉领悟」系列课件。\n\n课件里的场景，是一个可交互的光影沙盒。光源位置、视角、环境基调...全部可以自由调整。它提供一个看得见的方式，进得去的房间...你进入它：这里有光，光线被梳理得纯粹可控；这里有物，按「让你看会」来布置；旁边还有注解，当地图用就行——不必背，顺着指的方向去看。\n\n在这里，结构、透视、色彩、构图、氛围、光影...这些美学理论知识，就像一个秘境，地图上有明确的指引，等待你去探索。\n在这里，你亲手挪光源、转视角、查明暗、设氛围、调冷暖、看节奏...，体会光挪三分，影长半尺...直观感受光影规律。\n\n呆了一段时间后，你会发现，美学理论不是口诀，而是一个个闪现在你脑海里的光影空间。\n最终从房间中走出来的，是一双能看懂美学的眼睛。'
+          '背了一堆术语、技法口诀，还是不会画画？\n\n美，不是背会的；美，是看会的。\n地图背得再熟，也不等于你到过那儿。\n\nPro 给你的，不是 PPT，不是文稿，不是视频进度条，也不是一份素材清单，而是一条靠「看」把美学吃进去的路：千言万语，不如一眼——这就是「视觉领悟」系列课件。\n\n课件里的场景，是一个可交互的光影沙盒。光源位置、视角、环境基调...全部可以自由调整。它提供一个看得见的方式，进得去的房间...你进入它：这里有光，光线被梳理得纯粹可控；这里有物，按「让你看会」来布置；旁边还有注解，当地图用就行——不必背，顺着指的方向去看。\n\n在这里，结构、透视、色彩、氛围、构图、光影...这些美学理论知识，就像一个秘境，地图上有明确的指引，等待你去探索。\n在这里，你亲手挪光源、转视角、查明暗、设氛围、调冷暖、看节奏...，体会光挪三分，影长半尺...直观感受光影规律。\n\n呆了一段时间后，你会发现，美学理论不是口诀，而是一个个闪现在你脑海里的光影空间。\n最终从房间中走出来的，是一双能看懂美学的眼睛。'
         ]
       },
       poem: {
@@ -4723,7 +4868,7 @@
       region_courseBase: {
         bh: '规模 · 基础',
         h3: '视觉领悟 · 基础　约 80+ 间',
-        hint: '光影结构 → 透视 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可调灯、可转视角）。',
+        hint: '光影结构 → 透视 → 色彩 → 氛围 → 构图。\n按这条知识线排开的可进房间（可调灯、可转视角）。',
         foot: ''
       },
       region_coursePort: {
@@ -5201,18 +5346,18 @@
         detailFull: true,
         detailModules: true,
         title: '视觉领悟 · 基础',
-        one: '光影 · 透视 · 色彩 · 构图 · 氛围 · 可进 3D 房间（非视频）',
+        one: '光影 · 透视 · 色彩 · 氛围 · 构图 · 可进 3D 房间（非视频）',
         pain: '术语背了不会用，美还是看不见',
         get: [
-          '约 80+ 间：按光影 → 透视 → 色彩 → 构图 → 氛围排开',
+          '约 80+ 间：按光影 → 透视 → 色彩 → 氛围 → 构图排开',
           '可调灯、可转视角；注解指路，不是默写材料',
           '一次开通，长期可用（以兑换页 / 会员页说明为准）'
         ],
         mains: ['身份卡', '卡在哪', '你得到什么', '规模', '开通'],
         mainCards: [
-          { kicker: '', title: '｢光影 · 透视 · 色彩 · 构图 · 氛围｣', body: '', tag: '', badge: '' },
+          { kicker: '', title: '｢光影 · 透视 · 色彩 · 氛围 · 构图｣', body: '', tag: '', badge: '' },
           { kicker: '', title: '美，是看会的', body: '', tag: '' },
-          { kicker: '', title: '光影·透视·色彩·构图·氛围', body: '', tag: '可调灯' },
+          { kicker: '', title: '光影·透视·色彩·氛围·构图', body: '', tag: '可调灯' },
           { kicker: '', title: '可进的 3D 房间', body: '', tag: '非视频' },
           { kicker: '', title: '拍下收短码', body: '', tag: '' }
         ],
@@ -5220,36 +5365,36 @@
           {
             role: '光影',
             kicker: '',
-            title: '光影',
-            body: '灯的位置一变，明暗交界跟着变。进来可以自己调灯、转视角，把交界看清楚。',
+            title: '｢视觉领悟｣ 结构和光影',
+            body: '从零基础的几何体结构和光影开始，30+个场景，\n让你把理论｢看懂｣',
             tag: '可调灯 · 可转视角'
           },
           {
             role: '透视',
             kicker: '',
-            title: '透视',
-            body: '远近、灭点、物体在空间里怎么摆，进房间转视角就能看。',
+            title: '｢视觉领悟｣ 透视',
+            body: '循序渐进零基础，12个场景把透视｢看透｣',
             tag: '几何透视'
           },
           {
             role: '色彩',
             kicker: '',
-            title: '色彩',
-            body: '冷暖会互相影响。改环境色和物色，看颜色怎么跟着变。',
-            tag: ''
-          },
-          {
-            role: '构图',
-            kicker: '',
-            title: '构图',
-            body: '重心、留白、疏密怎么摆。在房间里挪东西、换角度看。',
+            title: '｢视觉领悟｣ 色彩',
+            body: '另辟蹊径，在光影变化中看到的色彩，才是色彩全貌\n用7个场景领悟色彩的核心',
             tag: ''
           },
           {
             role: '氛围',
             kicker: '',
-            title: '氛围',
+            title: '｢视觉领悟｣ 氛围',
             body: '同一组东西，灯和环境一变，感觉就不一样。进房间看最直接。',
+            tag: ''
+          },
+          {
+            role: '构图',
+            kicker: '',
+            title: '｢视觉领悟｣ 构图',
+            body: '重心、留白、疏密怎么摆。在房间里挪东西、换角度看。',
             tag: '约 80+ 间'
           }
         ],
@@ -5330,7 +5475,7 @@
           { kicker: '', title: 'Pro', body: '', tag: '', badge: '' },
           { kicker: '', title: '3D写生室', body: '', tag: '几何体·静物·人像' },
           { kicker: '', title: '三工具', body: '', tag: '晓阶+晓色+晓摹' },
-          { kicker: '', title: '基础课件', body: '', tag: '光影 透视 色彩 构图 氛围' },
+          { kicker: '', title: '基础课件', body: '', tag: '光影 透视 色彩 氛围 构图' },
           { kicker: '', title: '人像课件', body: '', tag: '头骨·骨点·肌肉·五官·造型规律' }
         ],
         overviewCards: [
@@ -7387,6 +7532,15 @@
       const lum = relativeLuminance(resolveBgRgb(el));
       return lum < 0.45 ? '#e4d2a0' : '#6e4e28';
     }
+    /** 关键句：深底玫瑰红、浅底更深玫红——偏玫不偏砖褐 */
+    function richRoseAccentColor(el) {
+      const lum = relativeLuminance(resolveBgRgb(el));
+      return lum < 0.45 ? '#c45b6e' : '#a34456';
+    }
+    function normalizeRichAccent(raw) {
+      const a = String(raw == null ? '' : raw).trim().toLowerCase();
+      return a === 'rose' ? 'rose' : '';
+    }
     function normalizeRichBoldColor(css) {
       const rgb = parseCssRgb(css);
       if (!rgb) return '';
@@ -7399,7 +7553,8 @@
     function applyRichBoldAccents(root) {
       if (!root || !root.querySelectorAll) return;
       root.querySelectorAll('b, strong').forEach((b) => {
-        b.style.color = richBoldAccentColor(b);
+        const accent = normalizeRichAccent(b.getAttribute('data-accent'));
+        b.style.color = accent === 'rose' ? richRoseAccentColor(b) : richBoldAccentColor(b);
       });
     }
     function sanitizeRichHtml(raw) {
@@ -7412,8 +7567,10 @@
         if (fw === 'bold' || fw === 'bolder' || (Number.isFinite(n) && n >= 600)) {
           const b = document.createElement('b');
           const col = normalizeRichBoldColor(span.style && span.style.color);
+          const accent = normalizeRichAccent(span.getAttribute('data-accent'));
           while (span.firstChild) b.appendChild(span.firstChild);
           if (col) b.style.color = col;
+          if (accent) b.setAttribute('data-accent', accent);
           span.replaceWith(b);
         }
       });
@@ -7427,8 +7584,10 @@
           const tag = child.tagName.toLowerCase();
           if (tag === 'b' || tag === 'strong') {
             const col = normalizeRichBoldColor(child.style && child.style.color);
+            const accent = normalizeRichAccent(child.getAttribute('data-accent'));
             [...child.attributes].forEach((a) => child.removeAttribute(a.name));
             if (col) child.style.color = col;
+            if (accent) child.setAttribute('data-accent', accent);
             walk(child);
             return;
           }
@@ -8478,8 +8637,8 @@
     ];
     const MAIN_TIPS_VB = [
       {
-        role: '身份卡 · 光影透视色彩构图氛围',
-        body: '大标题用买家认得的词：｢光影 · 透视 · 色彩 · 构图 · 氛围｣；副框写「不是录播 · 调灯转视角就懂」（独立文本框）。<span class="warn">勿用「视觉领悟·基础」当主图大标题</span>（店外不认得）。禁价签/极限词/「永久」；勿做成播放器。'
+        role: '身份卡 · 光影透视色彩氛围构图',
+        body: '大标题用买家认得的词：｢光影 · 透视 · 色彩 · 氛围 · 构图｣；副框写「不是录播 · 调灯转视角就懂」（独立文本框）。<span class="warn">勿用「视觉领悟·基础」当主图大标题</span>（店外不认得）。禁价签/极限词/「永久」；勿做成播放器。'
       },
       {
         role: '卡在哪 · 看不见',
@@ -8487,7 +8646,7 @@
       },
       {
         role: '知识线 · 规模',
-        body: '叠字或文本框：光影 → 透视 → 色彩 → 构图 → 氛围。要能看出可交互场景，<strong style="font-weight:400;color:#f3f1ec">严禁</strong>播放器进度条观感。'
+        body: '叠字或文本框：光影 → 透视 → 色彩 → 氛围 → 构图。要能看出可交互场景，<strong style="font-weight:400;color:#f3f1ec">严禁</strong>播放器进度条观感。'
       },
       {
         role: '房间感',
