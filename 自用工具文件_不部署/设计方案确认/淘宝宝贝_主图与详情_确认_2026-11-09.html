@@ -3517,12 +3517,12 @@
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
     /**
-     * 视觉领悟·基础（2026-11-23）：
-     * 知情短 → 攻心引子 → 方法落点 → 进房 → 本支地图 → 规模 → 边界/搭配 → 拍前…
-     * 总览旧块不进默认序（可从模块目录加回）。
+     * 视觉领悟·基础（2026-12-01）：
+     * 知情短 → 详情总览五屏（光影/透视/色彩/构图/氛围）→ 攻心引子 → 方法落点 → 进房 → 本支地图 → 规模 → 边界/搭配 → 拍前…
      */
     const MODULE_PRESET_VB = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
+      { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
       { id: 'hook', type: 'textProse', blockId: 'hook', bh: '攻心·引子', label: '攻心·引子', on: true },
       { id: 'method', type: 'textProse', blockId: 'method', bh: '方法·落点', label: '方法·落点', on: true },
       { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
@@ -3550,7 +3550,8 @@
       { id: 'series', type: 'series', label: '系列', on: true }
     ];
     const VB_MODULE_ORDER = MODULE_PRESET_VB.map((m) => m.id);
-    const VB_NARRATIVE_V = 1;
+    /** 3：总览五屏叠字去 AI 腔 / 禁用「拧」等；不冲其它 detailText 键 */
+    const VB_NARRATIVE_V = 3;
     const VP_MODULE_ORDER = MODULE_PRESET_VP.map((m) => m.id);
     const VP_NARRATIVE_V = 2;
     /**
@@ -3608,10 +3609,9 @@
       return out.length ? out : cloneModules(MODULE_PRESET_PRO);
     }
     function orderVbModules(list) {
-      const drop = { overview: 1 };
       const map = new Map();
       (list || []).forEach((m) => {
-        if (!m || !m.id || drop[m.id]) return;
+        if (!m || !m.id) return;
         if (!map.has(m.id)) map.set(m.id, Object.assign({}, m));
       });
       MODULE_PRESET_VB.forEach((preset) => {
@@ -3841,7 +3841,28 @@
         let dirty = false;
         seedVisionMainBoxesIfEmpty(bag, pid);
         if (bag.vbNarrativeV !== VB_NARRATIVE_V) {
+          /* 升版：排模块；总览改五环主题时只剥旧叠字正文，保留 layout/colors；不删 detailText 键 */
           bag.modules = orderVbModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('vb'));
+          if (bag.overviewCopy && typeof bag.overviewCopy === 'object') {
+            Object.keys(bag.overviewCopy).forEach((k) => {
+              const o = bag.overviewCopy[k];
+              if (!o || typeof o !== 'object') return;
+              const keep = {};
+              if (o.layoutPhone) keep.layoutPhone = o.layoutPhone;
+              if (o.layoutPc) keep.layoutPc = o.layoutPc;
+              if (o.colors && typeof o.colors === 'object') keep.colors = o.colors;
+              /* 旧四屏正文 / nl 分端稿一律丢掉，回落到五环默认叠字 */
+              bag.overviewCopy[k] = keep;
+            });
+          }
+          if (!bag.detailText) bag.detailText = {};
+          if (!bag.detailText.overviewBoard || typeof bag.detailText.overviewBoard !== 'object') {
+            bag.detailText.overviewBoard = {};
+          }
+          const ovFoot = String(bag.detailText.overviewBoard.foot || '').trim();
+          if (!ovFoot || ovFoot === '场景与功能') {
+            bag.detailText.overviewBoard.foot = '光影 → 透视 → 色彩 → 构图 → 氛围';
+          }
           bag.vbNarrativeV = VB_NARRATIVE_V;
           dirty = true;
         } else {
@@ -3850,7 +3871,7 @@
           if (JSON.stringify((bag.modules || []).map((m) => m && m.id)) !== before) dirty = true;
           const ids = new Set((bag.modules || []).map((m) => m && m.id));
           const need = [
-            'topbar', 'hook', 'method', 'region-room', 'map',
+            'topbar', 'overview', 'hook', 'method', 'region-room', 'map',
             'region-course', 'supplement', 'combo', 'important'
           ];
           if (need.some((id) => !ids.has(id))) {
@@ -3858,6 +3879,7 @@
             dirty = true;
           }
         }
+        if (seedVbOverviewSlotsIfEmpty(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -4050,6 +4072,53 @@
         ensure(2, [{ id: prefix + '-m3-sub', text: '光影·透视·色彩·构图·氛围 · 可自己调灯', left: 12, top: 62, scale: 1.0, orient: 'h', color: '#ffffff' }]);
       }
       ensure(4, [{ id: prefix + '-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
+    }
+    /** 领悟·基础总览五屏：空槽才从主图 / 透视图补拼图；已有贴图不覆盖 */
+    const VB_OVERVIEW_PERSPECTIVE_SRC =
+      '/自用工具文件_不部署/设计方案确认/drafts/assets/vb-overview-perspective.jpg';
+    function seedVbOverviewSlotsIfEmpty(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.overview) bag.overview = {};
+      if (!bag.mains) bag.mains = {};
+      let dirty = false;
+      const plan = [
+        { ov: 0, fromMain: 1 },
+        { ov: 1, src: VB_OVERVIEW_PERSPECTIVE_SRC },
+        { ov: 2, fromMain: 2 },
+        { ov: 3, fromMain: 3 },
+        { ov: 4, fromMain: 4 }
+      ];
+      plan.forEach((row) => {
+        const key = String(row.ov);
+        const cur = bag.overview[key];
+        if (slotHasSrc(cur)) return;
+        if (row.src) {
+          bag.overview[key] = normalizeSlot({
+            collage: normalizeCollageState({
+              bg: '#0a0a0a',
+              aspectW: 1,
+              aspectH: 1,
+              exportSide: 2000,
+              layers: [{
+                id: uid(),
+                src: row.src,
+                x: -4,
+                y: -4,
+                w: 108,
+                opacity: 100,
+                shadow: 'off'
+              }]
+            })
+          });
+          dirty = true;
+          return;
+        }
+        const main = bag.mains[String(row.fromMain)];
+        if (!slotHasSrc(main)) return;
+        bag.overview[key] = fillSlotImageOnly(cur || {}, main);
+        if (slotHasSrc(bag.overview[key])) dirty = true;
+      });
+      return dirty;
     }
     function saveModules(pid, list) {
       const bag = productBag(pid);
@@ -4350,13 +4419,13 @@
         bh: '先进来看一眼',
         h3: '｢那间房间｣',
         hint: '不是视频进度条；是进得去的场景。\n灯可调，视角可转；标注在侧，当地图用。',
-        foot: '图位：1～3 张（调灯 / 转角 / 标注在侧）。'
+        foot: ''
       },
       region_course: {
         bh: '规模 · 基础',
         h3: '视觉领悟 · 基础　约 80+ 间',
         hint: '可进房间，可调灯、可转视角。',
-        foot: '下贴：基础课表 / 场景列表长图。'
+        foot: ''
       },
       supplement: {
         h3: '诚实边界',
@@ -4400,7 +4469,11 @@
           '我们不会索要短信验证码、登录密码或支付密码'
         ]
       },
-      series: { h3: '还可以搭配' }
+      series: { h3: '还可以搭配' },
+      overviewBoard: {
+        h3: '',
+        foot: '光影 → 透视 → 色彩 → 构图 → 氛围'
+      }
     };
     /** 视觉领悟·人像（单买）· 与基础同构；攻心另起（格局/标准/房间），不以基础引子复用 */
     const DETAIL_DEFAULTS_VP = {
@@ -4441,13 +4514,13 @@
         bh: '先进来看一眼',
         h3: '｢那间房间｣',
         hint: '不是视频进度条；是进得去的结构 / 造型场景。\\n可转视角；标注在侧，当地图用。',
-        foot: '图位：1～3 张（结构 / 交界 / 标注在侧）。'
+        foot: ''
       },
       region_course: {
         bh: '规模 · 人像',
         h3: '视觉领悟 · 人像　110 间',
         hint: '结构约 8 间（头骨·骨点·肌肉·五官）+ 头部造型规律约 102 间。\\n合计人像理论房间约 110。',
-        foot: '下贴：结构目录、造型规律课表长图。'
+        foot: ''
       },
       supplement: {
         h3: '诚实边界',
@@ -4574,7 +4647,7 @@
           '首先我问你，是否有过这样的体验：刚开始学一样东西，热情很高，进步也快；可刚尝到一点甜头，对自己就慢慢松了劲，在沾沾自喜里停住、甚至开始遗忘。等哪天想重新捡起来，才发现手生得厉害，之前学的东西已经淡了。信心跟着往下掉，然后是焦虑、自责、后悔，再后来被各种事一拖，也就没再继续，最后干脆放弃了。',
           '我那位心理学教授讲过类似的道理：单摆荡到一边之后，本身就有停下来、再摆回另一边的倾向。减肥也是一样。假定你超重 80 磅，先减掉了 20 磅，这头 20 磅往往减得很轻松；可还剩 60 磅的时候，你大概已经不觉得那么难受了，当初逼自己减肥的那股劲儿，也就跟着散了。说白了：人一旦开始成功，就容易停下那些曾经让自己成功的事。',
           '学画画也是这个道理。刚见成效的时候，恰恰最容易把当初那套用功的法子搁下。这是人性。知道了这一点，你就可以有意识地把这一环看住，让自己接着往前走。',
-          '请看以下 ① → ② → ③ → ④ → ⑤ / ① 的这个心理变化过程图。（流程图出图位稍后补）',
+          '请看以下 ① → ② → ③ → ④ → ⑤ / ① 的这个心理变化过程图。',
           '特别是初学者，到了「⑤ 放弃」阶段，会给自己找各种借口，让放弃合理化。大多数人以为卡在 ⑤，其实 ⑤ 只是结果；根本原因在 ③④。',
           '那些把「放弃」合理化的借口，大致是这样：'
         ],
@@ -4592,7 +4665,7 @@
           '注意：自尊心越强、越聪明的人，越容易在这一步倒下。',
           '所以，当你意识到自己开始自责时，要先把情绪稳住，告诉自己：一时的失误没关系，这是人性，不用过多责怪自己（越是自尊强、越聪明的人，越要注意，这往往也是我们传统教育留下的影子）。放松心情，把这次失误当成一段正常经历 —— 你只是走在学习的路上而已。这样，你才能做出正确的抉择：回到第 ① 步，再开始一轮迈向进步的循环。',
           '大多数人以为没能坚持下来，原因出在第 ⑤ 阶段；其实 ⑤ 只是结果，根因在 ③、④。万一中途停了一段：千万不要自责、不要焦虑——自责才是打击信心和积极性的罪魁祸首。放松，调整计划，走入下一个学习循环；不要为放弃的萌芽提供孕育的土壤。',
-          '（红字条出图位稍后补）暂时的失误没关系 · 回到 ① · 不要为放弃的萌芽提供孕育的土壤',
+          '暂时的失误没关系 · 回到 ① · 不要为放弃的萌芽提供孕育的土壤',
           '再往后的年岁里，订单、甲方、交期、褒贬，什么样的人和事都遇上过。有顺的时候，我不再轻易把自己抬到「已经会了」的高度；有磕的时候，也不再急着给自己宣判死刑。画与生活，其实共用同一条起伏：难得一路平坦，常见的是起落之间仍肯回到案前。能在起处收住自满，在落处收回自责，比单次画成一张「像样的」，更像一条真正走得远的路。',
           '最后，还有几句心里话想说透彻。',
           '这一大段写下来，不是为了把你推去买什么、点开什么、开通什么。它的目的只有一个：把我走过的弯路、被生活挨过的打、病床上悟到的那一点东西，掀开给你看。你若从中看见自己，或少摔一跤、少怪自己一次——对我而言，这已经是最大的满足。',
@@ -4645,25 +4718,26 @@
         bh: '先进来看一眼',
         h3: '｢那间房间｣',
         hint: '不是视频进度条；是进得去的场景。',
-        foot: '图位：1～2 张（灯可拧 / 视角可转 / 标注在侧）。'
+        foot: ''
       },
       region_courseBase: {
         bh: '规模 · 基础',
         h3: '视觉领悟 · 基础　约 80+ 间',
         hint: '光影结构 → 透视 → 色彩 → 构图 → 氛围。\n按这条知识线排开的可进房间（可调灯、可转视角）。',
-        foot: '下贴：基础课表 / 场景列表长图。'
+        foot: ''
       },
       region_coursePort: {
         bh: '规模 · 人像',
         h3: '视觉领悟 · 人像　110 间',
         hint: '头骨·骨点·肌肉 3 间 · 五官 5 间——3D 结构房间（专攻结构，光影面板从简）。\n头部造型规律 102 间——外轮廓 / 明暗交界。\n合计人像理论房间 110。',
-        foot: '下贴：结构目录、造型规律课表长图。\n单买写生室或三工具，不含本系列。'
+        /* 原「下贴：…」生产备注已删；买家可读的边界句保留 */
+        foot: '单买写生室或三工具，不含本系列。'
       },
       region_desk: {
         bh: '规模 · 写生室',
         h3: '写生室　208 间',
         hint: '静物写生 61 · 肖像写生 147。\n专门用来「练会」的房间。',
-        foot: '下贴：写生场景列表长图。'
+        foot: ''
       },
       region_tools: {
         bh: '货 · 三工具',
@@ -5144,34 +5218,39 @@
         ],
         overviewCards: [
           {
-            role: '这是什么',
-            kicker: '手绘工坊 · 可进的房间',
-            title: '光影 · 透视 · 色彩 · 构图 · 氛围',
-            body: '背了一堆术语还是不会画？这里给你的是可进的 3D 房间：光影、透视、色彩、构图、氛围，按知识线排开——千言万语，不如一眼。',
-            tag: '兑换码 · 一次开通，长期可用'
+            role: '光影',
+            kicker: '',
+            title: '光影',
+            body: '灯的位置一变，明暗交界跟着变。进来可以自己调灯、转视角，把交界看清楚。',
+            tag: '可调灯 · 可转视角'
           },
           {
-            role: '卡在哪',
-            kicker: '你是不是也这样',
-            title: '口诀背熟了，\n眼睛还是看不见？',
-            body: '不是少看一段视频，是缺一间能自己调灯、转视角、亲眼对上明暗的房间。',
+            role: '透视',
+            kicker: '',
+            title: '透视',
+            body: '远近、灭点、物体在空间里怎么摆，进房间转视角就能看。',
+            tag: '几何透视'
+          },
+          {
+            role: '色彩',
+            kicker: '',
+            title: '色彩',
+            body: '冷暖会互相影响。改环境色和物色，看颜色怎么跟着变。',
             tag: ''
           },
           {
-            role: '你得到什么',
-            kicker: '开通后你得到',
-            title: '基础课件 · 约 80+ 间',
-            body: '光影结构 → 透视 → 色彩 → 构图 → 氛围；浏览器打开就能进。',
-            bullets: [],
+            role: '构图',
+            kicker: '',
+            title: '构图',
+            body: '重心、留白、疏密怎么摆。在房间里挪东西、换角度看。',
             tag: ''
           },
           {
-            role: '怎么开通',
-            kicker: '怎么开始用',
-            title: '三步开通',
-            body: '① 拍下收码 → ② 按发货说明打开官网 → ③ 会员页粘贴兑换',
-            bullets: [],
-            tag: '不是账号密码 · 不是网盘整站课'
+            role: '氛围',
+            kicker: '',
+            title: '氛围',
+            body: '同一组东西，灯和环境一变，感觉就不一样。进房间看最直接。',
+            tag: '约 80+ 间'
           }
         ],
         custom: false
@@ -6682,6 +6761,26 @@
       const t = String(s == null ? '' : s);
       return isEditorTipText(t) ? '' : t;
     }
+    /** 生产备注（下贴 / 图位…）：编辑态与预览都不要，碍眼且不进详情 */
+    function isProdNoteLine(line) {
+      const t = String(line == null ? '' : line).trim();
+      if (!t) return false;
+      if (/^(下贴|图位)[:：]/.test(t)) return true;
+      if (/^图位/.test(t)) return true;
+      /* 整句只有「下贴…长图」类内部指令 */
+      if (/^(下贴|待贴|此处贴|此处下贴)/.test(t)) return true;
+      return false;
+    }
+    function sanitizeBuyerFoot(s) {
+      let raw = String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
+      if (!raw) return '';
+      /* 旧草稿偶发用 <br> 拼「下贴」+ 买家句 */
+      raw = raw.replace(/<br\s*\/?>/gi, '\n');
+      const kept = raw.split(/\n+/).map(function (l) {
+        return String(l || '').replace(/<[^>]+>/g, '').trim();
+      }).filter(Boolean).filter(function (l) { return !isProdNoteLine(l); });
+      return kept.join('\n');
+    }
     function resolveDetailBlock(pid, blockId) {
       const defs = detailDefaultsFor(pid);
       const def = defs[blockId] || {};
@@ -6693,6 +6792,9 @@
       });
       if (Object.prototype.hasOwnProperty.call(out, 'hint')) {
         out.hint = sanitizeBuyerHint(out.hint);
+      }
+      if (Object.prototype.hasOwnProperty.call(out, 'foot')) {
+        out.foot = sanitizeBuyerFoot(out.foot);
       }
       return out;
     }
@@ -7746,11 +7848,14 @@
       let bhShow = txt.bh || region.bh;
       let h3Show = txt.h3 || region.title;
       let hintShow = sanitizeBuyerHint(txt.hint || '');
-      let footText = (txt.foot != null && txt.foot !== '') ? txt.foot : (region.foot || '');
+      let footText = sanitizeBuyerFoot(
+        (txt.foot != null && String(txt.foot).trim() !== '') ? txt.foot : (region.foot || '')
+      );
       if (region.id === 'scale') {
         if (/课表|课程/.test(String(bhShow || ''))) bhShow = region.bh;
         if (/课表|课程/.test(String(h3Show || ''))) h3Show = region.title;
-        if (/课表|课程/.test(String(footText || ''))) footText = region.foot || '更多场景持续增加…';
+        const scaleFoot = sanitizeBuyerFoot(region.foot || '更多场景持续增加…');
+        if (/课表|课程/.test(String(footText || ''))) footText = scaleFoot || '更多场景持续增加…';
       }
       let listHtml = '';
       let picOrd = 0;

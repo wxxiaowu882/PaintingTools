@@ -143,6 +143,172 @@
       text-overflow: ellipsis;
       padding: 0 4px;
     }
+    /* 文案叠字：共用内容；位置/字号/框宽/行距分端 */
+    .tx-host { position: relative; }
+    .tx {
+      z-index: 5;
+      color: inherit;
+      outline: none;
+      cursor: text;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.85);
+      box-sizing: border-box;
+      min-height: 1em;
+      pointer-events: auto;
+    }
+    .tx.is-selected {
+      outline: 1px dashed rgba(203,184,146,0.65);
+      outline-offset: 2px;
+      background: rgba(0,0,0,0.18);
+    }
+    .tx-handle {
+      position: absolute;
+      left: -2px; top: -2px;
+      width: 12px; height: 12px;
+      border-radius: 2px;
+      background: rgba(203,184,146,0.85);
+      cursor: move;
+      z-index: 6;
+      display: none;
+    }
+    .tx.is-selected .tx-handle { display: block; }
+    .cine .cap, .hero .copy, .desk-hero .copy {
+      pointer-events: none;
+    }
+    .cine .cap .tx, .hero .copy .tx, .desk-hero .copy .tx,
+    .cine .cap .tx-handle, .hero .copy .tx-handle, .desk-hero .copy .tx-handle,
+    .cine .cap .num {
+      pointer-events: auto;
+    }
+    /* 商品卡叠排：默认跟提交版 cap 内流式排版；拖过后才绝对定位 */
+    .cine .cap .tx-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      text-align: left;
+      position: relative;
+      width: auto;
+    }
+    .cine .cap .tx-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.35em;
+      width: 100%;
+    }
+    .cine .cap .tx-title-row > .num {
+      flex: 0 0 auto;
+      display: inline-block;
+      margin: 0;
+      padding-top: 0.12em;
+      font-style: normal;
+      font-weight: 300;
+      letter-spacing: 0;
+      color: rgba(203,184,146,0.55);
+      text-shadow: 0 1px 8px rgba(0,0,0,0.75);
+      pointer-events: auto;
+      cursor: move;
+      user-select: none;
+      touch-action: none;
+    }
+    .cine .cap .tx-title-row > .num.is-selected {
+      outline: 1px dashed rgba(203,184,146,0.65);
+      outline-offset: 2px;
+      background: rgba(0,0,0,0.18);
+    }
+    .cine .cap .tx-title-row,
+    .cine .cap .tx-stack {
+      overflow: visible;
+    }
+    .cine .cap .tx-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: #fff;
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.85);
+    }
+    /* 宽±写入内联 width/flex 后，以像素框为准，不再被 flex 收缩折行 */
+    .cine .cap .tx-desc {
+      display: block;
+      font-size: 11px;
+      color: rgba(255,255,255,0.68);
+      line-height: 1.45;
+      font-weight: 300;
+      margin: 0;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+    }
+    /* pair 默认（桌面也会吃）；手机在下方用更高优先级覆盖 */
+    .pair .cine .cap .tx-title { font-size: 12px; }
+    .pair .cine .cap .tx-desc { font-size: 10px; line-height: 1.45; }
+    .desk .pair .cine .cap .tx-title { font-size: 15px; }
+    .desk .pair .cine .cap .tx-desc { font-size: 12.5px; line-height: 1.45; }
+    .desk .cine .cap .tx-title { font-size: 15px; }
+    .desk .cine .cap .tx-desc { font-size: 12.5px; }
+    /* 手机商品卡文案：专为窄栏重排（底边距 / 题述间距 / 折行行距 / 编号对齐） */
+    .phone .cine .cap .tx-title-row {
+      align-items: baseline;
+      gap: 0.28em;
+    }
+    .phone .cine .cap .tx-title-row > .num {
+      padding-top: 0;
+      font-size: 0.92em;
+      line-height: inherit;
+      transform: translateY(-0.02em);
+    }
+    .phone .pair .cine .cap {
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+    }
+    .phone .pair .cine .cap .tx-stack { gap: 6px; }
+    .phone .pair .cine .cap .tx-title {
+      font-size: 12.5px;
+      line-height: 1.32;
+      letter-spacing: 0.04em;
+    }
+    .phone .pair .cine .cap .tx-desc {
+      font-size: 10px;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+    }
+    .phone .tools .cine .cap {
+      left: 7px;
+      right: 7px;
+      bottom: 12px;
+    }
+    .phone .tools .cine .cap .tx-stack { gap: 4px; }
+    .phone .tools .cine .cap .tx-title {
+      font-size: 11px;
+      line-height: 1.28;
+      letter-spacing: 0.03em;
+    }
+    .phone .tools .cine .cap .tx-desc {
+      font-size: 8.5px;
+      line-height: 1.48;
+      letter-spacing: 0;
+    }
+    .phone .cine .cap .tx {
+      min-height: 0;
+    }
+    .studio-cap .tx {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.48em;
+      font-weight: 300;
+      color: rgba(243, 241, 236, 0.52);
+      text-indent: 0.48em;
+      text-shadow: 0 2px 28px rgba(0, 0, 0, 0.75);
+    }
+    .desk .studio-cap .tx { font-size: 15px; letter-spacing: 0.55em; text-indent: 0.55em; }
+    .phone .studio-cap .tx { font-size: 10px; letter-spacing: 0.36em; text-indent: 0.36em; }
+    .zone-h .tx { display: inline-block; min-width: 2em; }
+    .pro-copy .tx, .course-copy .tx { display: block; }
+    .checkout-close { pointer-events: auto; }
+    .checkout-close .tx { display: inline; }
+    #txDock[hidden] { display: none !important; }
 
     .stages {
       display: block;
@@ -219,12 +385,14 @@
       gap: 12px;
       margin: 0 2px 14px;
     }
-    .zone-h span {
+    .zone-h span,
+    .zone-h .tx {
       font-size: 10px;
       letter-spacing: 0.3em;
       color: var(--dim);
       white-space: nowrap;
       font-weight: 300;
+      text-shadow: none;
     }
     .zone-h i {
       flex: 1; height: 1px;
@@ -712,6 +880,7 @@
     .pair .cine { min-height: 210px; margin: 0; }
     .pair .cine .cap b { font-size: 12px; }
     .pair .cine .cap span { font-size: 10px; }
+    /* tx 已在上方对齐；保留 b/span 规则兼容旧 markup */
 
     .quiet {
       display: grid;
@@ -769,24 +938,32 @@
       letter-spacing: 0.06em;
       line-height: 1.55;
       color: var(--dim);
+      /* 只改淡色时勿折行；整句保持一行 */
+      white-space: nowrap;
     }
-    .checkout-close .checkout-line .scope {
-      color: rgba(203,184,146,0.48);
+    /* 比原稿略淡一点即可（原稿约 0.48 / 0.42），不要压太狠 */
+    .checkout-close .checkout-line .scope,
+    .checkout-close .checkout-line .tx.scope {
+      color: rgba(203,184,146,0.40) !important;
       letter-spacing: 0.1em;
+      text-shadow: none;
     }
     .checkout-close .checkout-line .dot {
       display: inline-block;
       margin: 0 0.55em;
-      opacity: 0.45;
+      opacity: 0.38;
+      color: rgba(243,241,236,0.4);
     }
-    .checkout-close .checkout-line .path {
-      color: rgba(243,241,236,0.42);
+    .checkout-close .checkout-line .path,
+    .checkout-close .checkout-line .tx.path {
+      color: rgba(243,241,236,0.36) !important;
       letter-spacing: 0.08em;
+      text-shadow: none;
     }
     .checkout-close .checkout-line .arrow {
       display: inline-block;
       margin: 0 0.28em;
-      color: rgba(203,184,146,0.35);
+      color: rgba(203,184,146,0.32);
       letter-spacing: 0;
     }
     .checkout-close::after {
@@ -870,7 +1047,12 @@
     .desk .work-grid .slot.is-empty::before { font-size: 12px; letter-spacing: 0.22em; }
     .desk .zone { padding: 10px 0 8px; }
     .desk .pair { gap: 14px; }
-    .desk .pair .cine { min-height: 300px; }
+    /* ①②⑥⑦：PC 竖海报比（3:4），比扁横卡更展陈；仍宽于工具卡 1:2.2，不抢型 */
+    .desk .pair .cine {
+      min-height: 0;
+      aspect-ratio: 3 / 4;
+      border-radius: 4px;
+    }
     /* 手机三工具：窄窗 PC 那种一行三列竖长卡 */
     .phone .tools {
       display: grid;
@@ -884,11 +1066,10 @@
       aspect-ratio: 1 / 2.2;
       border-radius: 8px;
     }
-    .phone .tools .cine .cap { left: 8px; right: 8px; bottom: 10px; }
     .phone .tools .cine .cap b { font-size: 11px; margin-bottom: 3px; }
     .phone .tools .cine .cap span {
       font-size: 8.5px;
-      line-height: 1.35;
+      line-height: 1.48;
     }
 
     .desk .tools {
@@ -1241,16 +1422,25 @@
       <span class="save-status" id="saveStatus">保存状态：加载中…</span>
     </div>
   </div>
+  <div class="float-dock float-dock-top" id="txDock" hidden aria-label="文案排版" style="top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:min(560px,calc(100vw - 16px));">
+    <span class="save-status" id="txDockLabel">文案</span>
+    <button type="button" data-tx-act="fs-" title="缩小字号（仅本端）">字−</button>
+    <button type="button" data-tx-act="fs+" title="放大字号（仅本端）">字+</button>
+    <button type="button" data-tx-act="w-" title="收窄本框（商品卡按像素；仅本端）">宽−</button>
+    <button type="button" data-tx-act="w+" title="加宽本框（商品卡按像素，每次约 10px；仅本端）">宽+</button>
+    <button type="button" data-tx-act="lh-" title="减小行距（仅本端）">行−</button>
+    <button type="button" data-tx-act="lh+" title="加大行距（仅本端）">行+</button>
+  </div>
 
   <div class="wrap">
     <h1 class="page-h">深色画室 · 高规格首页 v2（可调图）</h1>
     <p class="page-lead">
-      手机 / 电脑分时预览（与详情确认页同交互）：手机壳固定 <b>340</b>，电脑壳固定 <b>750</b>（基础版右栏）。同一套图参；PC 为主设计。悬停图片 → 编辑。约画：左图右文卡（作品格暂藏）。页末工作室氛围带可调溶边 / 暖度。短码路径在 Pro 下轻脚注。
-      <strong>设置会写入仓库文件</strong>，关掉 Cursor / 换浏览器也能恢复（不只靠内嵌浏览器缓存）。
+      手机 / 电脑分时预览：手机壳 <b>340</b>，电脑壳 <b>750</b>。图与文均可调；<b>文案内容两端共用</b>，字号 / 框宽 / 行距 / 位置<strong>分端独立</strong>（点字 → 底栏字±宽±行±；商品卡① / 标题 / 副文<strong>各自单独拖</strong>，互不连带；方向键微调，Shift 加大步长）。Enter 换行写入共用文案；自动折行随框宽分端变化。
+      <strong>设置会写入仓库文件</strong>。
     </p>
     <div class="page-note">
-      <b>怎么才算记住</b>：换图 / 调参后务必点编辑窗的<strong>「完成」</strong>（或顶栏「保存到仓库」）。只换图不点完成 = 不会写入。<br />
-      <b>落盘位置</b>：`设计方案确认/淘宝店铺装修_深色画室_槽位状态.json`；本机换的图 → `atelier-src/user-slots/`。刷新后应显示「已从仓库文件恢复」。
+      <b>怎么才算记住</b>：改图点编辑窗「完成」；改字自动记草稿，仍须顶栏<strong>「保存到仓库」</strong>落盘。<br />
+      <b>落盘位置</b>：`设计方案确认/淘宝店铺装修_深色画室_槽位状态.json`（含 copyBag）；本机换的图 → `atelier-src/user-slots/`。
     </div>
 
     <div class="stages">
@@ -1320,10 +1510,12 @@
     </div>
   </div>
 
+  <script src="./tb-shop-home-copy-edit.js"></script>
   <script>
     const B = '/%E8%87%AA%E7%94%A8%E5%B7%A5%E5%85%B7%E6%96%87%E4%BB%B6_%E4%B8%8D%E9%83%A8%E7%BD%B2/%E6%B7%98%E5%AE%9D%E5%BA%97%E9%93%BA%E8%A3%85%E4%BF%AE%E7%B4%A0%E6%9D%90_2026-11/atelier-src/';
     // 换 key，避免上一版可编辑页的 localStorage 把默认观感带偏
     const STORE_KEY = 'taobao-atelier-v2-editable-2026-11-08-studio-copy';
+    const COPY_STORE_KEY = 'taobao-atelier-v2-copy-2026-11-30';
     const SLOTS_API = '/__api/taobao-atelier-slots';
     const CUSTOM_IDS = ['c1', 'c2', 'c3', 'c4', 'c5']; // 轮播暂藏，槽位保留便于以后开回
     const GRID_IDS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12'];
@@ -1466,9 +1658,22 @@
       return !slotsLookLikeDefaults(slots);
     }
 
+    function loadCopyFromLocal() {
+      try {
+        const raw = localStorage.getItem(COPY_STORE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) { return null; }
+    }
+    function saveCopyLocal() {
+      try {
+        if (window.TbHomeCopy) localStorage.setItem(COPY_STORE_KEY, JSON.stringify(window.TbHomeCopy.exportBag()));
+      } catch (e) {}
+    }
     async function loadStateAsync() {
       let disk = null;
       let diskSavedAt = '';
+      let diskCopy = null;
       try {
         const res = await fetch(SLOTS_API, { cache: 'no-store' });
         if (res.ok) {
@@ -1476,21 +1681,28 @@
           if (data && data.exists && data.slots) {
             disk = mergeSlots(data.slots);
             diskSavedAt = data.savedAt || '';
+            if (data.copyBag) diskCopy = data.copyBag;
           }
         }
       } catch (e) {
         /* 静态服务未开或旧版无此 API */
       }
       const local = loadStateFromLocal();
+      const localCopy = loadCopyFromLocal();
+      if (window.TbHomeCopy) {
+        window.TbHomeCopy.importBag(diskCopy || localCopy || null);
+      }
 
       // 仓库若只是「纯默认」而浏览器缓存里有你调过的，优先用缓存并提示马上落盘
       if (disk && slotsLookLikeDefaults(disk) && local && slotsDifferFromDefaults(local)) {
         setSaveStatus('发现浏览器里有你调过的参数，仓库还是默认。请点「立即保存到仓库」以免再丢。', false);
+        if (window.TbHomeCopy && localCopy && !diskCopy) window.TbHomeCopy.importBag(localCopy);
         return local;
       }
       if (disk) {
         setSaveStatus('已从仓库文件恢复 · ' + diskSavedAt, true);
         try { localStorage.setItem(STORE_KEY, JSON.stringify(disk)); } catch (e) {}
+        saveCopyLocal();
         return disk;
       }
       if (local) {
@@ -1514,9 +1726,14 @@
 
     async function persistToDisk() {
       setSaveStatus('正在写入仓库…', null);
-      const body = { slots: slotsPayloadForDisk(), images: pendingImages };
+      const body = {
+        slots: slotsPayloadForDisk(),
+        images: pendingImages,
+        copyBag: window.TbHomeCopy ? window.TbHomeCopy.exportBag() : undefined
+      };
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify(body.slots));
+        saveCopyLocal();
       } catch (e) {}
       try {
         const res = await fetch(SLOTS_API, {
@@ -1535,6 +1752,7 @@
         }
         setSaveStatus('已写入仓库 · ' + (data.savedAt || new Date().toLocaleString()), true);
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+        saveCopyLocal();
         return true;
       } catch (e) {
         setSaveStatus('仓库写入失败（请确认本地 18080 服务是新版）。已尽量记入浏览器缓存。' + (e.message || ''), false);
@@ -1545,6 +1763,7 @@
     function saveState() {
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify(slotsPayloadForDisk()));
+        saveCopyLocal();
       } catch (e) {}
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { persistToDisk(); }, 400);
@@ -1685,10 +1904,9 @@
     }
 
     function studioHtml() {
-      const title = (state.studio && state.studio.title) || DEFAULTS.studio.title || '工作中…';
-      return `<div class="studio-band" aria-label="工作室 · 工作中">
+      return `<div class="studio-band tx-host" aria-label="工作室 · 工作中">
         ${slotHtml('studio')}
-        <div class="studio-cap"><span>${title}</span></div>
+        <div class="studio-cap">${window.TbHomeCopy.markup('studioTitle')}</div>
       </div>`;
     }
 
@@ -1698,63 +1916,61 @@
     }
 
     function cine(id, extra) {
-      const d = DEFAULTS[id];
-      const num = d.num ? `<i class="num">${d.num}</i>` : '';
-      return `<article class="cine ${extra || ''}">
+      const tKey = id + 'Title';
+      const dKey = id + 'Desc';
+      const d = DEFAULTS[id] || {};
+      const num = d.num
+        ? `<i class="num" data-tx-num="${id}Num" aria-hidden="true">${d.num}</i>`
+        : '';
+      /* 标题+副文底部叠排；编号独立可拖，不进可编辑正文 */
+      return `<article class="cine tx-host ${extra || ''}">
         ${slotHtml(id)}
-        <div class="cap"><b>${num}${d.title}</b><span>${d.desc}</span></div>
+        <div class="cap"><div class="tx-stack" data-tx-stack="${tKey}"><div class="tx-title-row">${num}${window.TbHomeCopy.markup(tKey, 'tx-title')}</div>${window.TbHomeCopy.markup(dKey, 'tx-desc')}</div></div>
       </article>`;
     }
 
     function proCardHtml() {
       const d = DEFAULTS.pro;
-      // logo 固定用素材，不吃旧槽位里的人像图
-      const pack = d.pack
-        ? `<p class="pro-pack">${d.pack}</p>`
-        : '';
       return `<article class="pro-card" aria-label="Pro 高级会员">
         <div class="pro-logo"><img src="${d.src}" alt="Pro logo" draggable="false" /></div>
-        <div class="pro-copy">
-          <div class="pro-kicker">高级会员</div>
-          <h3 class="pro-title">${d.title}</h3>
+        <div class="pro-copy tx-host">
+          ${window.TbHomeCopy.markup('proKicker', 'pro-kicker')}
+          ${window.TbHomeCopy.markup('proTitle', 'pro-title')}
           <i class="pro-rule" aria-hidden="true"></i>
-          <p class="pro-desc">${d.desc}</p>
-          ${pack}
+          ${window.TbHomeCopy.markup('proDesc', 'pro-desc')}
+          ${window.TbHomeCopy.markup('proPack', 'pro-pack')}
         </div>
       </article>`;
     }
 
     function courseCardHtml() {
-      const d = DEFAULTS.course;
       return `<article class="course-card" aria-label="水彩人像课">
-        <div class="course-copy">
-          <div class="course-kicker">${d.kicker || '课预告 · 0基础可学'}</div>
-          <h3 class="course-title">${d.title}</h3>
+        <div class="course-copy tx-host">
+          ${window.TbHomeCopy.markup('courseKicker', 'course-kicker')}
+          ${window.TbHomeCopy.markup('courseTitle', 'course-title')}
           <i class="course-rule" aria-hidden="true"></i>
-          <p class="course-desc"><span class="course-desc-line">${d.desc}</span></p>
-          <p class="course-note">${d.note || '敬请期待…'}</p>
+          ${window.TbHomeCopy.markup('courseDesc', 'course-desc')}
+          ${window.TbHomeCopy.markup('courseNote', 'course-note')}
         </div>
         <div class="course-cover">${slotHtml('course')}</div>
       </article>`;
     }
 
     function customCardHtml() {
-      const d = DEFAULTS.custom;
-      // 与水彩课同构，DOM 顺序改为左封面右文案
       return `<article class="course-card custom-card" aria-label="约一幅肖像画">
         <div class="course-cover">${slotHtml('custom')}</div>
-        <div class="course-copy">
-          <div class="course-kicker">${d.kicker || '肖像定制'}</div>
-          <h3 class="course-title">${d.title}</h3>
+        <div class="course-copy tx-host">
+          ${window.TbHomeCopy.markup('customKicker', 'course-kicker')}
+          ${window.TbHomeCopy.markup('customTitle', 'course-title')}
           <i class="course-rule" aria-hidden="true"></i>
-          <p class="course-desc"><span class="course-desc-line">${d.desc}</span></p>
+          ${window.TbHomeCopy.markup('customDesc', 'course-desc')}
           <div class="course-note-block">
             <div class="course-heart-mark" aria-hidden="true" title="订画是一种爱心的表达">
               <i class="dash"></i>
               <span class="course-heart"></span>
               <i class="dash"></i>
             </div>
-            <p class="course-note">${d.note || '纪念 · 礼物 · 画你所爱'}</p>
+            ${window.TbHomeCopy.markup('customNote', 'course-note')}
           </div>
         </div>
       </article>`;
@@ -1779,41 +1995,42 @@
     }
 
     function checkoutCloseHtml() {
-      // 轻脚注：说明上文三段怎么开通；不做成可点卡片
-      return `<div class="checkout-close" aria-hidden="true">
+      /* 必须用 span：div 进 p 会被浏览器拆出，淡色 class 套不上 */
+      return `<div class="checkout-close">
         <p class="checkout-line">
-          <span class="scope">写生室 · 工具 · 视觉领悟 · Pro</span><span class="dot">·</span><span class="path">拍下收短码<span class="arrow">→</span>官网兑换<span class="arrow">→</span>即时开通</span>
+          ${window.TbHomeCopy.markup('checkoutScope', 'scope', 'span')}
+          <span class="dot">·</span>
+          ${window.TbHomeCopy.markup('checkoutPath', 'path', 'span')}
         </p>
       </div>`;
     }
 
     function zones(isDesk) {
-      // 手机 / PC 均为一行三列；手机用竖长比例（对齐窄窗 PC 观感）
       const tools = `<div class="tools">${cine('jie', 'tool')}${cine('se', 'tool')}${cine('mu', 'tool')}</div>`;
       return `
       <section class="zone">
-        <div class="zone-h"><span>在线写生室</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zoneStudio')}<i></i></div>
         <div class="pair">${cine('geo')}${cine('port')}</div>
       </section>
       <section class="zone">
-        <div class="zone-h"><span>新手工具</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zoneTools')}<i></i></div>
         ${tools}
       </section>
       <section class="zone">
-        <div class="zone-h"><span>视觉领悟</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zoneVision')}<i></i></div>
         <div class="pair">${cine('vb')}${cine('vp')}</div>
       </section>
       <section class="zone">
-        <div class="zone-h"><span>高级会员</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zonePro')}<i></i></div>
         ${proCardHtml()}
         ${checkoutCloseHtml()}
       </section>
       <section class="zone zone-after-checkout">
-        <div class="zone-h"><span>水彩人像课</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zoneCourse')}<i></i></div>
         ${courseCardHtml()}
       </section>
       <section class="zone">
-        <div class="zone-h"><span>约画</span><i></i></div>
+        <div class="zone-h">${window.TbHomeCopy.markup('zoneCustom')}<i></i></div>
         ${customCardHtml()}
         ${workGridHtml()}
       </section>
@@ -1864,23 +2081,23 @@
     function render() {
       stopCarousels();
       document.getElementById('phone').innerHTML = `
-        <header class="hero">
+        <header class="hero tx-host">
           ${slotHtml('heroPhone')}
           <div class="copy">
-            <div class="who">童画师吴晓 · 手绘工坊</div>
-            <div class="title">人物画学习 · 工具 · 肖像定制</div>
-            <div class="warm">做你喜欢的事</div>
+            ${window.TbHomeCopy.markup('heroWho', 'who')}
+            ${window.TbHomeCopy.markup('heroTitle', 'title')}
+            ${window.TbHomeCopy.markup('heroWarm', 'warm')}
           </div>
         </header>
         ${zones(false)}`;
 
       document.getElementById('desk').innerHTML = `
-        <header class="desk-hero">
+        <header class="desk-hero tx-host">
           ${slotHtml('heroDesk')}
           <div class="copy">
-            <div class="who">童画师吴晓 · 手绘工坊</div>
-            <div class="title">人物画学习 · 工具 · 肖像定制</div>
-            <div class="warm">做你喜欢的事</div>
+            ${window.TbHomeCopy.markup('heroWho', 'who')}
+            ${window.TbHomeCopy.markup('heroTitle', 'title')}
+            ${window.TbHomeCopy.markup('heroWarm', 'warm')}
           </div>
         </header>
         <div class="desk-body">
@@ -1888,6 +2105,7 @@
         </div>`;
       paintAll();
       bindCarousels();
+      if (window.TbHomeCopy) window.TbHomeCopy.afterRender(document);
     }
 
     function openEditor(id) {
@@ -2135,6 +2353,7 @@
         b.classList.toggle('on', b.getAttribute('data-view') === homeView);
       });
       try { localStorage.setItem(VIEW_STORE_KEY, homeView); } catch (_e) {}
+      if (window.TbHomeCopy) window.TbHomeCopy.applyAll(document);
     }
     document.querySelectorAll('#homeViewToggle [data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2145,6 +2364,13 @@
       const saved = localStorage.getItem(VIEW_STORE_KEY);
       if (saved === 'phone' || saved === 'pc') homeView = saved;
     } catch (_e) {}
+
+    if (window.TbHomeCopy) {
+      window.TbHomeCopy.init({
+        getMode: function () { return homeView; },
+        onDirty: function () { saveState(); }
+      });
+    }
     applyHomeView(homeView);
 
     bindControls();
