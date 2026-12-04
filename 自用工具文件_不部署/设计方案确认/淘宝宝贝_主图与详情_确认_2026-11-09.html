@@ -4,14 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>设计确认 · 淘宝宝贝主图与详情 · 含约画两品</title>
-  <script>
-    /* 尽早打标：Cursor 内嵌顶缘裁切，顶栏 sticky 需下移（见 html.is-cursor-embed） */
-    try {
-      if (/Cursor\//i.test(navigator.userAgent || '')) {
-        document.documentElement.classList.add('is-cursor-embed');
-      }
-    } catch (e) {}
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- 与官网首页「手绘工坊」同栈：Inter + 苹方 / 微软雅黑（中文走系统无衬线，非宋体） -->
@@ -31,51 +23,12 @@
       --title-on-black: rgba(228, 218, 198, 0.88);
     }
     * { box-sizing: border-box; }
-    /*
-     * Cursor 内嵌浏览器实踩：window/document 深滚动后截图/合成整屏涂黑或顶黑空。
-     * 本页把滚动关进 #tbPageScroll，html/body 永远一屏高，window.scrollY 恒为 0。
-     * 仅本确认页；不影响站内其它详情。
-     */
-    html {
-      height: 100%;
-      overflow: hidden;
-    }
     body {
       margin: 0;
-      height: 100%;
-      overflow: hidden;
       background: #020202;
       color: var(--ink);
       font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
       font-weight: 300;
-    }
-    /*
-     * 外壳不滚；顶栏占位；#tbPageMain 才内滚。
-     * 禁用 sticky：Cursor 内嵌会出现「看得见顶栏、点到的却是下面主图」（命中错位）。
-     */
-    #tbPageScroll {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-sizing: border-box;
-    }
-    /*
-     * Cursor 顶缘裁切 ~52px：勿用外壳 padding（会点到空白、品类无反应）。
-     * 把可点顶栏自身向上加高，裁切后仍看得见按钮，点空白垫高区也能按 X 命中品类。
-     */
-    html.is-cursor-embed .float-dock-top {
-      margin-top: 0;
-      padding-top: 52px;
-      border-radius: 0 0 12px 12px;
-    }
-    #tbPageMain {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
     }
     .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 18px 120px; }
     h1 {
@@ -150,6 +103,8 @@
      * 顶栏：flex 占位（非 sticky/fixed），与可点区域同一位置。横滑只在 .float-dock-scroll。
      */
     .float-dock {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 0px));
       z-index: 10060;
       display: flex;
       flex-direction: row;
@@ -159,33 +114,22 @@
       pointer-events: none;
     }
     .float-dock-top {
-      position: relative;
-      flex: 0 0 auto;
-      z-index: 10060;
-      margin: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px));
+      left: max(8px, env(safe-area-inset-left, 0px));
+      right: max(8px, env(safe-area-inset-right, 0px));
       max-width: none;
       width: auto;
       justify-content: flex-start;
       pointer-events: auto;
-      padding: 0;
-      border-radius: 12px;
-      background: #1c1814;
-      border: 1px solid rgba(203,184,146,0.55);
-      box-shadow: 0 8px 22px rgba(0,0,0,0.55);
-      overflow: visible;
-    }
-    .float-dock-scroll {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 5px;
-      width: 100%;
       padding: 5px 7px;
+      border-radius: 12px;
+      background: rgba(10, 8, 6, 0.94);
+      border: 1px solid rgba(203,184,146,0.32);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
-      pointer-events: auto;
     }
     .float-dock-top .top-tabs {
       display: flex;
@@ -4192,11 +4136,6 @@
       height: 100%;
     }
     /* 拼图会话：只锁内滚容器，绝不改 body 为 fixed（Cursor 会顶黑空） */
-    html.collage-page-locked #tbPageMain {
-      overflow: hidden !important;
-      overscroll-behavior: none !important;
-      touch-action: none;
-    }
     html.collage-page-locked .collage-side,
     html.collage-page-locked .collage-stage-wrap {
       touch-action: pan-y;
@@ -4471,23 +4410,7 @@
   </style>
 </head>
 <body>
-  <div id="tbPageScroll">
-  <!-- 顶栏 flex 占位（非 sticky）；滚动只在 #tbPageMain，避免「看见顶栏、点到主图」 -->
-  <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
-    <div class="float-dock-scroll" id="floatDockScroll">
-      <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="品类"></div>
-      <div class="top-gap" aria-hidden="true"></div>
-      <div class="top-views float-dock-left" id="floatDockView" aria-label="详情宽度">
-        <button type="button" data-view="phone" class="on" title="手机端详情宽度预览（固定 360）">手机</button>
-        <button type="button" data-view="pc" title="电脑端详情宽度预览（淘宝个人店固定 750）">电脑</button>
-      </div>
-      <div class="top-ops float-dock-right" id="floatDock" aria-label="常用操作">
-        <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
-        <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览</button>
-      </div>
-    </div>
-  </div>
-  <div id="tbPageMain">
+
   <div class="wrap">
     <h1>淘宝宝贝 · 主图与详情 · 设计确认</h1>
     <p class="lead">
@@ -4514,6 +4437,18 @@
       回复例如 <strong>预览 OK</strong>。未定稿不实施千牛。
     </div>
 
+    <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
+      <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="品类"></div>
+      <div class="top-gap" aria-hidden="true"></div>
+      <div class="top-views float-dock-left" id="floatDockView" aria-label="详情宽度">
+        <button type="button" data-view="phone" class="on" title="手机端详情宽度预览（固定 360）">手机</button>
+        <button type="button" data-view="pc" title="电脑端详情宽度预览（淘宝个人店固定 750）">电脑</button>
+    </div>
+      <div class="top-ops float-dock-right" id="floatDock" aria-label="常用操作">
+        <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
+        <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览</button>
+      </div>
+    </div>
     <div class="toolbar">
       <button type="button" id="btnToggleCopy">隐藏示意文案</button>
       <button type="button" id="btnImportDraft">导入草稿（整份替换）</button>
@@ -4544,8 +4479,6 @@
       </div>
     </section>
   </div>
-  </div><!-- /#tbPageMain -->
-  </div><!-- /#tbPageScroll：外壳不滚；内滚在 #tbPageMain -->
 
   <div id="saveDraftToast" role="status" aria-live="polite" hidden>
     <span class="save-toast-msg" id="saveDraftToastMsg"></span>
@@ -4719,10 +4652,7 @@
      * 拼图/叠字守卫/锚点滚动一律走下列助手，勿再直接 window.scrollTo 深滚。
      */
     function tbPageScrollEl() {
-      return document.getElementById('tbPageMain')
-        || document.getElementById('tbPageScroll')
-        || document.scrollingElement
-        || document.documentElement;
+      return document.scrollingElement || document.documentElement;
     }
     function tbScrollX() {
       const el = tbPageScrollEl();
@@ -16071,8 +16001,8 @@
     }
     /*
      * 仅拼图弹层会话（不影响编辑贴图 modal、不影响其它详情/其它页）。
-     * Cursor 内嵌：window 深滚会涂黑/顶空。本页滚动已关进 #tbPageScroll，
-     * 拼图只锁内滚 + 滚轮只给侧栏/舞台；背后用遮罩盖住，不改 body 为 fixed、不藏主内容。
+     * 滚轮只给侧栏/舞台可滚区；背后用遮罩盖住。顶栏保持 position:fixed（0e8ab24 口径），
+     * 不再使用 #tbPageMain 内滚壳（曾导致顶栏看得见却点不中）。
      */
     let _collagePageScrollLock = null;
     function collageClearBodyScrollStyles() {
@@ -16085,15 +16015,11 @@
       body.style.right = '';
       body.style.width = '';
       body.style.paddingRight = '';
-      try { window.scrollTo(0, 0); } catch (_eW0) { /* ignore */ }
     }
     function collageScrollableAncestor(el) {
       let n = el;
       const mask = document.getElementById('collageMask');
-      const pageShell = document.getElementById('tbPageScroll');
-      const pageMain = document.getElementById('tbPageMain');
       while (n && n !== document.body && n !== mask) {
-        if (n === pageShell || n === pageMain) return null; /* 拼图打开时不准把滚轮交给主内滚 */
         if (n.nodeType === 1) {
           if (n.classList && (n.classList.contains('collage-side') || n.classList.contains('collage-stage-wrap'))) {
             if ((n.scrollHeight || 0) > (n.clientHeight || 0) + 1) return n;
@@ -17515,7 +17441,6 @@
       }, 80);
     });
     const tabs = document.getElementById('tabs');
-    const floatDockTop = document.getElementById('floatDockTop');
     PRODUCTS.forEach((p) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -17524,66 +17449,10 @@
       b.title = p.sample ? (p.name + ' · 样板') : p.name;
       b.dataset.id = p.id;
       b.setAttribute('role', 'tab');
+      b.onclick = () => render(p.id);
       tabs.appendChild(b);
     });
-    /* 顶栏品类点击：委托到外壳（捕获）。Cursor 裁顶时点到垫高空白也按 X 命中最近品类钮 */
-    if (floatDockTop && !floatDockTop.dataset.tbDockBound) {
-      floatDockTop.dataset.tbDockBound = '1';
-      const pickTabButton = (ev) => {
-        let t = ev.target && ev.target.closest ? ev.target.closest('button[data-id]') : null;
-        if (t && floatDockTop.contains(t)) return t;
-        /* 点在顶栏垫高区 / 间隙：用 clientX 找同一行品类钮 */
-        const x = ev.clientX;
-        const y = ev.clientY;
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-        const tabsRoot = document.getElementById('tabs');
-        if (!tabsRoot) return null;
-        const buttons = tabsRoot.querySelectorAll('button[data-id]');
-        let best = null;
-        let bestDist = Infinity;
-        for (let i = 0; i < buttons.length; i++) {
-          const b = buttons[i];
-          const r = b.getBoundingClientRect();
-          if (x < r.left - 4 || x > r.right + 4) continue;
-          /* 垂直：允许点在按钮上方垫高带（Cursor 裁顶错位） */
-          if (y > r.bottom + 6) continue;
-          if (y < r.top - 64) continue;
-          const cx = (r.left + r.right) / 2;
-          const dist = Math.abs(x - cx);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = b;
-          }
-        }
-        return best;
-      };
-      let dockActStamp = 0;
-      const onDockActivate = (ev) => {
-        const t = pickTabButton(ev);
-        if (!t || !floatDockTop.contains(t)) return;
-        const pid = t.getAttribute('data-id');
-        if (!pid) return;
-        const now = Date.now();
-        if (now - dockActStamp < 320) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          return;
-        }
-        dockActStamp = now;
-        ev.preventDefault();
-        ev.stopPropagation();
-        try {
-          render(pid);
-        } catch (err) {
-          console.error('[tb-dock] render tab failed', pid, err);
-          try { setSaveHint('切品失败：' + (err && err.message ? err.message : '未知错误')); } catch (_e) { /* ignore */ }
-        }
-      };
-      /* pointerdown 优先（真鼠标）；click 兜底（部分自动化只派 click） */
-      floatDockTop.addEventListener('pointerdown', onDockActivate, true);
-      floatDockTop.addEventListener('click', onDockActivate, true);
-    }
-    /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */
+    /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */    /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */
     currentId = readInitialTab();
     setSaveHint('正在载入本地磁盘稿…');
     (async () => {
