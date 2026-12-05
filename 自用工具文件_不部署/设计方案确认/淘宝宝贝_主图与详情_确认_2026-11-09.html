@@ -2732,18 +2732,23 @@
     body.product-custom .block.yue-spec-block > h3::after {
       content: "";
       display: block;
-      width: 24px;
+      width: 36px;
       height: 1px;
-      margin: 10px auto 0;
-      background: var(--yue-rule);
+      margin: 12px auto 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203, 184, 146, 0.55),
+        transparent
+      );
     }
-    /* 规格比例板 · 展签簇居中 · 小/中/大幅分档 · ①–⑩ · ¥价签 */
+    /* 规格比例板 · 展签簇交错 · 细金线隔离 · 小/中/大幅分档 · ①–⑩ · ¥价签 */
     .yue-spec-prop-board {
-      margin: 2px 0 12px;
+      margin: 4px 0 18px;
       padding: 0;
     }
     .yue-spec-prop-hint {
-      margin: 0 0 12px;
+      margin: 0 0 14px;
       font-size: 10px;
       line-height: 1.45;
       letter-spacing: 0.06em;
@@ -2759,27 +2764,42 @@
       width: 100%;
     }
     .yue-spec-band {
-      margin: 0 0 8px;
-      padding: 0 0 6px;
+      margin: 0 0 6px;
+      padding: 0 0 8px;
     }
     .yue-spec-band + .yue-spec-band {
-      margin-top: 10px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(40, 32, 24, 0.08);
+      margin-top: 8px;
+      padding-top: 22px;
+      border-top: 0;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203, 184, 146, 0.16) 14%,
+        rgba(203, 184, 146, 0.48) 50%,
+        rgba(203, 184, 146, 0.16) 86%,
+        transparent
+      ) no-repeat center top / 100% 1px;
     }
     .yue-spec-band-head {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 14px;
-      margin: 0 0 6px;
-      padding: 4px 0 10px;
+      margin: 0 0 4px;
+      padding: 6px 0 12px;
     }
     .yue-spec-band-rule {
       flex: 1 1 auto;
-      max-width: 52px;
+      max-width: 64px;
       height: 1px;
-      background: rgba(40, 32, 24, 0.14);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203, 184, 146, 0.22),
+        rgba(203, 184, 146, 0.55),
+        rgba(203, 184, 146, 0.22),
+        transparent
+      );
     }
     .yue-spec-band-title {
       flex: 0 0 auto;
@@ -2797,12 +2817,12 @@
     }
     .yue-spec-band-sub {
       display: block;
-      margin: -4px 0 14px;
+      margin: -2px 0 18px;
       font-size: 10px;
       letter-spacing: 0.18em;
       text-align: center;
       color: var(--yue-ink-mute);
-      opacity: 0.85;
+      opacity: 0.78;
     }
     .yue-spec-prop-unit {
       position: relative;
@@ -2810,17 +2830,38 @@
       display: block;
       width: 100%;
       margin: 0;
-      padding: 16px 0;
+      padding: 22px 0 24px;
       background: transparent;
       border: 0;
       border-bottom: 0;
     }
+    /* 规格间细金线（同档内交错条目之间） */
+    .yue-spec-prop-unit:not(.is-note) + .yue-spec-prop-unit:not(.is-note)::before {
+      content: "";
+      display: block;
+      height: 1px;
+      margin: 0 12% 18px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(203, 184, 146, 0.2) 12%,
+        rgba(203, 184, 146, 0.55) 50%,
+        rgba(203, 184, 146, 0.2) 88%,
+        transparent
+      );
+      pointer-events: none;
+    }
     body.product-custom .dyn-pic.yue-spec-prop-unit {
       background: transparent;
       border: 0;
-      padding: 16px 0;
+      padding: 22px 0 24px;
     }
-    /* 左半文案、右半画框：框的左缘默认钉中线；框放大超出右半时允许向左探 */
+    /*
+     * 默认：左文右图（文右对齐贴中线，框左缘贴中线）。
+     * .is-flip：用 order 换左右（勿只改 grid-column，易把文/图拆到不同行导致贴顶）。
+     * 文与框始终垂直居中对齐。
+     * .is-dual（长8开/长4开）：文案相对「竖+横」整组居中，并略偏上。
+     */
     .yue-spec-cluster {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -2830,6 +2871,89 @@
       max-width: 100%;
       margin: 0;
       overflow: visible;
+    }
+    .yue-spec-cluster > .yue-spec-cap,
+    .yue-spec-cluster > .yue-spec-media,
+    .yue-spec-cluster > .yue-spec-frame-stack {
+      align-self: center;
+      grid-row: 1;
+    }
+    .yue-spec-cluster.is-flip > .yue-spec-media,
+    .yue-spec-cluster.is-flip > .yue-spec-frame-stack {
+      order: -1;
+      justify-self: end;
+    }
+    .yue-spec-cluster.is-flip .yue-spec-cap {
+      justify-self: start;
+      text-align: left;
+      padding-right: 0;
+      padding-left: 12px;
+    }
+    .yue-spec-cluster.is-flip .yue-spec-cap-chrome {
+      justify-content: flex-start;
+    }
+    .yue-spec-cluster.is-flip .yue-spec-cap-chrome .yue-spec-cap-hint {
+      text-align: left;
+    }
+    .yue-spec-cluster.is-flip .yue-spec-cap .cap-edit {
+      text-align: left;
+    }
+    .yue-spec-cluster.is-flip .yue-spec-resize-e {
+      left: auto;
+      right: -3px;
+    }
+    .phone.is-pc .yue-spec-cluster.is-flip .yue-spec-cap {
+      padding-left: 16px;
+    }
+    /* 双框列：竖上横下同列；文案对齐整组并光学上移 */
+    .yue-spec-frame-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      min-width: 0;
+      justify-self: start;
+    }
+    .yue-spec-cluster.is-flip > .yue-spec-frame-stack {
+      align-items: flex-end;
+    }
+    .yue-spec-cluster.is-dual > .yue-spec-cap {
+      align-self: center;
+      /* 略偏上：相对双框组中线，标题更靠竖框一侧 */
+      margin-top: -clamp(10px, 3.2vw, 28px);
+    }
+    .yue-spec-media-land {
+      margin: 0;
+    }
+    .yue-spec-frame-wrap-land {
+      position: relative;
+      overflow: hidden;
+      background: #e8e2d6;
+      border-radius: 0;
+      box-shadow:
+        0 0 0 1px rgba(40, 32, 24, 0.045),
+        0 3px 8px rgba(40, 32, 24, 0.05),
+        0 14px 32px rgba(40, 32, 24, 0.07);
+    }
+    .yue-spec-land-rot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+    }
+    .yue-spec-land-rot .yue-spec-frame-land {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    body.preview-detail .yue-spec-media-land {
+      cursor: default;
     }
     .yue-spec-prop-unit.is-note {
       display: block;
@@ -2979,41 +3103,42 @@
       margin-top: 0.3em;
     }
     .yue-spec-cap .cap-edit .yue-spec-name {
-      font-size: 1.06em;
+      font-size: 1.12em;
       font-weight: 500;
-      letter-spacing: 0.12em;
-      line-height: 1.3;
+      letter-spacing: 0.14em;
+      line-height: 1.28;
       color: var(--yue-ink);
-      padding-bottom: 0.4em;
-      margin-bottom: 0.1em;
-      border-bottom: 1px solid rgba(40, 32, 24, 0.12);
+      padding-bottom: 0.48em;
+      margin-bottom: 0.18em;
+      border-bottom: 1px solid rgba(203, 184, 146, 0.38);
     }
     .yue-spec-cap .cap-edit .yue-spec-dim {
-      font-size: 0.84em;
+      font-size: 0.8em;
       font-weight: 400;
-      letter-spacing: 0.02em;
-      line-height: 1.45;
-      color: var(--yue-ink-soft);
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+      color: var(--yue-ink-mute);
       border: 0;
       padding: 0;
+      opacity: 0.92;
     }
     .yue-spec-cap .cap-edit .yue-spec-price {
-      font-size: 0.98em;
+      font-size: 1.02em;
       font-weight: 500;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
       line-height: 1.35;
       color: var(--yue-ink);
-      margin-top: 0.42em !important;
+      margin-top: 0.55em !important;
       border: 0;
       padding: 0;
     }
     .yue-spec-cap .cap-edit .yue-spec-meta {
-      font-size: 0.8em;
+      font-size: 0.76em;
       font-weight: 400;
-      letter-spacing: 0.04em;
-      line-height: 1.45;
+      letter-spacing: 0.05em;
+      line-height: 1.5;
       color: var(--yue-ink-soft);
-      opacity: 0.78;
+      opacity: 0.72;
       border: 0;
       padding: 0;
     }
@@ -3064,7 +3189,7 @@
     body.preview-detail.product-custom .dyn-pic.yue-spec-prop-unit {
       background: transparent;
       border: 0;
-      padding: 16px 0;
+      padding: 22px 0 24px;
     }
     body.preview-detail .yue-spec-prop-hint {
       display: none !important;
@@ -4123,7 +4248,7 @@
     }
     .collage-mask.open {
       display: flex;
-      /* 不透明底：背后 #tbPageScroll 可保持原滚动位，用户看不见 */
+      /* 不透明底：背后主页可保持原滚动位，用户看不见 */
       background: #0a0908;
       isolation: isolate;
       transform: translateZ(0);
@@ -4648,8 +4773,8 @@
   <script src="lib/camera-raw-engine.js"></script>
   <script>
     /*
-     * 页面滚动只走 #tbPageScroll（见 CSS）。Cursor 内嵌对 window 深滚会涂黑/顶空。
-     * 拼图/叠字守卫/锚点滚动一律走下列助手，勿再直接 window.scrollTo 深滚。
+     * 页面滚动走 document（scrollingElement）。Cursor 内嵌对 window 深滚曾涂黑/顶空，
+     * 拼图/叠字守卫/锚点滚动一律走下列助手；勿在关拼图后再 window.scrollTo(0,0)。
      */
     function tbPageScrollEl() {
       return document.scrollingElement || document.documentElement;
@@ -10028,15 +10153,42 @@
       /* 左移改由同档 cluster 统一 translate，避免只挪框不挪文案 */
       mediaEl.style.marginLeft = '';
     }
-    function applyYueSpecClusterBandPull(clusterEl, bandPull) {
+    function applyYueSpecClusterBandPull(clusterEl, bandPull, flipForce) {
       if (!clusterEl) return;
       const pull = Math.max(0, Number(bandPull) || 0);
-      clusterEl.style.transform = pull > 0 ? ('translateX(-' + pull + 'px)') : '';
+      if (!(pull > 0)) {
+        clusterEl.style.transform = '';
+        return;
+      }
+      /* 左文右图：大框往左探；左图右文：对称往右探 */
+      const flip = flipForce != null
+        ? !!flipForce
+        : clusterEl.classList.contains('is-flip');
+      clusterEl.style.transform = flip
+        ? ('translateX(' + pull + 'px)')
+        : ('translateX(-' + pull + 'px)');
     }
-    /** 约画规格比例单元：文+框入簇 · 同档共享左移（文案跟框一起） */
-    function yueSpecPropUnitHtml(pid, rid, item, idx, maxOuterW, bandPull) {
+    /** 长8开 / 长4开可横构图：竖框下附横框，文案共用 */
+    function yueSpecFrameAllowsLandscape(frameId) {
+      const id = String(frameId || '').trim();
+      return id === 'rect8k' || id === 'rect4k';
+    }
+    /** 横框展示：竖图旋转 90° 填入横版外框比例（模具四边对称，旋转后边条正确） */
+    function layoutYueSpecLandRot(wrap) {
+      if (!wrap) return;
+      const rot = wrap.querySelector('.yue-spec-land-rot');
+      if (!rot) return;
+      const w = wrap.clientWidth || 0;
+      const h = wrap.clientHeight || 0;
+      if (!(w > 0 && h > 0)) return;
+      rot.style.width = h + 'px';
+      rot.style.height = w + 'px';
+    }
+    /** 约画规格比例单元：文+框入簇 · 同档共享探出；奇偶交错左右 */
+    function yueSpecPropUnitHtml(pid, rid, item, idx, maxOuterW, bandPull, flip) {
       const frameId = String(item.frameId || '').trim();
       const isNote = !frameId || frameId === '_note';
+      const isFlip = !!flip && !isNote;
       const capPlain = String(plainFromMaybeHtml(item.caption || '')).trim();
       const mode = detailView === 'pc' ? 'pc' : 'phone';
       const layout = readYueSpecCapLayout(item, mode);
@@ -10050,7 +10202,7 @@
             <button type="button" data-yue-spec-drag="1" title="拖动位置（当前预览端）">拖位</button>
             <button type="button" data-yue-spec-fs="-1" title="字号减小">A−</button>
             <button type="button" data-yue-spec-fs="1" title="字号加大">A＋</button>
-            <span class="yue-spec-cap-hint">框左缘中线 · 两端分记</span>
+            <span class="yue-spec-cap-hint">${isFlip ? '左图右文 · 两端分记' : '左文右图 · 两端分记'}</span>
           </div>
           <div class="cap-edit${capPlain ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="① 规格名&#10;外框尺寸&#10;¥0" style="height:auto;min-height:0">${inner}</div>
           <div class="yue-spec-resize-e editor-only" data-yue-spec-resize="1" title="拉文本框宽度（当前预览端）"></div>
@@ -10078,22 +10230,52 @@
       const src = String(item.src || '').trim();
       const band = String((sp && sp.band) || item.band || 'S');
       const pull = Math.max(0, Number(bandPull) || 0);
-      const clusterStyle = pull > 0 ? ('transform:translateX(-' + pull + 'px);') : '';
+      let clusterStyle = '';
+      if (pull > 0) {
+        clusterStyle = isFlip
+          ? ('transform:translateX(' + pull + 'px);')
+          : ('transform:translateX(-' + pull + 'px);');
+      }
       const mediaStyle = 'width:' + mediaLay.widthPx + 'px;';
       /* 拼图槽常清空 src，仍须占位 img，否则 paintYueSpecMedia 无处贴合成图 → 只剩米色底 */
       const hasCollage = typeof slotHasCollage === 'function' && slotHasCollage(item);
       const frameImg = (src || hasCollage)
         ? (`<img class="yue-spec-frame"${src ? ` src="${esc(src)}"` : ''} alt="" draggable="false" />`)
         : '';
+      const flipAttr = isFlip ? ' data-flip="1"' : '';
+      const hasLand = yueSpecFrameAllowsLandscape(frameId);
+      const dualClass = hasLand ? ' is-dual' : '';
+      const flipClass = isFlip ? ' is-flip' : '';
+      const portMediaHtml =
+        `<div class="yue-spec-media" style="${mediaStyle}">` +
+        `<div class="yue-spec-frame-wrap" style="aspect-ratio:${ar}">` +
+        `${frameImg}` +
+        `</div></div>`;
+      let framesHtml = portMediaHtml;
+      if (hasLand) {
+        /* 横置：外框宽高对调；与竖框同列叠放；文案相对整组居中 */
+        const landLay = yueSpecMediaLayout(outer.h, maxW, mode);
+        const landAr = (outer.h > 0 && outer.w > 0) ? (outer.h + ' / ' + outer.w) : '1 / 1';
+        const landImg = (src || hasCollage)
+          ? (`<img class="yue-spec-frame yue-spec-frame-land"${src ? ` src="${esc(src)}"` : ''} alt="" draggable="false" />`)
+          : '<img class="yue-spec-frame yue-spec-frame-land" alt="" draggable="false" />';
+        const landMediaHtml =
+          `<div class="yue-spec-media yue-spec-media-land" data-yue-spec-land="1" style="width:${landLay.widthPx}px">` +
+          `<div class="yue-spec-frame-wrap yue-spec-frame-wrap-land" style="aspect-ratio:${landAr}">` +
+          `<div class="yue-spec-land-rot">${landImg}</div>` +
+          `</div></div>`;
+        framesHtml =
+          `<div class="yue-spec-frame-stack">` +
+          portMediaHtml +
+          landMediaHtml +
+          `</div>`;
+      }
+      const hasLandAttr = hasLand ? ' data-has-land="1"' : '';
       return `
-        <div class="dyn-pic yue-spec-prop-unit" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}" data-frame-id="${esc(frameId)}" data-band="${esc(band)}">
-          <div class="yue-spec-cluster" style="${clusterStyle}">
+        <div class="dyn-pic yue-spec-prop-unit" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}" data-frame-id="${esc(frameId)}" data-band="${esc(band)}"${flipAttr}${hasLandAttr}>
+          <div class="yue-spec-cluster${dualClass}${flipClass}" style="${clusterStyle}">
             ${capHtml}
-            <div class="yue-spec-media" style="${mediaStyle}">
-              <div class="yue-spec-frame-wrap" style="aspect-ratio:${ar}">
-                ${frameImg}
-              </div>
-            </div>
+            ${framesHtml}
           </div>
         </div>`;
     }
@@ -10228,7 +10410,8 @@
             const lay = yueSpecMediaLayout(outer.w, maxOuterW, modeForPull);
             if (lay.pullLeft > bandPull) bandPull = lay.pullLeft;
           });
-          const units = list.map((it) => yueSpecPropUnitHtml(pid, region.id, it, ord++, maxOuterW, bandPull)).join('');
+          /* 同档内奇偶交错：0 左文右图、1 左图右文 */
+          const units = list.map((it, i) => yueSpecPropUnitHtml(pid, region.id, it, ord++, maxOuterW, bandPull, i % 2 === 1)).join('');
           bandsHtml +=
             `<section class="yue-spec-band" data-band="${esc(b.key)}">` +
             `<div class="yue-spec-band-head" aria-hidden="true">` +
@@ -10240,10 +10423,10 @@
             units +
             `</section>`;
         });
-        const notesHtml = noteItems.map((it) => yueSpecPropUnitHtml(pid, region.id, it, ord++, maxOuterW, 0)).join('');
+        const notesHtml = noteItems.map((it) => yueSpecPropUnitHtml(pid, region.id, it, ord++, maxOuterW, 0, false)).join('');
         listHtml =
           `<div class="yue-spec-prop-board" data-yue-spec-board="1">` +
-          `<p class="yue-spec-prop-hint editor-only">框左缘对齐中线 · 小/中/大幅 · ①–⑩ · 画芯/外框 · ¥价签</p>` +
+          `<p class="yue-spec-prop-hint editor-only">交错排版 · 细金线隔离 · 小/中/大幅 · ①–⑩ · ¥价签</p>` +
           `<div class="yue-spec-prop-stage">${bandsHtml}${notesHtml}</div>` +
           `</div>`;
       } else if (!items.length) {
@@ -12559,14 +12742,16 @@
           });
           cap.classList.add('is-selected');
         };
-        const media = unit.querySelector('.yue-spec-media');
-        if (media && !isNote) {
-          media.title = '点此配作品（拼图 · 画框锁定）';
-          media.addEventListener('click', (e) => {
-            if (previewDetail) return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof openYueSpecFrameCollage === 'function') openYueSpecFrameCollage(itemId);
+        /* 竖框 + 横框（同列双框）都可点进同一槽拼图 */
+        if (!isNote) {
+          unit.querySelectorAll('.yue-spec-media').forEach((media) => {
+            media.title = '点此配作品（拼图 · 画框锁定）';
+            media.addEventListener('click', (e) => {
+              if (previewDetail) return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (typeof openYueSpecFrameCollage === 'function') openYueSpecFrameCollage(itemId);
+            });
           });
         }
         const startMove = (handle, e) => {
@@ -14063,30 +14248,17 @@
       applyYueSpecMediaScale();
       paintYueSpecMedia();
     }
-    /** 规格板画框：有拼图则现场合成（框+作品），否则显示透明框 PNG */
+    /** 规格板画框：有拼图则现场合成（框+作品），否则显示透明框 PNG；横框共用同一图源 */
     function paintYueSpecMedia() {
       if (currentId !== 'custom') return;
       document.querySelectorAll('#stage .yue-spec-prop-unit:not(.is-note)[data-item]').forEach((unit) => {
         const iid = unit.getAttribute('data-item');
         const item = findRegionItem(currentId, 'specs', iid);
         if (!item) return;
-        let img = unit.querySelector('img.yue-spec-frame');
-        /* 旧 DOM：仅有拼图无 src 时未生成 img，这里补上再贴图 */
-        if (!img && (slotHasCollage(item) || item.src)) {
-          const wrap = unit.querySelector('.yue-spec-frame-wrap');
-          if (!wrap) return;
-          img = document.createElement('img');
-          img.className = 'yue-spec-frame';
-          img.alt = '';
-          img.draggable = false;
-          wrap.appendChild(img);
-        }
-        if (!img) return;
         const token = collageStateRev(item.collage) + '|' + String(item.src || '');
         unit.dataset.yuePaintToken = token;
-        /* 同步盒子比例：优先 PNG 像素比（精确），避免 30/40 近似把底边挤扁 */
-        const wrap = unit.querySelector('.yue-spec-frame-wrap');
-        if (wrap) {
+        const portWrap = unit.querySelector('.yue-spec-media:not(.yue-spec-media-land) .yue-spec-frame-wrap');
+        if (portWrap) {
           let arCss = '';
           const c = item.collage;
           const fl = c && Array.isArray(c.layers)
@@ -14094,15 +14266,39 @@
             : null;
           if (fl) arCss = fl.natW + ' / ' + fl.natH;
           else if (c && c.aspectW > 0 && c.aspectH > 0) arCss = c.aspectW + ' / ' + c.aspectH;
-          if (arCss) wrap.style.aspectRatio = arCss;
+          if (arCss) portWrap.style.aspectRatio = arCss;
         }
+        const ensureImg = (wrap, className) => {
+          if (!wrap) return null;
+          let img = wrap.querySelector('img.yue-spec-frame');
+          if (!img && (slotHasCollage(item) || item.src)) {
+            img = document.createElement('img');
+            img.className = className || 'yue-spec-frame';
+            img.alt = '';
+            img.draggable = false;
+            const rot = wrap.querySelector('.yue-spec-land-rot');
+            (rot || wrap).appendChild(img);
+          }
+          return img || wrap.querySelector('img.yue-spec-frame');
+        };
+        const portImg = ensureImg(portWrap, 'yue-spec-frame');
+        const landWrap = unit.querySelector('.yue-spec-frame-wrap-land');
+        const landImg = ensureImg(landWrap, 'yue-spec-frame yue-spec-frame-land');
+        const applySrc = (url) => {
+          if (!url) return;
+          if (portImg) portImg.src = url;
+          if (landImg) landImg.src = url;
+          requestAnimationFrame(() => layoutYueSpecLandRot(landWrap));
+        };
         if (slotHasCollage(item)) {
           resolveSlotDisplaySrc(item).then((url) => {
             if (unit.dataset.yuePaintToken !== token) return;
-            if (url) img.src = url;
+            applySrc(url);
           }).catch(() => {});
         } else if (item.src) {
-          img.src = item.src;
+          applySrc(item.src);
+        } else {
+          requestAnimationFrame(() => layoutYueSpecLandRot(landWrap));
         }
       });
     }
@@ -14118,7 +14314,7 @@
         const sp = FRAME_SPEC_DRAFT.find((x) => x && x.id === fid);
         const outer = sp ? frameSpecOuterCm(sp) : { w: 40, h: 40 };
         const band = String(unit.getAttribute('data-band') || (sp && sp.band) || 'S');
-        outerByEl.push({ unit, outer, band });
+        outerByEl.push({ unit, outer, band, fid });
         if (outer.w > maxOuterW) maxOuterW = outer.w;
       });
       if (!(maxOuterW > 0)) maxOuterW = 58.9;
@@ -14126,7 +14322,7 @@
       outerByEl.forEach((row) => {
         const lay = yueSpecMediaLayout(row.outer.w, maxOuterW, mode);
         const key = byBand[row.band] ? row.band : 'S';
-        byBand[key].push({ unit: row.unit, lay: lay });
+        byBand[key].push({ unit: row.unit, lay: lay, outer: row.outer, fid: row.fid });
       });
       Object.keys(byBand).forEach((band) => {
         const rows = byBand[band];
@@ -14134,11 +14330,21 @@
         rows.forEach(({ lay }) => {
           if (lay.pullLeft > bandPull) bandPull = lay.pullLeft;
         });
-        rows.forEach(({ unit, lay }) => {
-          const media = unit.querySelector('.yue-spec-media');
+        rows.forEach(({ unit, lay, outer, fid }) => {
+          const media = unit.querySelector('.yue-spec-media:not(.yue-spec-media-land)');
           const cluster = unit.querySelector('.yue-spec-cluster');
           if (media) applyYueSpecMediaBoxStyle(media, lay);
           applyYueSpecClusterBandPull(cluster, bandPull);
+          const landMedia = unit.querySelector('.yue-spec-media-land');
+          const landWrap = unit.querySelector('.yue-spec-frame-wrap-land');
+          if (landMedia && yueSpecFrameAllowsLandscape(fid)) {
+            const landLay = yueSpecMediaLayout(outer.h, maxOuterW, mode);
+            applyYueSpecMediaBoxStyle(landMedia, landLay);
+            if (landWrap && outer.h > 0 && outer.w > 0) {
+              landWrap.style.aspectRatio = outer.h + ' / ' + outer.w;
+            }
+            requestAnimationFrame(() => layoutYueSpecLandRot(landWrap));
+          }
         });
       });
     }
@@ -16001,8 +16207,9 @@
     }
     /*
      * 仅拼图弹层会话（不影响编辑贴图 modal、不影响其它详情/其它页）。
-     * 滚轮只给侧栏/舞台可滚区；背后用遮罩盖住。顶栏保持 position:fixed（0e8ab24 口径），
-     * 不再使用 #tbPageMain 内滚壳（曾导致顶栏看得见却点不中）。
+     * 滚轮只给侧栏/舞台可滚区；背后用遮罩盖住。顶栏保持 position:fixed（0e8ab24 口径）。
+     * 页面滚动走 document（tbPageScrollEl）；开/关拼图须钉住/恢复同一 scrollY，
+     * 禁止再 window.scrollTo(0,0)（旧 #tbPageScroll 内滚壳遗留，会把主页甩回顶）。
      */
     let _collagePageScrollLock = null;
     function collageClearBodyScrollStyles() {
@@ -16048,7 +16255,6 @@
       const html = document.documentElement;
       const pageRoot = tbPageScrollEl();
       const pinPage = () => {
-        try { window.scrollTo(0, 0); } catch (_ePinW) { /* ignore */ }
         if (tbScrollX() !== restoreX || tbScrollY() !== restoreY) {
           tbScrollTo(restoreX, restoreY);
         }
@@ -16079,7 +16285,6 @@
         onTouchMove
       };
       html.classList.add('collage-page-locked');
-      try { window.scrollTo(0, 0); } catch (_eL0) { /* ignore */ }
       pageRoot.addEventListener('scroll', onScroll, true);
       window.addEventListener('scroll', onScroll, true);
       window.addEventListener('wheel', onWheel, { capture: true, passive: false });
@@ -16101,7 +16306,9 @@
       tbScrollTo(s.restoreX, s.restoreY);
       requestAnimationFrame(() => {
         tbScrollTo(s.restoreX, s.restoreY);
-        try { window.scrollTo(0, 0); } catch (_eU2) { /* ignore */ }
+        requestAnimationFrame(() => {
+          tbScrollTo(s.restoreX, s.restoreY);
+        });
       });
     }
     function openCollageEditor() {
