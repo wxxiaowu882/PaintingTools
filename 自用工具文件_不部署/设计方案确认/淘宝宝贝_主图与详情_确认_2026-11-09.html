@@ -396,19 +396,12 @@
       margin: 0 0 10px;
     }
     /*
-      预览 · 仅④更多作品：长图之间加编辑态气质的深色间隔（约 22px），
-      避免浅色水彩上下贴住「串味」。分割线/金线模块自带间距，不另叠。
+      预览 · ④更多作品：默认不再自动垫深色间隔带。
+      需要间隔时用「+ → 分割条」手动插入色带（可调高度/颜色/文案）。
+      其它品若仍要旧观感，可在各品专修里自行加回。
     */
     body.preview-detail .dyn-list[data-dyn-list="more"] > .dyn-pic {
       margin-bottom: 0;
-      background: #070706;
-    }
-    body.preview-detail .dyn-list[data-dyn-list="more"] > .dyn-pic:not(:last-child) {
-      padding-bottom: 22px;
-    }
-    /* 下一张图说略收顶距：深色带算在上一张画下面 */
-    body.preview-detail .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-pic > .annot {
-      margin-top: 10px;
     }
     /* 预览：列表不再需要为对齐编辑控件而外扩；图仍满宽，高度保持 inline viewH */
     body.preview-detail .block.visual .dyn-list {
@@ -625,39 +618,40 @@
     body.has-more-thumb-rail .layout.is-detail-pc {
       grid-template-columns: minmax(860px, 920px) 1fr;
     }
+    /* 手机编辑态右侧缩略条：相对原尺寸约 60%（2026-12-18） */
     .more-thumb-rail {
       position: sticky;
       top: 72px;
-      width: 78px;
+      width: 47px;
       max-height: calc(100vh - 96px);
       overflow-x: hidden;
       overflow-y: auto;
       flex: 0 0 auto;
-      padding: 8px 6px 10px;
-      border-radius: 12px;
+      padding: 5px 4px 6px;
+      border-radius: 8px;
       border: 1px solid rgba(203,184,146,0.28);
       background: rgba(12,10,8,0.92);
-      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
       box-sizing: border-box;
       z-index: 8;
       -webkit-overflow-scrolling: touch;
     }
     .more-thumb-rail[hidden] { display: none !important; }
     .more-thumb-rail .mtr-head {
-      margin: 0 0 8px;
-      padding: 0 2px;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      line-height: 1.35;
+      margin: 0 0 5px;
+      padding: 0 1px;
+      font-size: 8px;
+      letter-spacing: 0.06em;
+      line-height: 1.3;
       color: rgba(203,184,146,0.82);
       text-align: center;
       user-select: none;
     }
     .more-thumb-rail .mtr-hint {
-      margin: 0 0 8px;
-      padding: 0 2px;
-      font-size: 9px;
-      line-height: 1.4;
+      margin: 0 0 5px;
+      padding: 0 1px;
+      font-size: 7px;
+      line-height: 1.35;
       color: rgba(236,226,208,0.45);
       text-align: center;
       user-select: none;
@@ -665,14 +659,14 @@
     .more-thumb-rail .mtr-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 5px;
       align-items: center;
     }
     .more-thumb-rail .mtr-item {
       position: relative;
-      width: 58px;
-      height: 74px;
-      border-radius: 7px;
+      width: 35px;
+      height: 44px;
+      border-radius: 5px;
       border: 1px solid rgba(255,255,255,0.14);
       background: #1a1612;
       overflow: hidden;
@@ -686,10 +680,10 @@
       opacity: 0.45;
     }
     .more-thumb-rail .mtr-item.drag-over-before {
-      box-shadow: 0 -3px 0 0 rgba(203,184,146,0.95);
+      box-shadow: 0 -2px 0 0 rgba(203,184,146,0.95);
     }
     .more-thumb-rail .mtr-item.drag-over-after {
-      box-shadow: 0 3px 0 0 rgba(203,184,146,0.95);
+      box-shadow: 0 2px 0 0 rgba(203,184,146,0.95);
     }
     .more-thumb-rail .mtr-item.is-active {
       border-color: rgba(203,184,146,0.85);
@@ -710,23 +704,23 @@
       justify-content: center;
       width: 100%;
       height: 100%;
-      font-size: 9px;
+      font-size: 7px;
       color: rgba(236,226,208,0.4);
-      letter-spacing: 0.06em;
+      letter-spacing: 0.04em;
       pointer-events: none;
     }
     .more-thumb-rail .mtr-item .mtr-ord {
       position: absolute;
-      left: 3px;
-      top: 3px;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
+      left: 2px;
+      top: 2px;
+      min-width: 12px;
+      height: 12px;
+      padding: 0 3px;
       border-radius: 999px;
       background: rgba(0,0,0,0.62);
       color: rgba(245,234,210,0.92);
-      font-size: 9px;
-      line-height: 16px;
+      font-size: 7px;
+      line-height: 12px;
       text-align: center;
       pointer-events: none;
     }
@@ -2302,6 +2296,99 @@
         rgba(203,184,146,0.18) 88%,
         transparent
       );
+    }
+    /* 色带分隔：可调高度/底色，文案可选居中 */
+    .sec-divider[data-style="band"] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin: 0;
+      padding: 0 14px;
+      box-sizing: border-box;
+      width: 100%;
+      min-height: var(--divider-band-h, 48px);
+      height: var(--divider-band-h, 48px);
+      background: var(--divider-band-color, #070706);
+      border: 0;
+    }
+    .sec-divider[data-style="band"] .sec-divider-text {
+      color: rgba(245, 234, 210, 0.88);
+      letter-spacing: 0.18em;
+      /* 空文案时也要整条可点；勿缩成 2em 小点 */
+      flex: 1 1 auto;
+      align-self: stretch;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      min-height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: normal;
+      cursor: text;
+      padding: 0 8px;
+      outline: none;
+    }
+    .sec-divider[data-style="band"] .sec-divider-text.is-blank::before {
+      content: attr(data-placeholder);
+      color: rgba(245, 234, 210, 0.38);
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      pointer-events: none;
+    }
+    .sec-divider[data-style="band"] .sec-divider-text:focus {
+      box-shadow: inset 0 0 0 1px rgba(203, 184, 146, 0.45);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .sec-divider-tools input[data-divider-band-text] {
+      width: min(220px, 46vw);
+      min-width: 120px;
+    }
+    .dyn-divider.sec-divider-wrap:has(.sec-divider[data-style="band"]),
+    .block.sec-divider-wrap:has(.sec-divider[data-style="band"]) {
+      padding: 0;
+      margin: 0;
+    }
+    /*
+      预览态通用 .sec-divider 会加 margin:20px 0 12px，压过色带自身 margin:0，
+      透明外距透白纸 → 色带上下两条白杠。色带必须零外边距。
+    */
+    body.preview-detail .sec-divider[data-style="band"] {
+      margin: 0;
+    }
+    body.preview-detail .dyn-divider.sec-divider-wrap:has(.sec-divider[data-style="band"]),
+    body.preview-detail .block.sec-divider-wrap:has(.sec-divider[data-style="band"]) {
+      padding: 0;
+      margin: 0;
+    }
+    .sec-divider-tools .divider-band-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(180,170,150,0.7);
+    }
+    .sec-divider-tools input[data-divider-band-h],
+    .sec-divider-tools input[data-divider-band-color] {
+      font: inherit;
+      font-size: 12px;
+      padding: 3px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(0,0,0,0.55);
+      color: rgba(245,234,210,0.95);
+    }
+    .sec-divider-tools input[data-divider-band-h] {
+      width: 64px;
+    }
+    .sec-divider-tools input[data-divider-band-color] {
+      width: 42px;
+      height: 28px;
+      padding: 2px;
+      cursor: pointer;
     }
     .sec-divider-tools {
       display: flex;
@@ -4151,16 +4238,46 @@
       background: var(--collage-slot-bg, #0a0908);
     }
     /*
-      约画预览·深色拼图：整卡实心底；不要 22px 底垫。
-      实踩：底垫色=collage.bg 时，看起来就像「图下多露一截画布」，
-      与拼图编辑里图层已贴底矛盾。浅色拼图仍走通用 more 的 22px 深色间隔。
-      仅 product-custom / product-customDep，其它品确认页不动。
+      约画预览：不要自动底垫；间隔改由「+ → 分割条」色带手动加。
+      深色拼图卡仍跟 collage.bg。仅约画两品。
     */
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic {
+      padding-bottom: 0 !important;
+      margin-bottom: 0;
+      background: transparent;
+    }
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
     body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark {
       background: var(--collage-slot-bg, #070706);
-      padding-bottom: 0 !important;
-      margin-bottom: 0;
+    }
+    /*
+      约画·更多作品图间文案（2026-12-18 定：R1 深色色带 / C0 浅色细字）
+      仅 custom / customDep；其它详情品不改。
+    */
+    body.product-custom .sec-divider[data-style="band"] .sec-divider-text,
+    body.product-customDep .sec-divider[data-style="band"] .sec-divider-text {
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.28em;
+      color: rgba(203, 184, 146, 0.42);
+      line-height: 1.7;
+    }
+    body.product-custom .sec-divider[data-style="band"] .sec-divider-text.is-blank::before,
+    body.product-customDep .sec-divider[data-style="band"] .sec-divider-text.is-blank::before {
+      color: rgba(203, 184, 146, 0.28);
+      letter-spacing: 0.2em;
+    }
+    body.product-custom .dyn-list[data-dyn-list="more"] .sec-divider[data-style="hairline"] .sec-divider-text,
+    body.product-custom .dyn-list[data-dyn-list="more"] .sec-divider[data-style="plain"] .sec-divider-text,
+    body.product-custom .dyn-list[data-dyn-list="more"] .sec-divider[data-style="gold"] .sec-divider-text,
+    body.product-customDep .dyn-list[data-dyn-list="more"] .sec-divider[data-style="hairline"] .sec-divider-text,
+    body.product-customDep .dyn-list[data-dyn-list="more"] .sec-divider[data-style="plain"] .sec-divider-text,
+    body.product-customDep .dyn-list[data-dyn-list="more"] .sec-divider[data-style="gold"] .sec-divider-text {
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      color: rgba(160, 130, 80, 0.48);
     }
     /*
       约画专修：通用预览把 .dyn-list 负边距清成 0（假定 block 左右 padding 已是 0），
@@ -5689,6 +5806,7 @@
       return out.length ? out : cloneModules(MODULE_PRESET_VP);
     }
     const DIVIDER_STYLES = [
+      { id: 'band', label: '色带（高/色/文案）' },
       { id: 'gold-line', label: '纯金线（无字）' },
       { id: 'gold', label: '金线＋文案（短）' },
       { id: 'gold-wide', label: '金线＋文案（宽）' },
@@ -5697,8 +5815,21 @@
     ];
     const DIVIDER_STYLE_IDS = DIVIDER_STYLES.map((s) => s.id);
     const DIVIDER_TEXT_DEFAULT = '场景与功能';
+    const DIVIDER_BAND_H_DEFAULT = 48;
+    const DIVIDER_BAND_COLOR_DEFAULT = '#070706';
     function isBareDividerStyle(style) {
       return normalizeDividerStyle(style) === 'gold-line';
+    }
+    function isBandDividerStyle(style) {
+      return normalizeDividerStyle(style) === 'band';
+    }
+    function normalizeDividerBandH(raw) {
+      const n = Math.round(Number(raw));
+      if (!Number.isFinite(n)) return DIVIDER_BAND_H_DEFAULT;
+      return Math.max(8, Math.min(240, n));
+    }
+    function normalizeDividerBandColor(raw) {
+      return normalizeHexColor(raw, DIVIDER_BAND_COLOR_DEFAULT);
     }
     const MODULE_CATALOG = MODULE_PRESET_DESK.concat(
       MODULE_PRESET_SE.filter((m) => !MODULE_PRESET_DESK.some((d) => d.id === m.id)),
@@ -5750,6 +5881,8 @@
     function normalizeDividerText(t, style) {
       const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
       if (isBareDividerStyle(style)) return '';
+      /* 色带允许无字；其它带文案样式仍给默认句 */
+      if (isBandDividerStyle(style)) return s;
       return s || DIVIDER_TEXT_DEFAULT;
     }
     function isRegionDividerItem(it) {
@@ -5839,14 +5972,20 @@
         const style = normalizeDividerStyle(o.style);
         const text = normalizeDividerText(o.text != null ? o.text : DIVIDER_TEXT_DEFAULT, style);
         const bare = isBareDividerStyle(style);
-        return {
+        const band = isBandDividerStyle(style);
+        const out = {
           id,
           type: 'divider',
-          label: String(o.label || (bare ? '分割·金线' : ('分割·' + text))),
+          label: String(o.label || (bare ? '分割·金线' : (band ? (text ? ('分割·' + text) : '分割·色带') : ('分割·' + text)))),
           on: o.on !== false,
           style,
           text
         };
+        if (band) {
+          out.bandH = normalizeDividerBandH(o.bandH);
+          out.bandColor = normalizeDividerBandColor(o.bandColor);
+        }
+        return out;
       }
       return {
         id,
@@ -9749,12 +9888,17 @@
         /* 区内分割线勿走贴图 normalizeSlot，否则会冲掉 kind/style */
         if (isRegionDividerItem(it)) {
           const style = normalizeDividerStyle(it && it.style);
-          return {
+          const row = {
             id: String((it && it.id) || uid()),
             kind: 'divider',
             style,
             text: normalizeDividerText(it && it.text, style)
           };
+          if (isBandDividerStyle(style)) {
+            row.bandH = normalizeDividerBandH(it && it.bandH);
+            row.bandColor = normalizeDividerBandColor(it && it.bandColor);
+          }
+          return row;
         }
         return normalizeSlot(it);
       });
@@ -9992,8 +10136,23 @@
     }
     function removeRegionItem(pid, rid, itemId) {
       const bag = productBag(pid);
-      const items = regionItems(pid, rid);
-      bag.regions[rid].items = items.filter((it) => it.id !== itemId);
+      const items = regionItems(pid, rid).slice();
+      const id = String(itemId || '');
+      const idx = items.findIndex((it) => it && String(it.id) === id);
+      if (idx < 0) return;
+      /*
+        约画·更多作品：删长图时，顺带删掉紧跟其后的分割文案（图间描述跟着作品走）。
+        其它品 / 其它区块：仍只删这一项。
+      */
+      if (isYueMoreTextCouple(pid, rid) && items[idx] && !isRegionDividerItem(items[idx])) {
+        let end = idx + 1;
+        while (end < items.length && isRegionDividerItem(items[end])) end += 1;
+        items.splice(idx, end - idx);
+        bag.regions[rid].items = items;
+        saveStore();
+        return;
+      }
+      bag.regions[rid].items = items.filter((it) => it && String(it.id) !== id);
       saveStore();
     }
     function moveRegionItem(pid, rid, fromId, toIndex) {
@@ -10014,6 +10173,10 @@
     }
     /** 「更多作品」缩略条：只收集长图，忽略分割线/金线 */
     const MORE_REGION_ID = 'more';
+    /** 约画主品/定金 · 更多作品：图间分割文案与长图绑定（排序/删除同进退） */
+    function isYueMoreTextCouple(pid, rid) {
+      return (pid === 'custom' || pid === 'customDep') && rid === MORE_REGION_ID;
+    }
     function listRegionPicItems(pid, rid) {
       return regionItems(pid, rid).filter((it) => it && !isRegionDividerItem(it));
     }
@@ -10028,8 +10191,40 @@
       return '';
     }
     /**
+     * 约画·更多作品：把「长图 + 紧随其后的连续分割条」打成单元；
+     * 开头游离的分割条留在 head（不跟任何一张图）。
+     */
+    function packYueMorePicTextUnits(items) {
+      const list = Array.isArray(items) ? items : [];
+      const head = [];
+      const units = [];
+      let i = 0;
+      while (i < list.length && isRegionDividerItem(list[i])) {
+        head.push(list[i]);
+        i += 1;
+      }
+      while (i < list.length) {
+        const cur = list[i];
+        if (isRegionDividerItem(cur)) {
+          /* 理论上不应出现：连续游离分割已进 head/trail；兜底并入 head */
+          head.push(cur);
+          i += 1;
+          continue;
+        }
+        i += 1;
+        const trail = [];
+        while (i < list.length && isRegionDividerItem(list[i])) {
+          trail.push(list[i]);
+          i += 1;
+        }
+        units.push({ pic: cur, trail: trail });
+      }
+      return { head: head, units: units };
+    }
+    /**
      * 只重排长图顺序，分割线仍停在原来的「槽位下标」上（忽略分割线来排序）。
      * newPicIds = 长图 id 的新顺序（须与当前长图集合一致）。
+     * 其它详情品继续用此口径。
      */
     function reorderRegionPicsPreserveDividers(pid, rid, newPicIds) {
       const bag = productBag(pid);
@@ -10060,6 +10255,48 @@
       bag.regions[rid].items = next;
       saveStore();
       setSaveHint('更多作品顺序已保存');
+      return true;
+    }
+    /**
+     * 约画·更多作品：长图带着紧随的图间文案一起改序（缩略条 / 卡片拖排共用）。
+     * 非约画更多：回退到「分割线占位不动」。
+     */
+    function reorderRegionPicsWithTrailingText(pid, rid, newPicIds) {
+      if (!isYueMoreTextCouple(pid, rid)) {
+        return reorderRegionPicsPreserveDividers(pid, rid, newPicIds);
+      }
+      const bag = productBag(pid);
+      const items = regionItems(pid, rid).slice();
+      const packed = packYueMorePicTextUnits(items);
+      const ids = Array.isArray(newPicIds) ? newPicIds.map(String) : [];
+      if (packed.units.length < 2 || ids.length !== packed.units.length) return false;
+      const byId = new Map(packed.units.map((u) => [String(u.pic.id), u]));
+      if (ids.some((id) => !byId.has(id))) return false;
+      const seen = new Set();
+      for (let i = 0; i < ids.length; i++) {
+        if (seen.has(ids[i])) return false;
+        seen.add(ids[i]);
+      }
+      const next = packed.head.slice();
+      ids.forEach((id) => {
+        const u = byId.get(id);
+        next.push(u.pic);
+        (u.trail || []).forEach((d) => next.push(d));
+      });
+      let changed = false;
+      if (next.length !== items.length) changed = true;
+      else {
+        for (let i = 0; i < next.length; i++) {
+          if (!next[i] || !items[i] || next[i].id !== items[i].id) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (!changed) return false;
+      bag.regions[rid].items = next;
+      saveStore();
+      setSaveHint('更多作品顺序已保存（文案随图）');
       return true;
     }
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -10623,12 +10860,15 @@
       const regionOpts = scope === 'region'
         ? `<button type="button" data-gap-action="pic">插入长图</button>`
         : '';
+      /* 约画：「+」默认插色带；其它品仍是金线＋文案 */
+      const isYueGap = currentId === 'custom' || currentId === 'customDep';
+      const dividerBtnLabel = isYueGap ? '色带分割（高/色/文案）' : '分割条（带文案）';
       return `
         <div class="gap-plus editor-only" data-gap-scope="${scope}" data-gap-at="${esc(atAttr)}"${rid ? ` data-gap-region="${esc(rid)}"` : ''}>
           <button type="button" class="gap-plus-btn" data-gap-toggle="1" title="在此插入" aria-label="在此插入">+</button>
           <div class="gap-plus-menu" role="menu">
             ${regionOpts}
-            <button type="button" data-gap-action="divider">分割条（带文案）</button>
+            <button type="button" data-gap-action="divider">${dividerBtnLabel}</button>
             <button type="button" data-gap-action="gold-line">纯金线（无字）</button>
           </div>
         </div>`;
@@ -11278,14 +11518,20 @@
         style
       );
       const bare = isBareDividerStyle(style);
-      return normalizeModule({
+      const band = isBandDividerStyle(style);
+      const payload = {
         id: 'divider-' + uid(),
         type: 'divider',
         on: true,
         style,
         text,
-        label: bare ? '分割·金线' : ('分割·' + text)
-      });
+        label: bare ? '分割·金线' : (band ? (text ? ('分割·' + text) : '分割·色带') : ('分割·' + text))
+      };
+      if (band) {
+        payload.bandH = normalizeDividerBandH(partial && partial.bandH);
+        payload.bandColor = normalizeDividerBandColor(partial && partial.bandColor);
+      }
+      return normalizeModule(payload);
     }
     function insertDividerAt(pid, atIndex, partial) {
       const mods = productModules(pid).slice();
@@ -11304,12 +11550,39 @@
         partial && partial.text != null ? partial.text : DIVIDER_TEXT_DEFAULT,
         style
       );
-      return {
+      const row = {
         id: uid(),
         kind: 'divider',
         style,
         text
       };
+      if (isBandDividerStyle(style)) {
+        row.bandH = normalizeDividerBandH(partial && partial.bandH);
+        row.bandColor = normalizeDividerBandColor(partial && partial.bandColor);
+      }
+      return row;
+    }
+    function dividerBandToolsHtml(style, bandH, bandColor, text, extraAttrs) {
+      if (!isBandDividerStyle(style)) return '';
+      const h = normalizeDividerBandH(bandH);
+      const c = normalizeDividerBandColor(bandColor);
+      const t = normalizeDividerText(text, style);
+      const attrs = extraAttrs || '';
+      return `
+            <label class="divider-band-field">高
+              <input type="number" min="8" max="240" step="1" data-divider-band-h="1" value="${h}" ${attrs}>
+            </label>
+            <label class="divider-band-field">色
+              <input type="color" data-divider-band-color="1" value="${esc(c)}" ${attrs}>
+            </label>
+            <label class="divider-band-field">文案
+              <input type="text" data-divider-band-text="1" value="${esc(t)}" placeholder="可空，也可点色带中间改" ${attrs}>
+            </label>`;
+    }
+    function dividerHintText(style, text) {
+      if (isBareDividerStyle(style)) return '无文字金线';
+      if (isBandDividerStyle(style)) return '工具条「文案」可改，或点色带中间编辑';
+      return '点中间文字可改';
     }
     function addRegionDividerItem(pid, rid, atIndex, partial) {
       const bag = productBag(pid);
@@ -11330,12 +11603,21 @@
       ).join('');
       return `<select data-divider-style="1" ${extraAttrs || ''}>${opts}</select>`;
     }
-    function secDividerVisualHtml(style, text, textAttrs) {
+    function secDividerVisualHtml(style, text, textAttrs, band) {
       const st = normalizeDividerStyle(style);
       if (isBareDividerStyle(st)) {
         return `<div class="sec-divider" data-style="gold-line"><div class="sec-divider-line" aria-hidden="true"></div></div>`;
       }
       const t = normalizeDividerText(text, st);
+      if (isBandDividerStyle(st)) {
+        const h = normalizeDividerBandH(band && band.bandH);
+        const c = normalizeDividerBandColor(band && band.bandColor);
+        const blankCls = t ? '' : ' is-blank';
+        return `
+        <div class="sec-divider" data-style="band" style="--divider-band-h:${h}px;--divider-band-color:${esc(c)}" title="点此编辑文案">
+          <div class="sec-divider-text${blankCls}" contenteditable="true" data-divider-text="1" data-placeholder="作品短句（可改，可空）" ${textAttrs || ''} spellcheck="false">${esc(t)}</div>
+        </div>`;
+      }
       return `
         <div class="sec-divider" data-style="${esc(st)}">
           <div class="sec-divider-text" contenteditable="true" data-divider-text="1" ${textAttrs || ''} spellcheck="false">${esc(t)}</div>
@@ -11344,33 +11626,35 @@
     function dividerBlockHtml(mod) {
       const style = normalizeDividerStyle(mod && mod.style);
       const text = normalizeDividerText(mod && mod.text, style);
-      const bare = isBareDividerStyle(style);
+      const idAttrs = `data-mod-id="${esc(mod.id)}"`;
       return `
         <div class="block sec-divider-wrap" data-mod-id="${esc(mod.id)}" data-divider="1">
-          ${secDividerVisualHtml(style, text, `data-mod-id="${esc(mod.id)}"`)}
+          ${secDividerVisualHtml(style, text, idAttrs, mod)}
           <div class="sec-divider-tools editor-only">
             <label style="font-size:11px;color:rgba(180,170,150,0.7);letter-spacing:0.08em">样式</label>
-            ${dividerStyleSelectHtml(style, `data-mod-id="${esc(mod.id)}"`)}
+            ${dividerStyleSelectHtml(style, idAttrs)}
+            ${dividerBandToolsHtml(style, mod && mod.bandH, mod && mod.bandColor, text, idAttrs)}
             <button type="button" data-divider-act="up" data-mod-id="${esc(mod.id)}">上移</button>
             <button type="button" data-divider-act="down" data-mod-id="${esc(mod.id)}">下移</button>
             <button type="button" data-divider-act="remove" data-mod-id="${esc(mod.id)}">删除</button>
-            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${bare ? '无文字金线' : '点中间文字可改'}</span>
+            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${esc(dividerHintText(style, text))}</span>
           </div>
         </div>`;
     }
     function regionDividerHtml(rid, item) {
       const style = normalizeDividerStyle(item && item.style);
       const text = normalizeDividerText(item && item.text, style);
-      const bare = isBareDividerStyle(style);
       const id = String(item && item.id || '');
+      const idAttrs = `data-region="${esc(rid)}" data-item-id="${esc(id)}"`;
       return `
         <div class="dyn-divider sec-divider-wrap" data-region="${esc(rid)}" data-item="${esc(id)}" data-region-divider="1">
-          ${secDividerVisualHtml(style, text, `data-region="${esc(rid)}" data-item-id="${esc(id)}"`)}
+          ${secDividerVisualHtml(style, text, idAttrs, item)}
           <div class="sec-divider-tools editor-only">
             <label style="font-size:11px;color:rgba(180,170,150,0.7);letter-spacing:0.08em">样式</label>
-            ${dividerStyleSelectHtml(style, `data-region="${esc(rid)}" data-item-id="${esc(id)}"`)}
+            ${dividerStyleSelectHtml(style, idAttrs)}
+            ${dividerBandToolsHtml(style, item && item.bandH, item && item.bandColor, text, idAttrs)}
             <button type="button" data-region-divider-act="remove" data-region="${esc(rid)}" data-item-id="${esc(id)}">删除</button>
-            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${bare ? '无文字金线' : '点中间文字可改'}</span>
+            <span style="font-size:11px;color:rgba(180,170,150,0.55)">${esc(dividerHintText(style, text))}</span>
           </div>
         </div>`;
     }
@@ -12271,15 +12555,31 @@
           const targetId = card.getAttribute('data-item');
           const rid = card.getAttribute('data-region');
           if (!regionDragId || !rid || rid !== regionDragRid || targetId === regionDragId) return;
+          const rect = card.getBoundingClientRect();
+          const before = (e.clientY - rect.top) < rect.height / 2;
+          flushCaptionFields();
+          /* 约画·更多作品：按长图序重排，图间文案跟着走；其它仍整项挪动 */
+          if (isYueMoreTextCouple(currentId, rid)) {
+            const pics = listRegionPicItems(currentId, rid);
+            const ids = pics.map((it) => String(it.id));
+            const from = ids.indexOf(String(regionDragId));
+            let to = ids.indexOf(String(targetId));
+            if (from < 0 || to < 0) return;
+            if (!before) to += 1;
+            if (from < to) to -= 1;
+            const next = ids.slice();
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            if (reorderRegionPicsWithTrailingText(currentId, rid, next)) render(currentId);
+            else card.classList.remove('drag-over-before', 'drag-over-after');
+            return;
+          }
           const items = regionItems(currentId, rid);
           const from = items.findIndex((it) => it.id === regionDragId);
           let to = items.findIndex((it) => it.id === targetId);
           if (from < 0 || to < 0) return;
-          const rect = card.getBoundingClientRect();
-          const before = (e.clientY - rect.top) < rect.height / 2;
           if (!before) to += 1;
           if (from < to) to -= 1;
-          flushCaptionFields();
           if (moveRegionItem(currentId, rid, regionDragId, to)) render(currentId);
           else card.classList.remove('drag-over-before', 'drag-over-after');
         });
@@ -12429,7 +12729,7 @@
           const [moved] = next.splice(from, 1);
           next.splice(to, 0, moved);
           flushCaptionFields();
-          if (reorderRegionPicsPreserveDividers(currentId, MORE_REGION_ID, next)) {
+          if (reorderRegionPicsWithTrailingText(currentId, MORE_REGION_ID, next)) {
             render(currentId);
           } else {
             thumb.classList.remove('drag-over-before', 'drag-over-after');
@@ -13816,6 +14116,15 @@
         } else if (action === 'gold-line') {
           addRegionDividerItem(currentId, rid, at, { style: 'gold-line', text: '' });
           setSaveHint('已插入纯金线');
+        } else if (currentId === 'custom' || currentId === 'customDep') {
+          /* 更多作品色带默认 120 高，贴近展陈图间；其它区块仍 48 */
+          addRegionDividerItem(currentId, rid, at, {
+            style: 'band',
+            text: '',
+            bandH: (rid === MORE_REGION_ID ? 120 : DIVIDER_BAND_H_DEFAULT),
+            bandColor: DIVIDER_BAND_COLOR_DEFAULT
+          });
+          setSaveHint('已插入色带分割');
         } else {
           addRegionDividerItem(currentId, rid, at, { style: 'gold', text: DIVIDER_TEXT_DEFAULT });
           setSaveHint('已插入分割条');
@@ -13826,6 +14135,14 @@
       if (action === 'gold-line') {
         insertDividerAt(currentId, at, { style: 'gold-line', text: '' });
         setSaveHint('已插入纯金线');
+      } else if (currentId === 'custom' || currentId === 'customDep') {
+        insertDividerAt(currentId, at, {
+          style: 'band',
+          text: '',
+          bandH: DIVIDER_BAND_H_DEFAULT,
+          bandColor: DIVIDER_BAND_COLOR_DEFAULT
+        });
+        setSaveHint('已插入色带分割');
       } else {
         insertDividerAt(currentId, at, { style: 'gold', text: DIVIDER_TEXT_DEFAULT });
         setSaveHint('已插入分割条');
@@ -13908,27 +14225,130 @@
           const mid = sel.getAttribute('data-mod-id') || '';
           const rid = sel.getAttribute('data-region') || '';
           const iid = sel.getAttribute('data-item-id') || '';
+          const textForStyle = (prevText) => {
+            if (isBareDividerStyle(style)) return '';
+            if (isBandDividerStyle(style)) return normalizeDividerText(prevText, style);
+            return normalizeDividerText(prevText || DIVIDER_TEXT_DEFAULT, style);
+          };
           if (mid) {
             const mods = productModules(currentId).slice();
             const idx = mods.findIndex((m) => m && m.id === mid);
             if (idx < 0) return;
             const prev = mods[idx] || {};
-            const text = isBareDividerStyle(style)
-              ? ''
-              : normalizeDividerText(prev.text || DIVIDER_TEXT_DEFAULT, style);
-            mods[idx] = normalizeModule(Object.assign({}, prev, { style, text }));
+            const patch = { style, text: textForStyle(prev.text) };
+            if (isBandDividerStyle(style)) {
+              patch.bandH = normalizeDividerBandH(prev.bandH);
+              patch.bandColor = normalizeDividerBandColor(prev.bandColor);
+            }
+            mods[idx] = normalizeModule(Object.assign({}, prev, patch));
             saveModules(currentId, mods);
           } else if (rid && iid) {
             const item = findRegionItem(currentId, rid, iid);
             if (!item || !isRegionDividerItem(item)) return;
             item.style = style;
-            item.text = isBareDividerStyle(style)
-              ? ''
-              : normalizeDividerText(item.text || DIVIDER_TEXT_DEFAULT, style);
+            item.text = textForStyle(item.text);
+            if (isBandDividerStyle(style)) {
+              item.bandH = normalizeDividerBandH(item.bandH);
+              item.bandColor = normalizeDividerBandColor(item.bandColor);
+            } else {
+              delete item.bandH;
+              delete item.bandColor;
+            }
             markStoreDirty();
           } else return;
           render(currentId);
           setSaveHint('分割样式已改 · 点「保存草稿」写入');
+        });
+      });
+      const paintBandCss = (fromEl, h, color) => {
+        const wrap = fromEl && fromEl.closest && fromEl.closest('.sec-divider-wrap');
+        const vis = wrap && wrap.querySelector('.sec-divider[data-style="band"]');
+        if (!vis) return;
+        if (h != null) vis.style.setProperty('--divider-band-h', normalizeDividerBandH(h) + 'px');
+        if (color != null) vis.style.setProperty('--divider-band-color', normalizeDividerBandColor(color));
+      };
+      const syncBandBlankClass = (el) => {
+        if (!el || !el.classList) return;
+        const empty = !String(el.textContent || '').replace(/\s+/g, ' ').trim();
+        el.classList.toggle('is-blank', empty);
+      };
+      const paintBandTextLive = (fromEl, text) => {
+        const wrap = fromEl && fromEl.closest && fromEl.closest('.sec-divider-wrap');
+        if (!wrap) return;
+        const vis = wrap.querySelector('[data-divider-text]');
+        const tool = wrap.querySelector('[data-divider-band-text]');
+        if (vis) {
+          vis.textContent = text;
+          syncBandBlankClass(vis);
+        }
+        if (tool && tool !== fromEl) tool.value = text;
+      };
+      const writeBandField = (el, kind) => {
+        const mid = el.getAttribute('data-mod-id') || '';
+        const rid = el.getAttribute('data-region') || '';
+        const iid = el.getAttribute('data-item-id') || '';
+        if (mid) {
+          const mods = productModules(currentId).slice();
+          const idx = mods.findIndex((m) => m && m.id === mid);
+          if (idx < 0) return;
+          const prev = mods[idx] || {};
+          if (!isBandDividerStyle(prev.style)) return;
+          const patch = Object.assign({}, prev);
+          if (kind === 'h') patch.bandH = normalizeDividerBandH(el.value);
+          else if (kind === 'c') patch.bandColor = normalizeDividerBandColor(el.value);
+          else {
+            patch.text = normalizeDividerText(el.value, 'band');
+            patch.label = patch.text ? ('分割·' + patch.text) : '分割·色带';
+          }
+          mods[idx] = normalizeModule(patch);
+          saveModules(currentId, mods);
+          if (kind === 'h' || kind === 'c') {
+            paintBandCss(el, patch.bandH, patch.bandColor);
+            if (kind === 'h') el.value = String(patch.bandH);
+            else el.value = patch.bandColor;
+            setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '色带颜色已改 · 点「保存草稿」写入');
+          } else {
+            paintBandTextLive(el, patch.text);
+            setSaveHint('分割条文案已改 · 点「保存草稿」写入');
+          }
+          return;
+        }
+        if (!rid || !iid) return;
+        const item = findRegionItem(currentId, rid, iid);
+        if (!item || !isRegionDividerItem(item) || !isBandDividerStyle(item.style)) return;
+        if (kind === 'h') item.bandH = normalizeDividerBandH(el.value);
+        else if (kind === 'c') item.bandColor = normalizeDividerBandColor(el.value);
+        else item.text = normalizeDividerText(el.value, 'band');
+        markStoreDirty();
+        if (kind === 'h' || kind === 'c') {
+          paintBandCss(el, item.bandH, item.bandColor);
+          if (kind === 'h') el.value = String(item.bandH);
+          else el.value = item.bandColor;
+          setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '色带颜色已改 · 点「保存草稿」写入');
+        } else {
+          paintBandTextLive(el, item.text);
+          setSaveHint('分割条文案已改 · 点「保存草稿」写入');
+        }
+      };
+      stage.querySelectorAll('[data-divider-band-h]').forEach((inp) => {
+        inp.addEventListener('change', () => writeBandField(inp, 'h'));
+      });
+      stage.querySelectorAll('[data-divider-band-color]').forEach((inp) => {
+        inp.addEventListener('input', () => writeBandField(inp, 'c'));
+        inp.addEventListener('change', () => writeBandField(inp, 'c'));
+      });
+      stage.querySelectorAll('[data-divider-band-text]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          /* 输入时先刷色带字，失焦/change 再落库 */
+          paintBandTextLive(inp, normalizeDividerText(inp.value, 'band'));
+        });
+        inp.addEventListener('change', () => writeBandField(inp, 't'));
+      });
+      stage.querySelectorAll('.sec-divider[data-style="band"]').forEach((band) => {
+        band.addEventListener('click', (e) => {
+          if (e.target && e.target.closest && e.target.closest('.sec-divider-tools')) return;
+          const t = band.querySelector('[data-divider-text]');
+          if (t && document.activeElement !== t) t.focus();
         });
       });
       stage.querySelectorAll('[data-divider-text]').forEach((el) => {
@@ -13945,10 +14365,14 @@
             if (isBareDividerStyle(style)) return;
             const text = normalizeDividerText(raw, style);
             el.textContent = text;
-            mods[idx] = normalizeModule(Object.assign({}, mods[idx], {
-              text,
-              label: '分割·' + text
-            }));
+            syncBandBlankClass(el);
+            const wrap = el.closest('.sec-divider-wrap');
+            const tool = wrap && wrap.querySelector('[data-divider-band-text]');
+            if (tool) tool.value = text;
+            const label = isBandDividerStyle(style)
+              ? (text ? ('分割·' + text) : '分割·色带')
+              : ('分割·' + text);
+            mods[idx] = normalizeModule(Object.assign({}, mods[idx], { text, label }));
             saveModules(currentId, mods);
             markStoreDirty();
           } else if (rid && iid) {
@@ -13957,6 +14381,10 @@
             if (isBareDividerStyle(item.style)) return;
             const text = normalizeDividerText(raw, item.style);
             el.textContent = text;
+            syncBandBlankClass(el);
+            const wrap = el.closest('.sec-divider-wrap');
+            const tool = wrap && wrap.querySelector('[data-divider-band-text]');
+            if (tool) tool.value = text;
             item.text = text;
             markStoreDirty();
           } else return;
@@ -13968,7 +14396,11 @@
             el.blur();
           }
         });
+        el.addEventListener('focus', () => {
+          el.classList.remove('is-blank');
+        });
         el.addEventListener('blur', writeText);
+        syncBandBlankClass(el);
       });
     }
     function bindModuleToolbar(stage) {
@@ -13986,7 +14418,18 @@
             const cat = MODULE_CATALOG.find((c) => c.id === pick);
             if (!cat) return;
             if (cat.type === 'divider' || cat.id === 'divider') {
-              const fresh = insertDividerAt(currentId, mods.length, { style: 'gold' });
+              const fresh = insertDividerAt(
+                currentId,
+                mods.length,
+                (currentId === 'custom' || currentId === 'customDep')
+                  ? {
+                    style: 'band',
+                    text: '',
+                    bandH: DIVIDER_BAND_H_DEFAULT,
+                    bandColor: DIVIDER_BAND_COLOR_DEFAULT
+                  }
+                  : { style: 'gold' }
+              );
               if (!fresh) return;
               render(currentId);
               setSaveHint('已添加分割条');
@@ -14065,9 +14508,13 @@
           e.preventDefault();
           const card = btn.closest('.dyn-pic');
           if (!card) return;
-          if (!confirm('删除这张详情图？')) return;
+          const delRid = card.getAttribute('data-region');
+          const delMsg = isYueMoreTextCouple(currentId, delRid)
+            ? '删除这张详情图？其下方图间文案会一并删除。'
+            : '删除这张详情图？';
+          if (!confirm(delMsg)) return;
           flushCaptionFields();
-          removeRegionItem(currentId, card.getAttribute('data-region'), card.getAttribute('data-item'));
+          removeRegionItem(currentId, delRid, card.getAttribute('data-item'));
           render(currentId);
         });
       });
