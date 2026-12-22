@@ -505,6 +505,11 @@
     body.preview-detail .phone {
       background: #000;
     }
+    /* 预览长图：减轻 Chrome 在圆角 overflow 父级里对带 filter 的图栅格发糊 */
+    body.preview-detail .pic-slot .fg {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
     #filePick { display: none; }
     /* Cursor/Electron：记住文件夹后的页内选图（避开 showOpenFilePicker 读失败） */
     .folder-pick-mask {
@@ -2167,6 +2172,69 @@
       margin-right: -22px;
       width: calc(100% + 44px);
     }
+    /*
+      约画电脑端作品图：画面 80% 居中缩小（身份开场 / 精选 / 更多作品）；
+      高同步 ×0.8。模块底色仍铺满详情栏宽——淘宝 PC 详情是「色块顶满栏」，
+      若两侧透出纸白，会和深灰拼图硬撞（2026-12-19）。规格框不改。
+    */
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit),
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit),
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark:not(.yue-spec-prop-unit) {
+      background: var(--collage-slot-bg, #0a0908);
+      border-color: transparent;
+    }
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit),
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit),
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit),
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.is-collage-dark):not(.yue-spec-prop-unit) {
+      background: var(--yue-paper, #ffffff);
+      border-color: transparent;
+    }
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .pic-slot {
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
+      height: calc(var(--dyn-view-h) * 0.8) !important;
+    }
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-custom .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="identity"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="featured"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-sort,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .annot,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .h-handle,
+    body.product-customDep .phone.is-pc .dyn-list[data-dyn-list="more"] > .dyn-pic:not(.yue-spec-prop-unit) .dyn-acts {
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
+      box-sizing: border-box;
+    }
     .dyn-pic {
       position: relative;
       border: 1px solid rgba(255,255,255,0.08);
@@ -2341,6 +2409,56 @@
       color: rgba(180, 170, 150, 0.7);
       white-space: normal;
       max-width: 88%;
+    }
+    /*
+      带文案分割条可铺底色（金线/细线/纯文字）：深色拼图夹缝里设黑底，避免透白纸。
+      未设 bandColor 时不加 .has-divider-bg，观感与旧版一致。
+    */
+    .sec-divider.has-divider-bg:not([data-style="band"]) {
+      background: var(--divider-band-color, #070706);
+      margin: 0;
+      padding: 14px 12px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .dyn-divider.sec-divider-wrap:has(.sec-divider.has-divider-bg),
+    .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) {
+      padding: 0;
+      margin: 0;
+    }
+    body.preview-detail .sec-divider.has-divider-bg:not([data-style="band"]) {
+      margin: 0;
+    }
+    body.product-custom .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg),
+    body.product-customDep .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg),
+    body.product-custom .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg),
+    body.product-customDep .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) {
+      padding: 0;
+      margin: 0;
+    }
+    body.preview-detail.product-custom .block.visual:has(+ .gap-plus + .block.sec-divider-wrap .sec-divider.has-divider-bg),
+    body.preview-detail.product-customDep .block.visual:has(+ .gap-plus + .block.sec-divider-wrap .sec-divider.has-divider-bg) {
+      padding-bottom: 0;
+    }
+    body.preview-detail.product-custom .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual,
+    body.preview-detail.product-customDep .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual {
+      padding-top: 0;
+    }
+    body.preview-detail.product-custom .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual > .dyn-list,
+    body.preview-detail.product-customDep .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual > .dyn-list {
+      margin-top: 0;
+    }
+    body.preview-detail.product-custom .phone.is-pc .detail > .block.visual:has(+ .gap-plus + .block.sec-divider-wrap .sec-divider.has-divider-bg),
+    body.preview-detail.product-customDep .phone.is-pc .detail > .block.visual:has(+ .gap-plus + .block.sec-divider-wrap .sec-divider.has-divider-bg) {
+      padding-bottom: 0;
+    }
+    body.preview-detail.product-custom .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual,
+    body.preview-detail.product-customDep .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual {
+      padding-top: 0;
+    }
+    body.preview-detail.product-custom .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual > .dyn-list,
+    body.preview-detail.product-customDep .phone.is-pc .detail > .block.sec-divider-wrap:has(.sec-divider.has-divider-bg) + .gap-plus + .block.visual > .dyn-list {
+      margin-top: 0;
     }
     /* 纯金线：无字，左右渐隐一条线 */
     .sec-divider[data-style="gold-line"] {
@@ -2591,6 +2709,25 @@
       transform: translateX(-50%);
       z-index: 10080;
       margin: 0;
+      /* 与「+」重叠一点，避免 4px 缝里点到下层色带工具条导致菜单被关掉 */
+      padding-top: 10px;
+    }
+    /* 向上翻开时改垫下方；伪元素再垫一层，鼠标从按钮滑向菜单不断开 */
+    .gap-plus-menu.gap-plus-menu-float.is-flip-up {
+      padding-top: 6px;
+      padding-bottom: 10px;
+    }
+    .gap-plus-menu.gap-plus-menu-float::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -14px;
+      height: 14px;
+    }
+    .gap-plus-menu.gap-plus-menu-float.is-flip-up::before {
+      top: auto;
+      bottom: -14px;
     }
     .gap-plus-menu button {
       appearance: none;
@@ -3124,6 +3261,62 @@
     }
     body.product-custom .block.prose-yue-notes {
       background: #fafafa;
+    }
+    /* 约画·过程短视频：温馨提示后；商详 3:4 */
+    body.product-custom .block.yue-process-block {
+      padding-top: 10px;
+      padding-bottom: 18px;
+    }
+    body.product-custom .block.yue-process-block > .bh {
+      text-align: center;
+      letter-spacing: 0.22em;
+    }
+    body.product-custom .block.yue-process-block > h3:empty {
+      display: none;
+    }
+    body.product-custom .block.yue-process-block .dyn-list {
+      gap: 0;
+    }
+    body.product-custom .block.yue-process-block .dyn-pic .dyn-sort,
+    body.product-custom .block.yue-process-block .dyn-pic .h-handle,
+    body.product-custom.preview-detail .block.yue-process-block .dyn-pic .dyn-acts,
+    body.preview-detail.product-custom .block.yue-process-block .dyn-pic .dyn-acts,
+    body.preview-detail.product-custom .block.yue-process-block .dyn-pic .annot,
+    body.preview-detail.product-custom .block.yue-process-block .dyn-pic .edit-hit {
+      display: none !important;
+    }
+    body.product-custom .block.yue-process-block .pic-slot.is-video {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      aspect-ratio: 3 / 4;
+      height: auto !important;
+      min-height: 0;
+      background: #141210;
+      overflow: hidden;
+    }
+    body.product-custom .block.yue-process-block .pic-slot.is-video video.fg-video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #141210;
+      border: 0;
+    }
+    body.product-custom .block.yue-process-block .pic-slot.is-video .fg,
+    body.product-custom .block.yue-process-block .pic-slot.is-video .shade {
+      display: none !important;
+    }
+    body.product-custom .block.yue-process-block .pic-slot.is-video.has-img .empty {
+      display: none;
+    }
+    body.product-custom .block.yue-process-block .pic-slot.is-video .empty b {
+      color: rgba(243, 241, 236, 0.72);
+    }
+    body.product-custom .phone.is-pc .block.yue-process-block .pic-slot.is-video {
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
     }
     /* 规格比例板：同一比例尺竖排；框宽=外框宽/最大外框宽；非半栏矩阵 */
     body.product-custom .block.yue-spec-block {
@@ -4063,6 +4256,9 @@
       box-shadow: none;
       cursor: default;
       user-select: text;
+      /* 行距走变量：勿被 .block .prose-indent 的固定 1.75 盖掉 */
+      --yue-close-lh: 1.48;
+      line-height: var(--yue-close-lh);
     }
     .pic-slot .yue-close-ov.is-selected {
       outline: 1px dashed rgba(120, 98, 62, 0.45);
@@ -4118,6 +4314,14 @@
       font-weight: 400;
       color: inherit;
       min-height: 1.2em;
+      line-height: var(--yue-close-lh);
+    }
+    /* 特异性压过 .block div.prose-indent[contenteditable] { line-height:1.75 } */
+    .block .pic-slot .yue-close-ov div.yue-close-ov-body.prose-indent[contenteditable="true"],
+    .block .pic-slot .yue-close-ov .yue-close-ov-body.prose-indent,
+    .pic-slot .yue-close-ov .yue-close-ov-body,
+    .pic-slot .yue-close-ov .yue-close-ov-body > p {
+      line-height: var(--yue-close-lh) !important;
     }
     .pic-slot .yue-close-ov-body > p {
       margin: 0 0 0.7em;
@@ -4125,7 +4329,6 @@
       text-align: left;
       white-space: pre-line;
       font-size: inherit;
-      line-height: inherit;
       letter-spacing: 0.03em;
       color: inherit;
     }
@@ -4258,33 +4461,96 @@
     .phone.is-pc .block.prose-yue-closing .prose-indent > p:last-child {
       margin-bottom: 0;
     }
+    /*
+      定金页排版收束（文案不动）：整段当一页短说明——
+      少块间空白、标题不再条条划线（只在说明区上下收口）、通栏贴底。
+    */
+    body.product-customDep .detail > .block[data-mod-id="preface"],
+    body.product-customDep .detail > .block[data-mod-id="when"],
+    body.product-customDep .detail > .block[data-mod-id="relation"],
+    body.product-customDep .detail > .block[data-mod-id="refund"],
+    body.product-customDep .detail > .block[data-mod-id="goto"] {
+      border-top: 0;
+      padding: 6px 20px 4px;
+      background: transparent;
+    }
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="preface"],
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="when"],
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="relation"],
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="refund"],
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="goto"] {
+      padding: 7px 28px 5px;
+    }
+    body.product-customDep .detail > .block[data-mod-id="preface"] {
+      padding-top: 14px;
+      padding-bottom: 10px;
+      margin-bottom: 2px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    body.product-customDep .detail > .block[data-mod-id="when"] {
+      padding-top: 12px;
+      padding-bottom: 2px;
+    }
+    body.product-customDep .detail > .block[data-mod-id="relation"] {
+      padding-top: 10px;
+      padding-bottom: 8px;
+    }
+    body.product-customDep .detail > .block[data-mod-id="refund"] {
+      margin-top: 0;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    }
+    body.product-customDep .detail > .block[data-mod-id="goto"] {
+      padding: 0;
+      margin-top: 0;
+    }
+    /* 编辑态模块间的 + 间隙收窄，少「散开」感 */
+    body.product-customDep .detail > .gap-plus {
+      height: 4px;
+      margin: 0;
+    }
     body.product-customDep .block.prose-yue-dep .prose-indent > p {
       text-indent: 0;
-      font-size: 13px;
-      line-height: 1.75;
-      letter-spacing: 0.03em;
+      font-size: 13.5px;
+      line-height: 1.65;
+      letter-spacing: 0.015em;
       color: var(--yue-ink-soft);
-      margin: 0 0 0.55em;
+      margin: 0 0 0.28em;
+    }
+    body.product-customDep .block.prose-yue-dep .prose-indent > p:last-child {
+      margin-bottom: 0;
     }
     body.product-customDep .block.prose-yue-dep > h3,
     body.product-customDep .block[data-mod-id="refund"] > h3 {
-      text-align: center;
-      font-size: 14px;
-      font-weight: 400;
-      letter-spacing: 0.24em;
-      margin: 2px 0 12px;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      margin: 0 0 5px;
+      padding: 0;
       color: var(--yue-ink);
+      border-bottom: 0;
+    }
+    body.product-customDep .block.prose-yue-dep-preface .prose-indent > p {
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.58;
+      letter-spacing: 0.02em;
+      color: var(--yue-ink-mute);
     }
     .phone.is-pc .block.prose-yue-dep .prose-indent > p {
       font-size: 14px;
-      line-height: 1.9;
-      margin-bottom: 0.7em;
+      line-height: 1.7;
+      margin-bottom: 0.3em;
     }
     .phone.is-pc .block.prose-yue-dep > h3,
     .phone.is-pc .block[data-mod-id="refund"] > h3 {
-      font-size: 15px;
-      letter-spacing: 0.28em;
-      margin-bottom: 16px;
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      margin-bottom: 6px;
+      padding-bottom: 0;
     }
     body.product-customDep .block[data-mod-id="refund"] ul {
       list-style: none;
@@ -4292,20 +4558,140 @@
       margin: 0;
     }
     body.product-customDep .block[data-mod-id="refund"] li {
-      margin: 0 0 8px;
-      padding: 10px 14px;
-      border-left: 1px solid var(--yue-rule);
-      background: #fafafa;
-      font-size: 14px;
+      margin: 0;
+      padding: 0 0 0.28em;
+      border-left: 0;
+      background: transparent;
+      font-size: 13.5px;
       line-height: 1.65;
-      letter-spacing: 0.03em;
-      color: var(--yue-ink);
+      letter-spacing: 0.015em;
+      color: var(--yue-ink-soft);
+      border-bottom: 0;
+    }
+    body.product-customDep .block[data-mod-id="refund"] li:last-child {
+      padding-bottom: 0;
     }
     body.preview-detail.product-custom .block.prose-yue-lead,
     body.preview-detail.product-custom .block.prose-yue-closing,
     body.preview-detail.product-custom .block.prose-yue-notes,
     body.preview-detail.product-customDep .block.prose-yue-dep {
       background: transparent;
+    }
+    /* 约画双向入口：定金→主品（深色通栏 B）/ 主品→定金（流程旁安静短条 D） */
+    body.product-customDep .block.yue-cross-cta.is-band {
+      margin: 4px 0 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+    body.product-customDep .block.yue-cross-cta.is-band .yue-cross-cta-inner {
+      margin: 0;
+      padding: 16px 18px 15px;
+      background: #070706;
+      color: #f0ebe3;
+      text-align: center;
+    }
+    body.product-customDep .phone.is-pc .block.yue-cross-cta.is-band .yue-cross-cta-inner {
+      margin: 0;
+      padding: 18px 26px 16px;
+    }
+    body.product-customDep .yue-cross-cta.is-band .yue-cross-cta-line {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      font-weight: 400;
+      color: #f0ebe3;
+      outline: none;
+    }
+    body.product-customDep .yue-cross-cta.is-band .yue-cross-cta-sub {
+      margin-top: 5px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(240, 235, 227, 0.5);
+      outline: none;
+    }
+    body.product-custom .yue-cross-cta.is-quiet {
+      margin: 14px 0 2px;
+      padding: 12px 0 2px;
+      border-top: 1px solid rgba(42, 38, 32, 0.12);
+    }
+    body.product-custom .yue-cross-cta.is-quiet .yue-cross-cta-line,
+    body.product-custom .yue-cross-cta.is-quiet .yue-cross-cta-sub {
+      display: block;
+      outline: none;
+    }
+    body.product-custom .yue-cross-cta.is-quiet .yue-cross-cta-line {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--yue-ink);
+    }
+    body.product-custom .yue-cross-cta.is-quiet .yue-cross-cta-line::after {
+      content: " →";
+      font-weight: 400;
+      color: rgba(120, 98, 62, 0.75);
+    }
+    body.product-custom .yue-cross-cta.is-quiet .yue-cross-cta-sub {
+      margin-top: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+      color: var(--yue-ink-mute);
+    }
+    body.product-customDep .yue-cross-cta.is-band .yue-cross-cta-line,
+    body.product-customDep .yue-cross-cta.is-band .yue-cross-cta-sub {
+      display: block;
+    }
+    /* 定金页首：先去约画页了解（安静短条） */
+    body.product-customDep .yue-cross-cta.is-quiet {
+      margin: 12px 0 4px;
+      padding: 12px 0 2px;
+      border-top: 1px solid rgba(42, 38, 32, 0.12);
+    }
+    body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line,
+    body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-sub {
+      display: block;
+      outline: none;
+    }
+    body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--yue-ink);
+    }
+    body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line::after {
+      content: " →";
+      font-weight: 400;
+      color: rgba(120, 98, 62, 0.75);
+    }
+    body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-sub {
+      margin-top: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+      color: var(--yue-ink-mute);
+    }
+    body.product-customDep .block.prose-yue-dep-preface {
+      margin-bottom: 0;
+    }
+    body.product-customDep .detail > .block[data-mod-id="preface"] .bh,
+    body.product-customDep .detail > .block[data-mod-id="when"] .bh,
+    body.product-customDep .detail > .block[data-mod-id="relation"] .bh,
+    body.product-customDep .detail > .block[data-mod-id="refund"] .bh,
+    body.product-customDep .detail > .block[data-mod-id="goto"] .bh {
+      margin-bottom: 6px;
+      letter-spacing: 0.14em;
+    }
+    body.preview-detail.product-customDep .detail > .block[data-mod-id="preface"] {
+      padding-top: 16px;
+    }
+    body.preview-detail.product-customDep .block.yue-cross-cta.is-band .bh,
+    body.preview-detail.product-customDep .yue-cross-cta.is-quiet .bh,
+    body.preview-detail.product-custom .yue-cross-cta.is-quiet .bh {
+      display: none;
+    }
+    body.preview-detail.product-customDep .block.yue-cross-cta.is-band .yue-cross-cta-inner {
+      margin-left: 0;
+      margin-right: 0;
     }
     body.preview-detail.product-custom .annot textarea,
     body.preview-detail.product-custom .annot .cap-edit,
@@ -4351,32 +4737,75 @@
       box-shadow: none;
     }
     /*
-      约画·更多作品白条根因：.dyn-list 是 grid 且 gap:10px，缝在卡片盒外、不涂底，
-      约画白纸会从缝里透成粗白条。这里 gap 归零，间距改由 .gap-plus 自身高度承担。
+      约画长图白条根因：.dyn-list 是 grid 且 gap:10px，缝在卡片盒外、不涂底，
+      约画白纸会从缝里透成粗白条（more 已修；story / identity / featured 同口径）。
+      gap 归零，编辑态间距改由 .gap-plus 自身高度承担；预览无自动底垫。
     */
     body.product-custom .dyn-list[data-dyn-list="more"],
+    body.product-custom .dyn-list[data-dyn-list="story"],
+    body.product-custom .dyn-list[data-dyn-list="identity"],
+    body.product-custom .dyn-list[data-dyn-list="featured"],
     body.product-customDep .dyn-list[data-dyn-list="more"],
+    body.product-customDep .dyn-list[data-dyn-list="story"],
+    body.product-customDep .dyn-list[data-dyn-list="identity"],
+    body.product-customDep .dyn-list[data-dyn-list="featured"],
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"],
-    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] {
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="story"],
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="identity"],
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="featured"],
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"],
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="story"],
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="identity"],
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="featured"] {
       gap: 0;
     }
     body.product-custom .dyn-list[data-dyn-list="more"] > .gap-plus,
-    body.product-customDep .dyn-list[data-dyn-list="more"] > .gap-plus {
+    body.product-custom .dyn-list[data-dyn-list="story"] > .gap-plus,
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .gap-plus,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="story"] > .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .gap-plus {
       margin: 0;
       height: 22px; /* 约等于原 10px grid 缝 + 原 gap-plus 观感 */
     }
     /* 深色画布：去掉浅色描边（rgba 白边在深底上就是发丝白线） */
     body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
+    body.product-custom .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark,
     body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
+    body.product-customDep .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark,
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
-    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark {
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark {
       border: 0;
       box-shadow: none;
     }
     body.product-custom .dyn-list[data-dyn-list="more"] .pic-slot.is-collage-slot.has-img,
+    body.product-custom .dyn-list[data-dyn-list="story"] .pic-slot.is-collage-slot.has-img,
+    body.product-custom .dyn-list[data-dyn-list="identity"] .pic-slot.is-collage-slot.has-img,
+    body.product-custom .dyn-list[data-dyn-list="featured"] .pic-slot.is-collage-slot.has-img,
     body.product-customDep .dyn-list[data-dyn-list="more"] .pic-slot.is-collage-slot.has-img,
+    body.product-customDep .dyn-list[data-dyn-list="story"] .pic-slot.is-collage-slot.has-img,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] .pic-slot.is-collage-slot.has-img,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] .pic-slot.is-collage-slot.has-img,
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] .pic-slot.is-collage-slot.has-img,
-    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] .pic-slot.is-collage-slot.has-img {
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="story"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="identity"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="featured"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="story"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="identity"] .pic-slot.is-collage-slot.has-img,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="featured"] .pic-slot.is-collage-slot.has-img {
       border: 0 !important;
       box-shadow: none;
       outline: none;
@@ -4384,8 +4813,20 @@
     /* 深色画布邻缝：整条「+」缝跟画布色，勿透白纸 */
     body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .gap-plus,
     body.product-custom .dyn-list[data-dyn-list="more"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-custom .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-custom .dyn-list[data-dyn-list="story"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
     body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .gap-plus,
-    body.product-customDep .dyn-list[data-dyn-list="more"] > .gap-plus:has(+ .dyn-pic.is-collage-dark) {
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-customDep .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="story"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .gap-plus:has(+ .dyn-pic.is-collage-dark),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .gap-plus,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .gap-plus:has(+ .dyn-pic.is-collage-dark) {
       background: var(--collage-slot-bg, #0a0908);
     }
     /*
@@ -4393,13 +4834,25 @@
       深色拼图卡仍跟 collage.bg。仅约画两品。
     */
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic,
-    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic {
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="story"] > .dyn-pic,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="story"] > .dyn-pic,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic {
       padding-bottom: 0 !important;
       margin-bottom: 0;
       background: transparent;
     }
     body.preview-detail.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
-    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark {
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="story"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic.is-collage-dark,
+    body.preview-detail.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark {
       background: var(--collage-slot-bg, #070706);
     }
     /*
@@ -5238,6 +5691,7 @@
       <span class="hint" id="saveHint">改完点右上角「保存草稿」</span>
     </div>
     <input type="file" id="filePick" accept="image/*" />
+    <input type="file" id="videoFilePick" accept="video/mp4,video/quicktime,video/*" style="display:none" />
     <input type="file" id="collageFilePick" accept="image/*" multiple style="display:none" />
     <input type="file" id="draftPick" accept="application/json,.json" style="display:none" />
 
@@ -5361,8 +5815,8 @@
             </select>
           </label>
           <button type="button" class="btn" id="btnCollageExportJpg" title="把当前画布导出为 JPG 下载（不改本槽）">导出拼图</button>
-          <button type="button" class="btn primary" id="btnCollageSave">保存拼图</button>
-          <button type="button" class="btn" id="btnCollageClose">关闭</button>
+          <button type="button" class="btn primary" id="btnCollageSave" title="写入本槽；顶栏「保存草稿」现在也会先自动执行这一步">保存拼图</button>
+          <button type="button" class="btn" id="btnCollageClose" title="未保存会提示确认，避免白做">关闭</button>
         </div>
       </div>
       <div class="collage-body">
@@ -5446,7 +5900,7 @@
           <div class="row" id="colCnrRow"><span>色彩降噪</span><input type="range" id="colColorNoiseReduction" min="0" max="100" step="1" value="0" /><span class="val" id="colColorNoiseReductionVal">0</span></div>
           <div class="row" id="colTempRow"><span>冷暖</span><input type="range" id="colTemperature" min="-100" max="100" step="1" value="0" /><span class="val" id="colTemperatureVal">0</span></div>
           <p class="tip">画质对齐晓图算法（本页本地拷贝）。作品层可调<strong>曲线</strong>/纹理/降噪/冷暖；锁定画框仅冷暖。预览与导出同口径烤进图。</p>
-          <p class="tip">透明/投影按<strong>选中图层</strong>单独记；透明 0–100%（含投影一起淡），保存拼图时烤进图。投影四档（无/轻/标准/重）。外形「圆形」= 外接正方形选框 + 圆罩；拖框/角只改<strong>蒙版</strong>大小位置，图片不动；<strong>Alt+拖</strong>移图、<strong>Alt+拖角</strong>缩放图片。「矩形」时可调圆角；拖边剪裁、拖角缩放。选中后 Delete 删除。</p>
+          <p class="tip">透明/投影按<strong>选中图层</strong>单独记；透明 0–100%（含投影一起淡），保存拼图时烤进图。投影四档（无/轻/标准/重）。外形「圆形」= 外接正方形选框 + 圆罩；拖框/角只改<strong>蒙版</strong>大小位置，图片不动；<strong>Alt+拖</strong>移图、<strong>Alt+拖角</strong>缩放图片。「矩形」时可调圆角；拖边剪裁、拖角缩放。选中后可用<strong>方向键</strong>微调（约 1 像素，Shift 约 8 像素；圆形 <strong>Alt+方向键</strong>挪罩内图）；Delete 删除。</p>
           <p class="tip"><strong>裱框叠法</strong>：先插作品图，再「插入裱框」选规格（PNG 中心透明）。框层应在作品之上；不对可用「上浮1」。圆卡窗用作品层外形「圆形」对齐开窗更稳。圆卡另有「卡纸内影」五档（无/微/轻/标准/重；整幅拼图共用，非单图层）。</p>
         </aside>
       </div>
@@ -5746,23 +6200,32 @@
       { id: 'region-story', type: 'region', regionId: 'story', label: '⑤身份细说', on: true },
       { id: 'closing', type: 'textProse', blockId: 'closing', bh: '⑥长文收束', label: '⑥长文收束', on: true }
     ];
-    /** 约画·定金：只钉四件事（时机 / 主品关系 / 不退 / 引导主品）；配图可选 */
+    /** 约画·定金：页首先导约画页 + 定金说明三件 + 文末通栏；配图可选 */
     const MODULE_PRESET_CUSTOM_DEP = [
-      { id: 'when', type: 'textProse', blockId: 'when', bh: '①何时拍本链接', label: '①何时拍', on: true },
-      { id: 'relation', type: 'textProse', blockId: 'relation', bh: '②与主品的关系', label: '②与主品', on: true },
-      { id: 'refund', type: 'textList', blockId: 'refund', bh: '③定金不退', label: '③定金不退', on: true },
-      { id: 'goto', type: 'textProse', blockId: 'goto', bh: '④请去主品看', label: '④引导主品', on: true },
+      { id: 'preface', type: 'textProse', blockId: 'preface', bh: '⓪先看约画页', label: '⓪先看约画页', on: true },
+      { id: 'when', type: 'textProse', blockId: 'when', bh: '①定金链接', label: '①定金链接', on: true },
+      { id: 'relation', type: 'textProse', blockId: 'relation', bh: '②拍下后', label: '②拍下后', on: true },
+      { id: 'refund', type: 'textList', blockId: 'refund', bh: '③定金说明', label: '③定金说明', on: true },
+      { id: 'goto', type: 'textProse', blockId: 'goto', bh: '④去约画页', label: '④去约画页', on: true },
       { id: 'region-guide', type: 'region', regionId: 'guide', label: '配图（可选）', on: true }
     ];
     const CUSTOM_MODULE_ORDER = MODULE_PRESET_CUSTOM.map((m) => m.id);
     const CUSTOM_DEP_MODULE_ORDER = MODULE_PRESET_CUSTOM_DEP.map((m) => m.id);
-    /* v7：插入规格交错模块（flow↔notes）；正文口径不变，禁止清空 detailText */
-    const CUSTOM_NARRATIVE_V = 7;
-    const CUSTOM_DEP_NARRATIVE_V = 5;
+    /* v8：主品「怎么约画」下补定金入口短条（depLink）；禁止清空既有 flow/notes */
+    const CUSTOM_NARRATIVE_V = 8;
+    /** 约画详情过程短视频演示片（3:4 crop；仅预览/空槽补种，不冲已有视频） */
+    const YUE_PROCESS_DEMO_SRC = '/自用工具文件_不部署/设计方案确认/assets/yue-process-detail-3x4-crop.mp4';
+    /* v10：页首「先去约画页」+ 拍下后流程微调（补发照片）；保留用户定金说明口径 */
+    const CUSTOM_DEP_NARRATIVE_V = 10;
     const CUSTOM_FLOW_BAD_FP = '先拍定金留档期，好开工';
     const CUSTOM_FLOW_PLACEHOLDER_FP = '约画说明 / 流程正文待写';
     const CUSTOM_CLOSING_SHORT_ONLY_FP = '…等他长大，某一日在画前站定';
     const CUSTOM_DEP_REFUND_BAD_FP = '对应画价约 20%';
+    const CUSTOM_DEP_GOTO_STALE_FP = /请去主品看|请打开「约画」主品|请看约画主品详情|去约画主品|规格 · 价目 · 装裱/;
+    /* 旧硬壳 / 跳步稿 → 收回；不冲用户已定「构思设计」等定金说明 */
+    const CUSTOM_DEP_WHEN_STALE_FP = /需要先留档期、好开工时|何时拍本链接|不是一幅画|本链不发货；拍下不等于|备纸备色，好开工|你信我一次，这份信任就算数|先拍定金，排档期|预留档期|约定档期内/;
+    const CUSTOM_DEP_REL_STALE_FP = /与主品的关系|约画主品链接|主品改价|照片、尺寸谈妥后走|整条约画，就四步|约画四步|你现在在的这一页|装裱样图和更多作品|规格、价目、作品和完整流程|拍定金前还没有和客服|待到画作完成/;
+    const CUSTOM_DEP_REFUND_STALE_FP = /定金用途：留档期与开工约定|定金规则|方便马上开工|老客户约画，不用再拍定金|^定金锁档期、备纸备色$/;
     function yueNormCopy(s) {
       return String(s || '').replace(/\s+/g, ' ').trim();
     }
@@ -5771,6 +6234,121 @@
         h3: String((src && src.h3) || ''),
         paras: Array.isArray(src && src.paras) ? src.paras.slice() : []
       };
+    }
+    function cloneYueCrossCta(src) {
+      return {
+        line: String((src && src.line) || ''),
+        sub: String((src && src.sub) || '')
+      };
+    }
+    function ensureCustomDepLinkSeed(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const cur = bag.detailText.depLink;
+      if (cur && String(cur.line || '').trim()) return false;
+      bag.detailText.depLink = cloneYueCrossCta(DETAIL_DEFAULTS_CUSTOM.depLink);
+      return true;
+    }
+    /** 定金页首「先去约画页」：空槽才补，不冲已改文案 */
+    function ensureCustomDepPrefaceSeed(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const cur = bag.detailText.preface;
+      const hasBody = cur && (
+        String(cur.paras && cur.paras[0] || '').trim()
+        || String(cur.line || '').trim()
+      );
+      if (hasBody) return false;
+      const def = DETAIL_DEFAULTS_CUSTOM_DEP.preface;
+      bag.detailText.preface = Object.assign(cloneYueProseBlock(def), {
+        line: String(def.line || ''),
+        sub: String(def.sub || '')
+      });
+      return true;
+    }
+    function repairCustomDepGotoCta(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const g = bag.detailText.goto || {};
+      const line = String(g.line || g.h3 || '').trim();
+      const sub = String(g.sub || (Array.isArray(g.paras) ? g.paras[0] : '') || '').trim();
+      const blob = line + '\n' + sub;
+      const def = DETAIL_DEFAULTS_CUSTOM_DEP.goto;
+      if (!line || CUSTOM_DEP_GOTO_STALE_FP.test(blob)) {
+        bag.detailText.goto = cloneYueCrossCta(def);
+        return true;
+      }
+      if (!String(g.line || '').trim() || !String(g.sub || '').trim()) {
+        bag.detailText.goto = {
+          line: line || def.line,
+          sub: sub || def.sub
+        };
+        return true;
+      }
+      return false;
+    }
+    function cloneYueListBlock(src) {
+      return {
+        h3: String((src && src.h3) || ''),
+        items: Array.isArray(src && src.items) ? src.items.slice() : []
+      };
+    }
+    /** 定金 when/relation/refund：旧硬壳句收回为口语闭环稿；不冲已改新稿 */
+    function repairCustomDepBodyCopy(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const def = DETAIL_DEFAULTS_CUSTOM_DEP;
+      let dirty = false;
+      const when = bag.detailText.when || {};
+      const whenJoined = Array.isArray(when.paras) ? when.paras.join('\n') : String(when.paras || '');
+      const whenBlob = String(when.h3 || '') + '\n' + whenJoined;
+      if (!whenJoined.trim() || CUSTOM_DEP_WHEN_STALE_FP.test(whenBlob)
+        || yueNormCopy(whenJoined) === yueNormCopy((def.when.paras || []).join('\n'))) {
+        /* 空 / 旧指纹 → 灌新稿；若已是新稿则只补缺 h3 */
+        if (!whenJoined.trim() || CUSTOM_DEP_WHEN_STALE_FP.test(whenBlob)) {
+          bag.detailText.when = cloneYueProseBlock(def.when);
+          dirty = true;
+        } else if (!String(when.h3 || '').trim()) {
+          bag.detailText.when = Object.assign({}, when, { h3: def.when.h3 });
+          dirty = true;
+        }
+      } else if (CUSTOM_DEP_WHEN_STALE_FP.test(String(when.h3 || ''))) {
+        bag.detailText.when = Object.assign({}, when, { h3: def.when.h3 });
+        dirty = true;
+      }
+      const rel = bag.detailText.relation || {};
+      const relJoined = Array.isArray(rel.paras) ? rel.paras.join('\n') : String(rel.paras || '');
+      const relBlob = String(rel.h3 || '') + '\n' + relJoined;
+      if (!relJoined.trim() || CUSTOM_DEP_REL_STALE_FP.test(relBlob)) {
+        bag.detailText.relation = cloneYueProseBlock(def.relation);
+        dirty = true;
+      } else if (!String(rel.h3 || '').trim()) {
+        bag.detailText.relation = Object.assign({}, rel, { h3: def.relation.h3 });
+        dirty = true;
+      }
+      const ref = bag.detailText.refund || {};
+      const refJoined = Array.isArray(ref.items) ? ref.items.join('\n') : '';
+      const refBlob = String(ref.h3 || '') + '\n' + refJoined;
+      if (!refJoined.trim()
+        || refJoined.indexOf(CUSTOM_DEP_REFUND_BAD_FP) >= 0
+        || /自动发卡密/.test(refJoined)
+        || CUSTOM_DEP_REFUND_STALE_FP.test(refBlob)
+        || (refJoined.indexOf('定金不退') >= 0 && refJoined.indexOf('定金用途：留档期') >= 0 && (ref.items || []).length <= 2)) {
+        bag.detailText.refund = cloneYueListBlock(def.refund);
+        dirty = true;
+      } else if (!String(ref.h3 || '').trim() || /定金规则|^定金不退$|^定金说明$/.test(String(ref.h3 || '').trim())) {
+        /* 「定金说明」旧短标题 → 升为用户定稿「关于定金的重要说明」 */
+        if (/^定金说明$/.test(String(ref.h3 || '').trim())
+          && (ref.items || []).length <= 2
+          && !/构思设计/.test(refJoined)) {
+          bag.detailText.refund = cloneYueListBlock(def.refund);
+        } else {
+          bag.detailText.refund = Object.assign({}, ref, { h3: def.refund.h3 });
+        }
+        dirty = true;
+      }
+      if (ensureCustomDepPrefaceSeed(bag)) dirty = true;
+      return dirty;
     }
     /** 约画规格比例板：主列 10 框；旧半栏交错无 frameId 时整板重建（不冲其它 detailText） */
     function ensureCustomSpecsSeed(bag) {
@@ -5817,6 +6395,42 @@
       });
       return dirty;
     }
+    /** 约画过程视频：空槽才补 3:4 演示片；已有 src 不覆盖 */
+    function ensureCustomProcessSeed(bag) {
+      if (!bag) return false;
+      if (!bag.regions) bag.regions = {};
+      if (!bag.regions.process) bag.regions.process = { items: [] };
+      if (!Array.isArray(bag.regions.process.items)) bag.regions.process.items = [];
+      const items = bag.regions.process.items;
+      const picItems = items.filter((it) => it && !isRegionDividerItem(it));
+      const hasSrc = picItems.some((it) => it && typeof it.src === 'string' && String(it.src).trim());
+      if (hasSrc) {
+        let touched = false;
+        picItems.forEach((it) => {
+          if (!it || !String(it.src || '').trim()) return;
+          if (it.mediaKind !== 'video' && /\.mp4(\?|#|$)/i.test(String(it.src))) {
+            it.mediaKind = 'video';
+            touched = true;
+          }
+        });
+        return touched;
+      }
+      bag.regions.process.items = [
+        normalizeSlot({
+          id: uid(),
+          mediaKind: 'video',
+          src: YUE_PROCESS_DEMO_SRC,
+          caption: '',
+          captionH: 40,
+          viewH: 480,
+          viewHPc: 640
+        })
+      ];
+      if (!bag.detailText) bag.detailText = {};
+      if (!bag.detailText.region_process) bag.detailText.region_process = {};
+      bag.detailText.region_process.bh = '③ 过程视频';
+      return true;
+    }
     /** ⑥收束叠图：手机/电脑各记一套位置·框宽·字号（不进 cloneYueProseBlock，防叙事升版冲掉） */
     function defaultYueCloseOvLayout(mode) {
       /* 长文默认靠上起步，避免手机端可见高较矮时被裁掉半截 */
@@ -5834,7 +6448,7 @@
       if (left + width > 100) left = Math.max(0, 100 - width);
       const top = clampPct(o.top != null ? o.top : d.top, 0, 92);
       const fontSize = Math.max(9, Math.min(22, Math.round((Number(o.fontSize != null ? o.fontSize : d.fontSize) || d.fontSize) * 10) / 10));
-      const lineHeight = clampLh(o.lineHeight != null ? o.lineHeight : d.lineHeight, 1.2, 2.2);
+      const lineHeight = clampLh(o.lineHeight != null ? o.lineHeight : d.lineHeight, 1.05, 2.6);
       return { left, top, width, fontSize, lineHeight };
     }
     function readYueCloseOvLayout(mode) {
@@ -5883,7 +6497,14 @@
       ovEl.style.top = layout.top + '%';
       ovEl.style.width = layout.width + '%';
       ovEl.style.fontSize = layout.fontSize + 'px';
-      ovEl.style.lineHeight = String(layout.lineHeight);
+      const lh = String(layout.lineHeight);
+      ovEl.style.setProperty('--yue-close-lh', lh);
+      ovEl.style.lineHeight = lh;
+      const body = ovEl.querySelector('.yue-close-ov-body');
+      if (body) {
+        body.style.setProperty('--yue-close-lh', lh);
+        body.style.lineHeight = lh;
+      }
     }
     function applyYueCloseOvLayouts() {
       if (currentId !== 'custom') return;
@@ -5925,16 +6546,18 @@
       const inner = renderProseIndentInnerHtml('paras', bodyJoined);
       const mode = detailView === 'pc' ? 'pc' : 'phone';
       const layout = readYueCloseOvLayout(mode);
-      const style = 'left:' + layout.left + '%;top:' + layout.top + '%;width:' + layout.width + '%;font-size:' + layout.fontSize + 'px;line-height:' + layout.lineHeight + ';';
+      const style = 'left:' + layout.left + '%;top:' + layout.top + '%;width:' + layout.width + '%;font-size:' + layout.fontSize + 'px;line-height:' + layout.lineHeight + ';--yue-close-lh:' + layout.lineHeight + ';';
       return `
         <div class="yue-close-ov" data-yue-close-ov="1" style="${style}">
           <div class="yue-close-ov-chrome editor-only">
             <button type="button" class="yue-close-drag" data-yue-close-drag="1" title="拖动位置（当前预览端）">拖位</button>
             <button type="button" data-yue-close-fs="-1" title="字号减小">A−</button>
             <button type="button" data-yue-close-fs="1" title="字号加大">A＋</button>
-            <span class="yue-close-hint">顶栏可拖 · 右边拉宽 · 两端分开记</span>
+            <button type="button" data-yue-close-lh="-1" title="行距减小">行−</button>
+            <button type="button" data-yue-close-lh="1" title="行距加大">行＋</button>
+            <span class="yue-close-hint">顶栏可拖 · 右边拉宽 · 字号/行距 · 两端分开记</span>
           </div>
-          <div class="yue-close-ov-body prose-indent${bodyJoined.trim() ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-detail-block="closing" data-detail-field="paras" data-detail-index="0" data-yue-close-body="1" data-placeholder="收束长文…" spellcheck="false">${inner}</div>
+          <div class="yue-close-ov-body prose-indent${bodyJoined.trim() ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-detail-block="closing" data-detail-field="paras" data-detail-index="0" data-yue-close-body="1" data-placeholder="收束长文…" spellcheck="false" style="line-height:${layout.lineHeight};--yue-close-lh:${layout.lineHeight}">${inner}</div>
           <div class="yue-close-resize-e editor-only" data-yue-close-resize="1" title="拉文本框宽度（当前预览端）"></div>
         </div>`;
     }
@@ -6023,6 +6646,11 @@
     }
     function isBandDividerStyle(style) {
       return normalizeDividerStyle(style) === 'band';
+    }
+    /** 色带 / 金线文案 / 细线文案 / 纯文字：可铺底色（深色拼图缝里可设黑底） */
+    function dividerSupportsBgColor(style) {
+      const s = normalizeDividerStyle(style);
+      return s === 'band' || s === 'gold' || s === 'gold-wide' || s === 'hairline' || s === 'plain';
     }
     function normalizeDividerBandH(raw) {
       const n = Math.round(Number(raw));
@@ -6225,6 +6853,8 @@
         };
         if (band) {
           out.bandH = normalizeDividerBandH(o.bandH);
+          out.bandColor = normalizeDividerBandColor(o.bandColor);
+        } else if (dividerSupportsBgColor(style) && o.bandColor) {
           out.bandColor = normalizeDividerBandColor(o.bandColor);
         }
         return out;
@@ -6485,11 +7115,15 @@
             bag.detailText.region_process.bh = '③ 过程视频';
           }
           ensureCustomSpecsSeed(bag);
+          ensureCustomProcessSeed(bag);
+          ensureCustomDepLinkSeed(bag);
           bag.modules = bag.modules.filter((m) => m && m.id !== 'after' && m.id !== 'series' && m.id !== 'combo' && m.id !== 'important' && m.id !== 'overview');
           bag.customNarrativeV = CUSTOM_NARRATIVE_V;
           dirty = true;
         } else {
           if (ensureCustomSpecsSeed(bag)) dirty = true;
+          if (ensureCustomProcessSeed(bag)) dirty = true;
+          if (ensureCustomDepLinkSeed(bag)) dirty = true;
           if (bag.detailText && bag.detailText.region_specs) {
             const specFoot = String(bag.detailText.region_specs.foot || '');
             if (/可点「编辑」|编辑拼图|成图空位请放带框|价目以当面约定|画芯成图后补|同一比例尺对照/.test(specFoot)) {
@@ -6516,45 +7150,10 @@
         if (bag.customDepNarrativeV !== CUSTOM_DEP_NARRATIVE_V) {
           bag.modules = orderCustomDepModules(defaultModulesFor('customDep'));
           if (!bag.detailText) bag.detailText = {};
-          const ref = bag.detailText.refund;
-          const refJoined = Array.isArray(ref && ref.items)
-            ? ref.items.join('\n')
-            : '';
-          if (refJoined.indexOf(CUSTOM_DEP_REFUND_BAD_FP) >= 0 || /自动发卡密/.test(refJoined)) {
-            bag.detailText.refund = {
-              h3: '定金不退',
-              items: ['定金用途：留档期与开工约定', '定金不退']
-            };
-          }
           if (bag.detailText.after) delete bag.detailText.after;
-          /* when/relation：旧加长句收回为 §2.2 骨架句 */
-          const whenJoined = Array.isArray(bag.detailText.when && bag.detailText.when.paras)
-            ? bag.detailText.when.paras.join('\n')
-            : '';
-          if (!whenJoined.trim() || /不是一幅画/.test(whenJoined)
-            || yueNormCopy(whenJoined) === yueNormCopy((DETAIL_DEFAULTS_CUSTOM_DEP.when.paras || []).join('\n'))) {
-            bag.detailText.when = cloneYueProseBlock(DETAIL_DEFAULTS_CUSTOM_DEP.when);
-          } else if (!String((bag.detailText.when && bag.detailText.when.h3) || '').trim()) {
-            bag.detailText.when = Object.assign({}, bag.detailText.when, { h3: '何时拍本链接' });
-          }
-          const relJoined = Array.isArray(bag.detailText.relation && bag.detailText.relation.paras)
-            ? bag.detailText.relation.paras.join('\n')
-            : '';
-          if (!relJoined.trim() || /请走「约画」主品链接沟通与确认图/.test(relJoined)
-            || yueNormCopy(relJoined) === yueNormCopy((DETAIL_DEFAULTS_CUSTOM_DEP.relation.paras || []).join('\n'))) {
-            bag.detailText.relation = cloneYueProseBlock(DETAIL_DEFAULTS_CUSTOM_DEP.relation);
-          } else if (!String((bag.detailText.relation && bag.detailText.relation.h3) || '').trim()) {
-            bag.detailText.relation = Object.assign({}, bag.detailText.relation, { h3: '与主品的关系' });
-          }
-          const gotoJoined = Array.isArray(bag.detailText.goto && bag.detailText.goto.paras)
-            ? bag.detailText.goto.paras.join('\n')
-            : '';
-          if (!gotoJoined.trim() || /请打开「约画」主品详情查看/.test(gotoJoined)
-            || yueNormCopy(gotoJoined) === yueNormCopy((DETAIL_DEFAULTS_CUSTOM_DEP.goto.paras || []).join('\n'))) {
-            bag.detailText.goto = cloneYueProseBlock(DETAIL_DEFAULTS_CUSTOM_DEP.goto);
-          } else if (!String((bag.detailText.goto && bag.detailText.goto.h3) || '').trim()) {
-            bag.detailText.goto = Object.assign({}, bag.detailText.goto, { h3: '请去主品看' });
-          }
+          repairCustomDepBodyCopy(bag);
+          ensureCustomDepPrefaceSeed(bag);
+          repairCustomDepGotoCta(bag);
           Object.keys(bag.detailText).forEach((k) => {
             if (!/^region_/.test(k)) return;
             const blk = bag.detailText[k];
@@ -6567,6 +7166,9 @@
           bag.customDepNarrativeV = CUSTOM_DEP_NARRATIVE_V;
           dirty = true;
         } else {
+          if (repairCustomDepBodyCopy(bag)) dirty = true;
+          if (ensureCustomDepPrefaceSeed(bag)) dirty = true;
+          if (repairCustomDepGotoCta(bag)) dirty = true;
           const before = JSON.stringify((bag.modules || []).map((m) => m && m.id));
           bag.modules = orderCustomDepModules(bag.modules);
           bag.modules = bag.modules.filter((m) => m && m.id !== 'after' && m.id !== 'series' && m.id !== 'combo' && m.id !== 'important' && m.id !== 'overview');
@@ -7612,37 +8214,49 @@
         h3: '',
         hint: '',
         foot: ''
+      },
+      /* 主品→定金：流程旁安静短条（推荐包 D） */
+      depLink: {
+        line: '打开约画定金链接',
+        sub: '仅留档期 · 非成品画 · 拍前请看清说明'
       }
     };
     /**
-     * 约画·定金：只钉规则 §2.2 三件事+引导主品的骨架句
-     * 禁止写 20%、发卡密、售后扩写等未上架口径
+     * 约画·定金：短说清即可；流程细节归约画页
+     * v10：页首先导约画页；拍下后补「发照片」；定金说明对齐站长定稿
      */
     const DETAIL_DEFAULTS_CUSTOM_DEP = {
-      when: {
-        h3: '何时拍本链接',
+      preface: {
+        h3: '还没去过约画页面？',
         paras: [
-          '需要先留档期、好开工时，拍本链接。\n本链不发货；拍下不等于收到成品画。'
+          '如果还没有到过约画页面，建议先过去详细了解规格、价目、流程和作品，再回来拍定金。'
+        ],
+        line: '先去约画页面详细了解',
+        sub: '规格 · 价目 · 约画流程 · 作品展示'
+      },
+      when: {
+        h3: '这是定金链接',
+        paras: [
+          '首次约画先拍这里，用来留档期、好开工；老客户不用。\n本链接不发货，拍下不等于收到画。'
         ]
       },
       relation: {
-        h3: '与主品的关系',
+        h3: '拍下定金后怎么走',
         paras: [
-          '照片、尺寸谈妥后走约画主品链接；确认图后主品改价付尾款再寄画。'
+          '拍下后请尽快和客服确认规格、发照片、约好档期（拍前聊过也请把照片补齐），我再开工。\n画完先发您确认；您确认后，到约画页面付尾款，再寄画。'
         ]
       },
       refund: {
-        h3: '定金不退',
+        h3: '关于定金的重要说明',
         items: [
-          '定金用途：留档期与开工约定',
-          '定金不退'
+          '定金用于锁档期、构思设计、备纸备色',
+          '定金拍下不退，请看清再拍'
         ]
       },
+      /* 定金→约画页：深色通栏（推荐包 B） */
       goto: {
-        h3: '请去主品看',
-        paras: [
-          '规格、价目、装裱与作品，请看约画主品详情。'
-        ]
+        line: '→去约画页面',
+        sub: '规格 · 价目 · 约画流程 · 作品展示'
       },
       region_guide: {
         bh: '配图（可选）',
@@ -8997,6 +9611,18 @@
       try {
       try { flushCaptionFields(); } catch (_e) { /* ignore */ }
       try { flushLiveCopyFields(); } catch (_e2) { /* ignore */ }
+        /*
+          拼图编辑开着时：顶栏「保存草稿」以往不写入 collageState（须点「保存拼图」）。
+          用户常以为草稿已含拼图 → 关编辑即丢。保存草稿前先冲进本槽（2026-12-21）。
+        */
+        try {
+          const maskOpen = !!(document.getElementById('collageMask')
+            && document.getElementById('collageMask').classList.contains('open'));
+          if (maskOpen && collageState && draft) {
+            setSaveDraftToastProgress(8, '保存中… 先写入打开中的拼图');
+            await saveCollageToDraft({ keepOpen: true });
+          }
+        } catch (_eCol) { /* ignore */ }
         const t = new Date().toLocaleTimeString();
         setSaveDraftToastProgress(12, '保存中… 整理文案');
         saveStoreNow({ quiet: true, skipDisk: true });
@@ -10059,6 +10685,11 @@
       const o = Object.assign({}, IMG_DEFAULTS, raw || {});
       o.id = o.id || uid();
       o.src = o.src || '';
+      if (raw && (raw.mediaKind === 'video' || (o.src && /\.mp4(\?|#|$)/i.test(String(o.src))))) {
+        o.mediaKind = 'video';
+      } else {
+        delete o.mediaKind;
+      }
       o.caption = o.caption || '';
       o.captionH = clampCaptionH(o.captionH);
       if (raw && raw.frameId != null && String(raw.frameId).trim() !== '') {
@@ -10139,6 +10770,8 @@
           if (isBandDividerStyle(style)) {
             row.bandH = normalizeDividerBandH(it && it.bandH);
             row.bandColor = normalizeDividerBandColor(it && it.bandColor);
+          } else if (dividerSupportsBgColor(style) && it && it.bandColor) {
+            row.bandColor = normalizeDividerBandColor(it.bandColor);
           }
           return row;
         }
@@ -10796,16 +11429,35 @@
       } catch (_eW) { /* ignore */ }
       if (!(slotW > 0)) slotW = (typeof detailView !== 'undefined' && detailView === 'pc') ? 750 : 360;
       const dpr = Math.min(2.5, Math.max(1, Number(window.devicePixelRatio) || 1));
-      /* 至少按电脑壳 750 预留：手机态先合成再切电脑时，仍够清晰 */
+      /* 至少按电脑壳 750 预留：手机态先合成再切电脑时，仍够清晰。
+       * 预览态用户贴脸看长图，倍率与底线再抬一档，避免 JPEG 拼图发糊。 */
+      const previewBoost = (typeof previewDetail !== 'undefined' && previewDetail) ? 1.35 : 1.2;
+      const floorSide = (typeof previewDetail !== 'undefined' && previewDetail) ? 1800 : 1400;
       const targetW = Math.max(slotW, 750);
-      const needW = Math.ceil(targetW * dpr * 1.05);
+      const needW = Math.ceil(targetW * dpr * previewBoost);
       const ratio = Math.max(0.04, collageOutputRatio(collage || {}));
       /* ratio=W/H：横图 long=W；竖图 long=H=needW/ratio */
       const needLong = ratio >= 1 ? needW : Math.ceil(needW / ratio);
+      const fromSrc = estimateCollageNeededLongSide(collage || {});
       const cap = (typeof COLLAGE_EXPORT_MAX === 'number' && COLLAGE_EXPORT_MAX > 0)
         ? COLLAGE_EXPORT_MAX
         : 3200;
-      return Math.max(900, Math.min(cap, needLong));
+      /* 超长竖拼（如约画 story 6:40）：长边若仍封 4000，宽会被挤到 ~600 → 糊。
+       * 只按「屏幕需要的高度」抬边，禁止跟 fromSrc 冲到上万（曾 12k×整页重烤拖垮内嵌浏览器）。 */
+      const capH = Math.max(cap, 8000);
+      if (ratio < 1) {
+        return Math.max(floorSide, Math.min(capH, needLong));
+      }
+      /* 横/方图：不把原图像素需求压到仅「槽宽×DPR」；有高清图层时尽量用到 2k 档 */
+      const want = Math.max(needLong, Math.min(cap, fromSrc || 0, 2200));
+      return Math.max(floorSide, Math.min(cap, want));
+    }
+    function collageHasCircleMask(collage) {
+      const layers = (collage && collage.layers) || [];
+      for (let i = 0; i < layers.length; i++) {
+        if (normalizeCollageMask(layers[i] && layers[i].mask) === 'circle') return true;
+      }
+      return false;
     }
     const COLLAGE_EXPORT_CONCURRENCY = 2;
     const collageExportJobQueue = [];
@@ -10831,6 +11483,14 @@
         collageExportJobQueue.push({ fn: fn, resolve: resolve, reject: reject });
         pumpCollageExportQueue();
       });
+    }
+    /** 作废尚未开工的合成任务（在途 active 仍跑完但不 apply：靠 paintToken）。
+     * 进预览/连点重绘时若不冲掉积压，队列可堆到上百，高清永远排不上。 */
+    function flushPendingCollageExports() {
+      const dropped = collageExportJobQueue.splice(0, collageExportJobQueue.length);
+      for (let i = 0; i < dropped.length; i++) {
+        try { dropped[i].reject(new Error('collage-export-flushed')); } catch (_eFlush) { /* ignore */ }
+      }
     }
     /** localhost / 127.0.0.1 互写，避免同机不同主机名导致读图/画布异常 */
     function rewriteLocalImgSrc(src) {
@@ -10894,30 +11554,59 @@
         return String(Date.now());
       }
     }
-    function slotPaintToken(el, data) {
+    /** 每次 paintStageSlots 递增；进预览再抬一档。避免旧合成回调/二次重绘互相覆盖 */
+    let collagePaintEpoch = 0;
+    function slotPaintToken(el, data, paintSeq) {
+      const side = slotHasCollage(data) ? collageDisplayMaxSide(data.collage) : 0;
+      const pv = (typeof previewDetail !== 'undefined' && previewDetail) ? '1' : '0';
+      const seq = paintSeq != null ? paintSeq : collagePaintEpoch;
       return [
         el && el.getAttribute('data-kind'),
         el && el.getAttribute('data-key'),
         el && el.getAttribute('data-region'),
+        'ep' + seq,
+        'pv' + pv,
+        'side' + side,
         collageStateRev(data && data.collage),
         data && data.src
       ].join('|');
     }
+    /** 槽位当前图是否已够「屏幕宽 × DPR」（够则预览勿重烤） */
+    function collageSlotSrcLooksSharpEnough(img, collage) {
+      if (!img || !collage) return false;
+      const nw = img.naturalWidth || 0;
+      if (!(nw > 40)) return false;
+      const src = String(img.currentSrc || img.src || '');
+      if (!src || src.indexOf('data:') !== 0) return false;
+      let slotW = 0;
+      try {
+        const phone = document.getElementById('detailFrame');
+        if (phone) slotW = phone.getBoundingClientRect().width || 0;
+      } catch (_eW) { /* ignore */ }
+      if (!(slotW > 0)) slotW = (typeof detailView !== 'undefined' && detailView === 'pc') ? 750 : 360;
+      const dpr = Math.min(2.5, Math.max(1, Number(window.devicePixelRatio) || 1));
+      const needW = Math.ceil(Math.max(slotW, 360) * dpr * 1.05);
+      return nw >= needW * 0.9;
+    }
     async function resolveSlotDisplaySrc(data) {
       if (slotHasCollage(data)) {
-        /* v7：竖图长边按宽度反算 + 竖图预览用 PNG（避免 JPEG 把「十八载」等字边压糊） */
+        /* v10：超长竖拼保宽但封顶；极高竖图 JPEG；质量略降减内存 */
         const side = collageDisplayMaxSide(data.collage);
         const ratio = Math.max(0.04, collageOutputRatio(data.collage || {}));
         const tall = ratio < 0.55;
-        const rev = 'disp:v7:' + (tall ? 'png:' : 'jpg:') + side + ':' + collageStateRev(data.collage);
+        const extremeTall = ratio < 0.25 || side > 4500;
+        const circle = collageHasCircleMask(data.collage);
+        const usePng = circle || (tall && !extremeTall);
+        const jpegQ = extremeTall ? 0.9 : 0.97;
+        const rev = 'disp:v10:' + (usePng ? 'png:' : 'jpg:') + side + ':' + collageStateRev(data.collage);
         const hit = collageDisplayCache.get(rev);
         if (hit) return hit;
         try {
           const url = await enqueueCollageExport(() =>
             exportCollageDataUrl(data.collage, {
               maxLongSide: side,
-              mime: tall ? 'image/png' : 'image/jpeg',
-              jpegQuality: 0.98
+              mime: usePng ? 'image/png' : 'image/jpeg',
+              jpegQuality: jpegQ
             })
           );
           if (url) {
@@ -10949,7 +11638,12 @@
       img.style.objectFit = 'cover';
       img.style.objectPosition = isCollage ? '50% 0%' : (x + '% ' + y + '%');
       img.style.transformOrigin = isCollage ? '50% 0%' : (x + '% ' + y + '%');
-      img.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
+      /* 预览态加 translateZ(0)：减轻圆角+overflow 壳里 filter 图被 GPU 栅格发糊 */
+      if (typeof previewDetail !== 'undefined' && previewDetail) {
+        img.style.transform = z === 1 ? 'translateZ(0)' : ('translateZ(0) scale(' + z + ')');
+      } else {
+        img.style.transform = z === 1 ? 'none' : 'scale(' + z + ')';
+      }
       img.style.filter = 'saturate(' + s.saturate + ') contrast(' + s.contrast + ') brightness(' + s.bright + ')';
       const frame = img.closest && img.closest('#previewFrame');
       if (frame) {
@@ -11468,6 +12162,9 @@
     function dynPicHtml(pid, rid, item, idx) {
       const has = !!item.src;
       const h = readViewH(item);
+      const isVideo = (pid === 'custom' && rid === 'process')
+        || item.mediaKind === 'video'
+        || (has && /\.mp4(\?|#|$)/i.test(String(item.src || '')));
       const capPlain = String(plainFromMaybeHtml(item.caption || '')).trim();
       /* 有文案：随内容增高；空框：保留可拖编辑高度 */
       const capStyle = capPlain
@@ -11475,6 +12172,27 @@
         : ('height:' + clampCaptionH(item.captionH) + 'px');
       const host = (pid === 'custom' && rid === 'story') ? customClosingHostItem(pid) : null;
       const closeOv = (host && host.id === item.id) ? yueCloseOvHtml(pid) : '';
+      if (isVideo) {
+        return `
+        <div class="dyn-pic is-video-card" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
+          <div class="annot${capPlain ? '' : ' is-empty'}">
+            <label>视频说明（可选 · 写在片上方）</label>
+            <div class="cap-edit${capPlain ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：纯绘画过程" style="${capStyle}">${renderDetailRichHtml('paras', item.caption || '')}</div>
+          </div>
+          <div class="pic-slot is-video${has ? ' has-img' : ''}" data-kind="region" data-media="video" data-region="${esc(rid)}" data-key="${esc(item.id)}" data-label="过程视频" style="--dyn-view-h:${h}px">
+            <img class="fg" alt="" draggable="false" hidden />
+            <video class="fg-video" playsinline controls preload="metadata" ${has ? '' : 'hidden'}></video>
+            <div class="shade"></div>
+            <button type="button" class="edit-hit" data-edit-video="1">换视频</button>
+            <div class="empty"><b>3:4 过程短视频</b>点「换视频」挂本地 mp4（商详比例）</div>
+          </div>
+          <div class="dyn-acts">
+            <button type="button" data-edit-video="1">换视频</button>
+            <button type="button" data-del-item="1">删除</button>
+            <span class="h-val">3:4</span>
+          </div>
+        </div>`;
+      }
       return `
         <div class="dyn-pic" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
           <div class="dyn-sort" data-drag-arm="1" title="按住左侧按钮拖到目标长图上放下即可改序">
@@ -11547,6 +12265,7 @@
         if (/课表|课程/.test(String(footText || ''))) footText = scaleFoot || '更多场景持续增加…';
       }
       const isYueSpec = pid === 'custom' && region.id === 'specs';
+      const isYueProcess = pid === 'custom' && region.id === 'process';
       let listHtml = '';
       let picOrd = 0;
       if (isYueSpec) {
@@ -11636,15 +12355,19 @@
         });
         listHtml += gapPlusHtml({ scope: 'region', region: region.id, at: items.length });
       }
-      const blockClass = isYueSpec ? 'block visual yue-spec-block' : 'block visual';
+      const blockClass = isYueSpec
+        ? 'block visual yue-spec-block'
+        : (isYueProcess ? 'block visual yue-process-block' : 'block visual');
       const h3Html = isYueSpec
         ? (h3Show ? edDetail(blockId, 'h3', h3Show, { tag: 'h3' }) : '<h3>规格与装裱</h3>')
-        : edDetail(blockId, 'h3', h3Show, { tag: 'h3' });
+        : (isYueProcess
+          ? (h3Show ? edDetail(blockId, 'h3', h3Show, { tag: 'h3' }) : '<h3></h3>')
+          : edDetail(blockId, 'h3', h3Show, { tag: 'h3' }));
       return `
         <div class="${blockClass}" data-region-block="${esc(region.id)}">
           ${edDetail(blockId, 'bh', bhShow, { tag: 'div', extraClass: 'bh' })}
           ${h3Html}
-          ${isYueSpec ? '' : edDetail(blockId, 'hint', hintShow, { tag: 'p', ph: '点此写图外说明（买家可见）' })}
+          ${isYueSpec || isYueProcess ? '' : edDetail(blockId, 'hint', hintShow, { tag: 'p', ph: '点此写图外说明（买家可见）' })}
           <div class="dyn-list" data-dyn-list="${esc(region.id)}">
             ${listHtml}
           </div>
@@ -11767,15 +12490,54 @@
         else if (blockId === 'notes') proseClass = ' prose-yue-notes';
         else if (blockId === 'closing') proseClass = ' prose-yue-closing';
       }
-      if (pid === 'customDep' && (blockId === 'when' || blockId === 'relation' || blockId === 'goto')) {
-        proseClass = ' prose-yue-dep';
+      if (pid === 'customDep' && (blockId === 'when' || blockId === 'relation' || blockId === 'preface')) {
+        proseClass = blockId === 'preface' ? ' prose-yue-dep prose-yue-dep-preface' : ' prose-yue-dep';
+      }
+      /* 约画定金④：深色通栏入口（推荐包 B） */
+      if (pid === 'customDep' && blockId === 'goto') {
+        const line = String(txt.line || txt.h3 || '').trim()
+          || DETAIL_DEFAULTS_CUSTOM_DEP.goto.line;
+        const sub = String(txt.sub || (paras[0] || '')).trim()
+          || DETAIL_DEFAULTS_CUSTOM_DEP.goto.sub;
+        return `
+        <div class="block yue-cross-cta is-band" data-mod-id="${esc(mod.id)}">
+          <div class="bh">${esc(bh)}</div>
+          <div class="yue-cross-cta-inner">
+            ${edDetail('goto', 'line', line, { tag: 'div', extraClass: 'yue-cross-cta-line' })}
+            ${edDetail('goto', 'sub', sub, { tag: 'div', extraClass: 'yue-cross-cta-sub' })}
+          </div>
+        </div>`;
+      }
+      /* 约画定金⓪：先去约画页了解；line 空则不画短条（站长可把入口写进正文） */
+      if (pid === 'customDep' && blockId === 'preface') {
+        const bodyJoinedPref = paras.length
+          ? paras.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n')
+          : '';
+        const h3Pref = String(txt.h3 || '').replace(/<br\s*\/?>/gi, '').trim();
+        const linkLine = String(txt.line == null ? DETAIL_DEFAULTS_CUSTOM_DEP.preface.line : txt.line).trim();
+        const linkSubRaw = String(txt.sub == null ? DETAIL_DEFAULTS_CUSTOM_DEP.preface.sub : txt.sub)
+          .replace(/<br\s*\/?>/gi, '')
+          .trim();
+        const quietHtml = linkLine
+          ? `<div class="yue-cross-cta is-quiet">
+            ${edDetail('preface', 'line', linkLine, { tag: 'div', extraClass: 'yue-cross-cta-line' })}
+            ${edDetail('preface', 'sub', linkSubRaw, { tag: 'div', extraClass: 'yue-cross-cta-sub' })}
+          </div>`
+          : '';
+        return `
+        <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
+          <div class="bh">${esc(bh)}</div>
+          ${h3Pref ? edDetail('preface', 'h3', h3Pref, { tag: 'h3' }) : ''}
+          ${edDetail('preface', 'paras', bodyJoinedPref, { tag: 'div', extraClass: 'prose-indent', index: 0, proseIndent: true })}
+          ${quietHtml}
+        </div>`;
       }
       /* 约画⑥：有上方宿主图时，图下不再放正文（叠在⑤最后一张图上） */
       if (pid === 'custom' && blockId === 'closing' && customClosingHostItem(pid)) {
         return `
         <div class="block prose-yue-closing is-yue-close-host editor-only" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)} · 已叠到上方图</div>
-          <p class="yue-close-host-hint">买家预览里这段不会出现在图下。请到「⑤身份细说」最后一张图上改字；点文案后可拖位置、右边拉宽、A± 调字号（手机/电脑分开记）。</p>
+          <p class="yue-close-host-hint">买家预览里这段不会出现在图下。请到「⑤身份细说」最后一张图上改字；点文案后可拖位置、右边拉宽、A± 调字号、行± 调行距（手机/电脑分开记）。</p>
         </div>`;
       }
       /* 多段数组先拼成一段再按空行拆，保证仍是一个编辑框 + 段首缩进 */
@@ -11783,11 +12545,25 @@
         ? paras.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n')
         : '';
       const h3Text = String(txt.h3 || '').trim();
+      let depLinkHtml = '';
+      if (pid === 'custom' && blockId === 'flow') {
+        const link = resolveDetailBlock(pid, 'depLink');
+        const linkLine = String(link.line || '').trim()
+          || DETAIL_DEFAULTS_CUSTOM.depLink.line;
+        const linkSub = String(link.sub || '').trim()
+          || DETAIL_DEFAULTS_CUSTOM.depLink.sub;
+        depLinkHtml = `
+          <div class="yue-cross-cta is-quiet">
+            ${edDetail('depLink', 'line', linkLine, { tag: 'div', extraClass: 'yue-cross-cta-line' })}
+            ${edDetail('depLink', 'sub', linkSub, { tag: 'div', extraClass: 'yue-cross-cta-sub' })}
+          </div>`;
+      }
       return `
         <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
           ${h3Text ? edDetail(blockId, 'h3', h3Text, { tag: 'h3' }) : ''}
           ${edDetail(blockId, 'paras', bodyJoined, { tag: 'div', extraClass: 'prose-indent', index: 0, proseIndent: true })}
+          ${depLinkHtml}
           ${foot ? edDetail(blockId, 'foot', foot, { tag: 'p', extraClass: 'imp-foot' }) : ''}
         </div>`;
     }
@@ -11846,6 +12622,8 @@
       if (band) {
         payload.bandH = normalizeDividerBandH(partial && partial.bandH);
         payload.bandColor = normalizeDividerBandColor(partial && partial.bandColor);
+      } else if (dividerSupportsBgColor(style) && partial && partial.bandColor) {
+        payload.bandColor = normalizeDividerBandColor(partial.bandColor);
       }
       return normalizeModule(payload);
     }
@@ -11875,15 +12653,24 @@
       if (isBandDividerStyle(style)) {
         row.bandH = normalizeDividerBandH(partial && partial.bandH);
         row.bandColor = normalizeDividerBandColor(partial && partial.bandColor);
+      } else if (dividerSupportsBgColor(style) && partial && partial.bandColor) {
+        row.bandColor = normalizeDividerBandColor(partial.bandColor);
       }
       return row;
     }
     function dividerBandToolsHtml(style, bandH, bandColor, text, extraAttrs) {
-      if (!isBandDividerStyle(style)) return '';
-      const h = normalizeDividerBandH(bandH);
-      const c = normalizeDividerBandColor(bandColor);
-      const t = normalizeDividerText(text, style);
+      if (!dividerSupportsBgColor(style)) return '';
+      const c = normalizeDividerBandColor(bandColor || DIVIDER_BAND_COLOR_DEFAULT);
       const attrs = extraAttrs || '';
+      if (!isBandDividerStyle(style)) {
+        /* 金线/细线/纯文字：只开底色（默认选板为深黑，点选即铺上） */
+        return `
+            <label class="divider-band-field">底色
+              <input type="color" data-divider-band-color="1" value="${esc(c)}" ${attrs} title="深色拼图缝里可设黑色">
+            </label>`;
+      }
+      const h = normalizeDividerBandH(bandH);
+      const t = normalizeDividerText(text, style);
       return `
             <label class="divider-band-field">高
               <input type="number" min="8" max="240" step="1" data-divider-band-h="1" value="${h}" ${attrs}>
@@ -11898,6 +12685,7 @@
     function dividerHintText(style, text) {
       if (isBareDividerStyle(style)) return '无文字金线';
       if (isBandDividerStyle(style)) return '工具条「文案」可改，或点色带中间编辑';
+      if (dividerSupportsBgColor(style)) return '点中间文字可改 · 可调底色';
       return '点中间文字可改';
     }
     function addRegionDividerItem(pid, rid, atIndex, partial) {
@@ -11934,8 +12722,13 @@
           <div class="sec-divider-text${blankCls}" contenteditable="true" data-divider-text="1" data-placeholder="作品短句（可改，可空）" ${textAttrs || ''} spellcheck="false">${esc(t)}</div>
         </div>`;
       }
+      const bgRaw = band && band.bandColor;
+      const hasBg = !!bgRaw;
+      const bg = hasBg ? normalizeDividerBandColor(bgRaw) : '';
+      const bgCls = hasBg ? ' has-divider-bg' : '';
+      const bgStyle = hasBg ? ` style="--divider-band-color:${esc(bg)}"` : '';
       return `
-        <div class="sec-divider" data-style="${esc(st)}">
+        <div class="sec-divider${bgCls}" data-style="${esc(st)}"${bgStyle}>
           <div class="sec-divider-text" contenteditable="true" data-divider-text="1" ${textAttrs || ''} spellcheck="false">${esc(t)}</div>
         </div>`;
     }
@@ -12441,6 +13234,10 @@
     }
 
     function paintStageSlots() {
+      /* 每次整页重绘换 seq：旧合成回调 token 对不上，不会盖回低清/图层原图 */
+      const paintSeq = (++collagePaintEpoch);
+      /* 丢掉上一轮尚未开工的导出，避免预览/切端连刷把队列堆爆 */
+      try { flushPendingCollageExports(); } catch (_eFq) { /* ignore */ }
       document.querySelectorAll('#stage [data-kind][data-key]').forEach((el) => {
         if (el.getAttribute('data-sync') === '1') {
           // sync thumbs still use main keys; fall through
@@ -12455,18 +13252,48 @@
         else data = slotData(currentId, 'detail', key);
         if (!data) return;
         const img = el.querySelector('img.fg');
+        const vid = el.querySelector('video.fg-video');
+        const isVideoSlot = el.getAttribute('data-media') === 'video'
+          || data.mediaKind === 'video'
+          || (data.src && /\.mp4(\?|#|$)/i.test(String(data.src)));
         if (kind === 'main' || kind === 'overview') {
           applyHostCollageAspect(el, data, kind);
         }
-        if (kind === 'region') {
+        if (kind === 'region' && !isVideoSlot) {
           /* 可见高只认分端字段（viewH / viewHPc）；勿用拼图比例盖掉手柄拖高（切端会丢） */
           const hh = readViewH(data);
           el.style.height = hh + 'px';
           el.style.setProperty('--dyn-view-h', hh + 'px');
         }
+        if (isVideoSlot) {
+          if (slotHasSrc(data)) {
+            el.classList.add('has-img', 'is-video');
+            if (vid) {
+              vid.hidden = false;
+              const nextSrc = String(data.src || '');
+              if (vid.getAttribute('src') !== nextSrc) {
+                vid.setAttribute('src', nextSrc);
+                try { vid.load(); } catch (_eV) { /* ignore */ }
+              }
+            }
+            if (img) {
+              img.removeAttribute('src');
+              img.hidden = true;
+            }
+          } else {
+            el.classList.remove('has-img');
+            el.classList.add('is-video');
+            if (vid) {
+              vid.removeAttribute('src');
+              vid.hidden = true;
+              try { vid.load(); } catch (_eV2) { /* ignore */ }
+            }
+          }
+          return;
+        }
         if (slotHasSrc(data)) {
           el.classList.add('has-img');
-          const token = slotPaintToken(el, data);
+          const token = slotPaintToken(el, data, paintSeq);
           el.dataset.paintToken = token;
           /* 拼图槽底色跟画布走：约画白纸底 + 深色拼图时，否则会透出白条/白线 */
           syncCollageSlotChrome(el, data);
@@ -12482,21 +13309,31 @@
               const val = card && card.querySelector('.h-val');
               if (val) val.textContent = viewHLabel(hh);
             };
-            const quick = collageFallbackLayerSrc(data.collage) || (data.src ? String(data.src) : '');
-            if (quick && img && !img.getAttribute('src')) applyImg(img, data, quick);
-            resolveSlotDisplaySrc(data).then((url) => {
-              if (el.dataset.paintToken !== token) return;
-              if (url) applyImg(img, data, url);
-              if (img && img.complete && img.naturalWidth > 0) fitCollageSlotAfterPaint();
-              else if (img) img.addEventListener('load', fitCollageSlotAfterPaint, { once: true });
-              else fitCollageSlotAfterPaint();
-            }).catch(() => {
-              if (el.dataset.paintToken !== token) return;
-              const fb = collageFallbackLayerSrc(data.collage) || (data.src ? String(data.src) : '');
-              if (fb) applyImg(img, data, fb);
-              if (img && img.complete && img.naturalWidth > 0) fitCollageSlotAfterPaint();
-              else if (img) img.addEventListener('load', fitCollageSlotAfterPaint, { once: true });
-            });
+            /* 预览：图已经够宽就只刷新滤镜/translateZ，勿整页重烤（曾拖垮 Cursor 内嵌页）。
+             * 编辑态仍先 quick 占位；仅偏糊槽才排队合成。 */
+            const inPreview = !!(typeof previewDetail !== 'undefined' && previewDetail);
+            if (inPreview && img && collageSlotSrcLooksSharpEnough(img, data.collage)) {
+              applyImg(img, data, img.currentSrc || img.src);
+              fitCollageSlotAfterPaint();
+            } else {
+              if (!inPreview) {
+                const quick = collageFallbackLayerSrc(data.collage) || (data.src ? String(data.src) : '');
+                if (quick && img && !img.getAttribute('src')) applyImg(img, data, quick);
+              }
+              resolveSlotDisplaySrc(data).then((url) => {
+                if (el.dataset.paintToken !== token) return;
+                if (url) applyImg(img, data, url);
+                if (img && img.complete && img.naturalWidth > 0) fitCollageSlotAfterPaint();
+                else if (img) img.addEventListener('load', fitCollageSlotAfterPaint, { once: true });
+                else fitCollageSlotAfterPaint();
+              }).catch(() => {
+                if (el.dataset.paintToken !== token) return;
+                const fb = collageFallbackLayerSrc(data.collage) || (data.src ? String(data.src) : '');
+                if (fb) applyImg(img, data, fb);
+                if (img && img.complete && img.naturalWidth > 0) fitCollageSlotAfterPaint();
+                else if (img) img.addEventListener('load', fitCollageSlotAfterPaint, { once: true });
+              });
+            }
           } else {
           applyImg(img, data);
           }
@@ -14049,7 +14886,7 @@
       });
     }
 
-    /** 约画⑥收束叠图：分端拖位 / 拉宽 / 字号 */
+    /** 约画⑥收束叠图：分端拖位 / 拉宽 / 字号 / 行距 */
     function bindYueCloseOvLayout(stage) {
       stage.querySelectorAll('.yue-close-ov[data-yue-close-ov="1"]').forEach((ov) => {
         const slot = ov.closest('.pic-slot');
@@ -14105,7 +14942,7 @@
             requestAnimationFrame(syncYueCloseOvEditBleed);
             return;
           }
-          if (e.target.closest('[data-yue-close-resize],[data-yue-close-fs]')) return;
+          if (e.target.closest('[data-yue-close-resize],[data-yue-close-fs],[data-yue-close-lh]')) return;
           /* 顶栏空白 /「拖位」按钮都可拖 */
           if (e.target.closest('.yue-close-ov-chrome') || e.target.closest('[data-yue-close-drag]')) {
             startMove(ov, e);
@@ -14167,6 +15004,29 @@
             applyYueCloseOvBoxStyle(ov, next);
             syncYueCloseOvEditBleed();
             setSaveHint((mode === 'pc' ? '电脑端' : '手机端') + '收束字号 ' + next.fontSize + 'px · 点「保存草稿」');
+          });
+        });
+        ov.querySelectorAll('[data-yue-close-lh]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            if (previewDetail) return;
+            e.preventDefault();
+            e.stopPropagation();
+            selectOv();
+            const mode = modeNow();
+            const start = readYueCloseOvLayout(mode);
+            const dir = Number(btn.getAttribute('data-yue-close-lh')) || 0;
+            const nextLh = clampLh(start.lineHeight + dir * 0.08, 1.05, 2.6);
+            if (nextLh === start.lineHeight) {
+              setSaveHint(dir < 0 ? '行距已到最小' : '行距已到最大');
+              return;
+            }
+            const next = normalizeYueCloseOvLayout(Object.assign({}, start, {
+              lineHeight: nextLh
+            }), mode);
+            writeYueCloseOvLayout(mode, next, { skipSave: true });
+            applyYueCloseOvBoxStyle(ov, next);
+            syncYueCloseOvEditBleed();
+            setSaveHint((mode === 'pc' ? '电脑端' : '手机端') + '收束行距 ' + next.lineHeight.toFixed(2) + ' · 点「保存草稿」');
           });
         });
         const body = ov.querySelector('[data-yue-close-body]');
@@ -14388,10 +15248,11 @@
       });
     }
 
+    let gapPlusOpenedAt = 0;
     function restoreGapPlusMenuEl(menu) {
       if (!menu || !menu.classList.contains('gap-plus-menu-float')) return;
       const home = menu._gapHome;
-      menu.classList.remove('gap-plus-menu-float');
+      menu.classList.remove('gap-plus-menu-float', 'is-flip-up');
       menu.style.left = '';
       menu.style.top = '';
       menu.style.right = '';
@@ -14430,9 +15291,12 @@
       menu._gapHome = wrap;
       document.body.appendChild(menu);
       menu.classList.add('gap-plus-menu-float');
+      menu.classList.remove('is-flip-up');
+      gapPlusOpenedAt = Date.now();
       const r = btn.getBoundingClientRect();
       let left = r.left + r.width / 2;
-      let top = r.bottom + 4;
+      /* 与按钮下沿重叠 6px，鼠标从 + 滑到「插入长图」不经过下层控件 */
+      let top = r.bottom - 6;
       menu.style.left = Math.round(left) + 'px';
       menu.style.top = Math.round(top) + 'px';
       /* 视口底部不够时向上翻，避免菜单大半在屏外点不到 */
@@ -14440,8 +15304,9 @@
         if (!menu.classList.contains('gap-plus-menu-float')) return;
         const mr = menu.getBoundingClientRect();
         if (mr.bottom > window.innerHeight - 8) {
-          top = Math.max(8, r.top - mr.height - 4);
+          top = Math.max(8, r.top - mr.height + 6);
           menu.style.top = Math.round(top) + 'px';
+          menu.classList.add('is-flip-up');
         }
         if (mr.right > window.innerWidth - 8) {
           left = window.innerWidth - 8 - mr.width / 2;
@@ -14531,9 +15396,16 @@
           runGapPlusAction(wrap, actBtn.getAttribute('data-gap-action'));
         }
       }, true);
-      /* 滚动后浮动菜单位会错位，直接收起 */
-      document.addEventListener('scroll', () => {
-        if (document.querySelector('.gap-plus-menu.gap-plus-menu-float')) closeGapPlusMenus();
+      /* 滚动后浮动菜单位会错位，直接收起；打开瞬间 / 指针已在菜单上时勿误关 */
+      document.addEventListener('scroll', (e) => {
+        const menu = document.querySelector('.gap-plus-menu.gap-plus-menu-float');
+        if (!menu) return;
+        if (Date.now() - gapPlusOpenedAt < 450) return;
+        try {
+          if (e && e.target && menu.contains(e.target)) return;
+          if (menu.matches && menu.matches(':hover')) return;
+        } catch (_eSc) { /* ignore */ }
+        closeGapPlusMenus();
       }, true);
     }
     function bindDividerEditors(stage) {
@@ -14591,8 +15463,18 @@
             if (isBandDividerStyle(style)) {
               patch.bandH = normalizeDividerBandH(prev.bandH);
               patch.bandColor = normalizeDividerBandColor(prev.bandColor);
+            } else if (dividerSupportsBgColor(style)) {
+              /* 切到金线文案等：保留旧底色；没有则默认深黑，方便拼图缝立刻变黑 */
+              patch.bandColor = normalizeDividerBandColor(prev.bandColor || DIVIDER_BAND_COLOR_DEFAULT);
+              delete patch.bandH;
+            } else {
+              delete patch.bandH;
+              delete patch.bandColor;
             }
-            mods[idx] = normalizeModule(Object.assign({}, prev, patch));
+            const next = Object.assign({}, prev, patch);
+            if (!isBandDividerStyle(style)) delete next.bandH;
+            if (!dividerSupportsBgColor(style)) delete next.bandColor;
+            mods[idx] = normalizeModule(next);
             saveModules(currentId, mods);
           } else if (rid && iid) {
             const item = findRegionItem(currentId, rid, iid);
@@ -14602,6 +15484,9 @@
             if (isBandDividerStyle(style)) {
               item.bandH = normalizeDividerBandH(item.bandH);
               item.bandColor = normalizeDividerBandColor(item.bandColor);
+            } else if (dividerSupportsBgColor(style)) {
+              item.bandColor = normalizeDividerBandColor(item.bandColor || DIVIDER_BAND_COLOR_DEFAULT);
+              delete item.bandH;
             } else {
               delete item.bandH;
               delete item.bandColor;
@@ -14614,10 +15499,16 @@
       });
       const paintBandCss = (fromEl, h, color) => {
         const wrap = fromEl && fromEl.closest && fromEl.closest('.sec-divider-wrap');
-        const vis = wrap && wrap.querySelector('.sec-divider[data-style="band"]');
-        if (!vis) return;
-        if (h != null) vis.style.setProperty('--divider-band-h', normalizeDividerBandH(h) + 'px');
-        if (color != null) vis.style.setProperty('--divider-band-color', normalizeDividerBandColor(color));
+        const vis = wrap && wrap.querySelector('.sec-divider');
+        if (!vis || isBareDividerStyle(vis.getAttribute('data-style'))) return;
+        if (h != null && vis.getAttribute('data-style') === 'band') {
+          vis.style.setProperty('--divider-band-h', normalizeDividerBandH(h) + 'px');
+        }
+        if (color != null) {
+          const c = normalizeDividerBandColor(color);
+          vis.style.setProperty('--divider-band-color', c);
+          if (vis.getAttribute('data-style') !== 'band') vis.classList.add('has-divider-bg');
+        }
       };
       const syncBandBlankClass = (el) => {
         if (!el || !el.classList) return;
@@ -14644,7 +15535,9 @@
           const idx = mods.findIndex((m) => m && m.id === mid);
           if (idx < 0) return;
           const prev = mods[idx] || {};
-          if (!isBandDividerStyle(prev.style)) return;
+          if (!dividerSupportsBgColor(prev.style)) return;
+          if (kind === 'h' && !isBandDividerStyle(prev.style)) return;
+          if (kind === 't' && !isBandDividerStyle(prev.style)) return;
           const patch = Object.assign({}, prev);
           if (kind === 'h') patch.bandH = normalizeDividerBandH(el.value);
           else if (kind === 'c') patch.bandColor = normalizeDividerBandColor(el.value);
@@ -14658,7 +15551,7 @@
             paintBandCss(el, patch.bandH, patch.bandColor);
             if (kind === 'h') el.value = String(patch.bandH);
             else el.value = patch.bandColor;
-            setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '色带颜色已改 · 点「保存草稿」写入');
+            setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '分割底色已改 · 点「保存草稿」写入');
           } else {
             paintBandTextLive(el, patch.text);
             setSaveHint('分割条文案已改 · 点「保存草稿」写入');
@@ -14667,7 +15560,9 @@
         }
         if (!rid || !iid) return;
         const item = findRegionItem(currentId, rid, iid);
-        if (!item || !isRegionDividerItem(item) || !isBandDividerStyle(item.style)) return;
+        if (!item || !isRegionDividerItem(item) || !dividerSupportsBgColor(item.style)) return;
+        if (kind === 'h' && !isBandDividerStyle(item.style)) return;
+        if (kind === 't' && !isBandDividerStyle(item.style)) return;
         if (kind === 'h') item.bandH = normalizeDividerBandH(el.value);
         else if (kind === 'c') item.bandColor = normalizeDividerBandColor(el.value);
         else item.text = normalizeDividerText(el.value, 'band');
@@ -14676,7 +15571,7 @@
           paintBandCss(el, item.bandH, item.bandColor);
           if (kind === 'h') el.value = String(item.bandH);
           else el.value = item.bandColor;
-          setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '色带颜色已改 · 点「保存草稿」写入');
+          setSaveHint(kind === 'h' ? '色带高度已改 · 点「保存草稿」写入' : '分割底色已改 · 点「保存草稿」写入');
         } else {
           paintBandTextLive(el, item.text);
           setSaveHint('分割条文案已改 · 点「保存草稿」写入');
@@ -14835,6 +15730,40 @@
             region: host.getAttribute('data-region') || '',
             label: host.getAttribute('data-label') || host.getAttribute('data-key')
           });
+        });
+      });
+      stage.querySelectorAll('[data-edit-video]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const card = btn.closest('.dyn-pic');
+          const host = card && card.querySelector('[data-kind][data-key][data-media="video"]');
+          if (!host) return;
+          const pick = document.getElementById('videoFilePick');
+          if (!pick) return;
+          pick.onchange = async () => {
+            const file = pick.files && pick.files[0];
+            pick.value = '';
+            pick.onchange = null;
+            if (!file) return;
+            try {
+              setSaveHint('正在写入过程视频…');
+              const url = await uploadLocalImageAsLink(file);
+              const item = findRegionItem(currentId, host.getAttribute('data-region'), host.getAttribute('data-key'));
+              if (!item) return;
+              item.mediaKind = 'video';
+              item.src = url;
+              delete item.collage;
+              markStoreDirty();
+              try { saveStore(); } catch (_eSv) { /* ignore */ }
+              paintStageSlots();
+              setSaveHint('过程视频已更换');
+            } catch (err) {
+              console.warn('[yue-process-video]', err);
+              setSaveHint('换视频失败：请确认本地 18080 已开');
+            }
+          };
+          pick.click();
         });
       });
       bindModuleToolbar(stage);
@@ -17831,8 +18760,8 @@
       let stageW = Math.round(Number(o.stageW) || 0);
       let stageH = Math.round(Number(o.stageH) || 0);
       if (stageW > 0 || stageH > 0) {
-        stageW = Math.max(120, Math.min(1600, stageW || 400));
-        stageH = Math.max(120, Math.min(1600, stageH || 400));
+        stageW = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, stageW || 400));
+        stageH = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, stageH || 400));
       } else {
         stageW = 0;
         stageH = 0;
@@ -17885,6 +18814,9 @@
     const COLLAGE_JPEG_QUALITY = 0.96;
     /* 竖图预览要宽≥750×DPR 时，长边会到 ~4k；过低会把身份开场等糊成放大 JPEG */
     const COLLAGE_EXPORT_MAX = 4000;
+    /* Ctrl 拖画布边框的舞台 CSS 像素：原 1600 挡长图拼版；与详情可见高上限对齐，超出由 stage-wrap 滚动 */
+    const COLLAGE_STAGE_MIN = 120;
+    const COLLAGE_STAGE_MAX = 8000;
     /**
      * 按图层原图像素估算「画布较长边」至少要多少，才不至于把截图先缩进小舞台再放大。
      * layer.w% 对应剪裁后源宽 → 反推整幅画布宽度，再取与高度的较长边。
@@ -17911,11 +18843,13 @@
     /** 最终导出宽高：直接按高分辨率构图（禁止「舞台 CSS 像素合成再放大」） */
     function collageExportPixelSize(st, maxLongSide) {
       const ratio = Math.max(0.04, collageOutputRatio(st));
-      const fromUi = Math.max(720, Math.min(COLLAGE_EXPORT_MAX, Math.round(Number(st.exportSide) || 2000)));
-      const fromSrc = estimateCollageNeededLongSide(st);
-      let longSide = Math.max(fromUi, Math.min(COLLAGE_EXPORT_MAX, fromSrc || 0));
       const cap = Math.round(Number(maxLongSide) || 0);
-      if (cap > 0) longSide = Math.max(240, Math.min(longSide, cap));
+      /* 展示传入的 maxLongSide 可高于默认导出上限（超长竖拼保宽） */
+      const hardCap = Math.max(COLLAGE_EXPORT_MAX, cap > 0 ? cap : COLLAGE_EXPORT_MAX);
+      const fromUi = Math.max(720, Math.min(hardCap, Math.round(Number(st.exportSide) || 2000)));
+      const fromSrc = estimateCollageNeededLongSide(st);
+      let longSide = Math.max(fromUi, Math.min(hardCap, fromSrc || 0));
+      if (cap > 0) longSide = Math.max(240, Math.min(hardCap, Math.max(longSide, cap)));
       let W;
       let H;
       if (ratio >= 1) {
@@ -18022,10 +18956,10 @@
       const ah = Math.max(1, (st && st.aspectH) || 1);
       let sw;
       let sh;
-      if (st && st.stageW >= 120 && st.stageH >= 120) {
+      if (st && st.stageW >= COLLAGE_STAGE_MIN && st.stageH >= COLLAGE_STAGE_MIN) {
         /* Ctrl 拖边框记下的像素尺寸 */
-        sw = Math.max(120, Math.min(1600, Math.round(st.stageW)));
-        sh = Math.max(120, Math.min(1600, Math.round(st.stageH)));
+        sw = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, Math.round(st.stageW)));
+        sh = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, Math.round(st.stageH)));
       } else {
         /* 回 CSS 宽 → 再写死宽高像素，保证 % 含义与导出一致，且不越渲越缩 */
         stage.style.width = '';
@@ -18049,8 +18983,8 @@
     }
     function setCollageSizeFromPx(w, h, keepAspectLock) {
       if (!collageState) return;
-      let nw = Math.max(120, Math.min(1600, Math.round(w)));
-      let nh = Math.max(120, Math.min(1600, Math.round(h)));
+      let nw = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, Math.round(w)));
+      let nh = Math.max(COLLAGE_STAGE_MIN, Math.min(COLLAGE_STAGE_MAX, Math.round(h)));
       if (keepAspectLock && collageState.aspectW > 0 && collageState.aspectH > 0) {
         /* 预留：当前边框拖动不锁比例 */
       }
@@ -18444,7 +19378,11 @@
       selectCollageLayer('');
       hideCollageGuides();
     }
-    function nudgeSelectedCollagePos(dxPct, dyPct) {
+    /**
+     * 方向键微调选中层（百分比坐标）。
+     * opts.moveImg：圆形层按住 Alt 时只挪罩内图片（对齐 Alt+拖）。
+     */
+    function nudgeSelectedCollagePos(dxPct, dyPct, opts) {
       const layer = selectedCollageLayer();
       if (!layer || !collageState) return false;
       if (isCollageLayerLocked(layer)) {
@@ -18454,14 +19392,26 @@
       const stage = document.getElementById('collageStage');
       if (!stage) return false;
       const { sw, sh } = collageStageSizePx(stage, collageState);
-      const ow = Math.max(COLLAGE_LAYER_W_MIN, layer.w);
-      const oh = Math.max(COLLAGE_LAYER_W_MIN * 0.5, collageLayerHPct(layer, sw, sh));
-      const minX = -Math.max(120, ow + 40);
-      const maxX = 100;
-      const minY = -Math.max(120, oh + 40);
-      const maxY = 100;
-      layer.x = clampPct(layer.x + dxPct, minX, maxX);
-      layer.y = clampPct(layer.y + dyPct, minY, maxY);
+      const moveImg = !!(opts && opts.moveImg)
+        && normalizeCollageMask(layer.mask) === 'circle'
+        && collageHasCircleImg(layer);
+      if (moveImg) {
+        const iw = Math.max(COLLAGE_IMG_W_MIN, Number(layer.imgW) || layer.w || 42);
+        const ih = (iw / 100 * sw) / Math.max(0.04, collageSourceAspect(layer)) / Math.max(1, sh) * 100;
+        const minX = -Math.max(120, iw + 40);
+        const minY = -Math.max(120, ih + 40);
+        layer.imgX = clampPct((Number(layer.imgX) || 0) + dxPct, minX, 100);
+        layer.imgY = clampPct((Number(layer.imgY) || 0) + dyPct, minY, 100);
+      } else {
+        const ow = Math.max(COLLAGE_LAYER_W_MIN, layer.w);
+        const oh = Math.max(COLLAGE_LAYER_W_MIN * 0.5, collageLayerHPct(layer, sw, sh));
+        const minX = -Math.max(120, ow + 40);
+        const maxX = 100;
+        const minY = -Math.max(120, oh + 40);
+        const maxY = 100;
+        layer.x = clampPct(layer.x + dxPct, minX, maxX);
+        layer.y = clampPct(layer.y + dyPct, minY, maxY);
+      }
       refreshCollageLayerEl(layer.id);
       pulseCollageGuides();
       return true;
@@ -18645,7 +19595,27 @@
         });
       });
     }
-    function closeCollageEditor() {
+    function collageEditorLooksDirty() {
+      if (!collageState || !Array.isArray(collageState.layers) || !collageState.layers.length) return false;
+      if (!draft) return true;
+      try {
+        const a = JSON.stringify(normalizeCollageState(collageState));
+        const b = JSON.stringify(normalizeCollageState(draft.collage || null));
+        return a !== b;
+      } catch (_e) {
+        return true;
+      }
+    }
+    function closeCollageEditor(opts) {
+      const force = !!(opts && opts.force);
+      /*
+        未点「保存拼图」时 collageState 只在内存；关编辑会丢。
+        关闭前确认（force 跳过，供「保存拼图」自己关）。
+      */
+      if (!force && collageEditorLooksDirty()) {
+        const ok = confirm('拼图还没点「保存拼图」，关闭会丢掉本次摆放。\n\n仍要关闭吗？\n（也可用顶栏「保存草稿」：现在会先自动写入打开中的拼图）');
+        if (!ok) return false;
+      }
       const mask = document.getElementById('collageMask');
       if (mask) {
         mask.classList.remove('open');
@@ -18678,6 +19648,7 @@
           draft = null;
         }
       }
+      return true;
     }
     function loadImgPromise(src) {
       return new Promise((resolve, reject) => {
@@ -18771,13 +19742,14 @@
         const aw = lockedFrame.yueLand ? lockedFrame.natH : lockedFrame.natW;
         const ah = lockedFrame.yueLand ? lockedFrame.natW : lockedFrame.natH;
         const ratio = aw / ah;
-        const fromUi = Math.max(720, Math.min(COLLAGE_EXPORT_MAX, Math.round(Number(st.exportSide) || 2000)));
+        const hardCap = Math.max(COLLAGE_EXPORT_MAX, maxLongSide > 0 ? maxLongSide : COLLAGE_EXPORT_MAX);
+        const fromUi = Math.max(720, Math.min(hardCap, Math.round(Number(st.exportSide) || 2000)));
         const fromSrc = estimateCollageNeededLongSide(Object.assign({}, st, {
           aspectW: aw,
           aspectH: ah
         }));
-        let longSide = Math.max(fromUi, Math.min(COLLAGE_EXPORT_MAX, fromSrc || 0));
-        if (maxLongSide > 0) longSide = Math.max(240, Math.min(longSide, maxLongSide));
+        let longSide = Math.max(fromUi, Math.min(hardCap, fromSrc || 0));
+        if (maxLongSide > 0) longSide = Math.max(240, Math.min(hardCap, Math.max(longSide, maxLongSide)));
         if (ratio >= 1) {
           baseW = Math.max(120, longSide);
           baseH = Math.max(1, Math.round(longSide / ratio));
@@ -19009,8 +19981,9 @@
       pulseCollageGuides();
       setSaveHint('已将选中图层在画布中居中（未点「保存拼图」前不写回本槽）');
     }
-    async function saveCollageToDraft() {
+    async function saveCollageToDraft(opts) {
       if (!draft || !collageState) return;
+      const keepOpen = !!(opts && opts.keepOpen);
       setSaveHint('正在写入拼图（只存原始图层引用）…');
       try {
         /* 只持久化 collage 图层原图引用，不生成中间成品图；禁止整体上移图层（会冲掉用户摆位） */
@@ -19055,26 +20028,29 @@
             }
           }
           markStoreDirty();
-          closeCollageEditor();
+          if (!keepOpen) closeCollageEditor({ force: true });
           paintYueSpecMedia();
           setSaveHint((isLandWrite ? '横板拼图已写回（' : '规格画框拼图已写回（')
             + exportSize.W + '×' + exportSize.H + '）· 再点「保存草稿」落盘');
           return;
         }
-        closeCollageEditor();
-        /* 先按拼图比例拉高/拉宽编辑画布，再按原图层现场合成预览 */
-        sizePreviewToSourceSlot();
-        paintPreview();
-        paintStageSlots();
-        requestAnimationFrame(() => {
+        if (!keepOpen) {
+          closeCollageEditor({ force: true });
+          /* 先按拼图比例拉高/拉宽编辑画布，再按原图层现场合成预览 */
           sizePreviewToSourceSlot();
-          paintPreviewOverlay({ rebuild: true });
-        });
+          paintPreview();
+          paintStageSlots();
+          requestAnimationFrame(() => {
+            sizePreviewToSourceSlot();
+            paintPreviewOverlay({ rebuild: true });
+          });
+        }
         markStoreDirty();
         let hint = '拼图已写入（仅原始图层引用 · ' + exportSize.W + '×' + exportSize.H + ' 预览现场合成 · 再点「保存草稿」落盘）';
         if (exportSize.fromSrc > exportSize.fromUi) {
           hint = '拼图已写入（仅原始图层引用 · 预览按原图抬清晰度现场合成 · 再点「保存草稿」落盘）';
         }
+        if (keepOpen) hint = '拼图已写入本槽（编辑仍开着）· 正在随「保存草稿」落盘…';
         setSaveHint(hint);
       } catch (e) {
         setSaveHint('拼图写入失败，请重试');
@@ -20131,20 +21107,31 @@
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       const typing = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
       if (collageOpen && !typing && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault(); /* 避免页面跟着滚 */
         if (!selectedCollageLayer()) {
           setSaveHint('请先点选一层再用方向键微调');
           return;
         }
-        const step = e.shiftKey ? 2 : 0.5;
+        /* 按舞台像素步进：长竖图画布上「0.1%」会跳很多像素，体感仍粗。
+         * 普通约 1px，Shift 约 8px；再换成百分比交给 nudge。 */
+        const stage = document.getElementById('collageStage');
+        const sz = stage && collageState
+          ? collageStageSizePx(stage, collageState)
+          : { sw: 1000, sh: 1000 };
+        const stepPx = e.shiftKey ? 8 : 1;
+        const stepX = (stepPx / Math.max(1, sz.sw)) * 100;
+        const stepY = (stepPx / Math.max(1, sz.sh)) * 100;
         let dx = 0;
         let dy = 0;
-        if (e.key === 'ArrowLeft') dx = -step;
-        if (e.key === 'ArrowRight') dx = step;
-        if (e.key === 'ArrowUp') dy = -step;
-        if (e.key === 'ArrowDown') dy = step;
-        if (nudgeSelectedCollagePos(dx, dy)) {
-          e.preventDefault();
-          setSaveHint('方向键微调中（Shift 加大步长）');
+        if (e.key === 'ArrowLeft') dx = -stepX;
+        if (e.key === 'ArrowRight') dx = stepX;
+        if (e.key === 'ArrowUp') dy = -stepY;
+        if (e.key === 'ArrowDown') dy = stepY;
+        const moveImg = !!(e.altKey);
+        if (nudgeSelectedCollagePos(dx, dy, { moveImg })) {
+          setSaveHint(moveImg
+            ? ('Alt+方向键微调罩内图' + (e.shiftKey ? '（大步）' : ''))
+            : ('方向键微调位置' + (e.shiftKey ? '（大步）' : ' · Shift 加大 · 圆形可 Alt+方向键挪图')));
         }
         return;
       }
@@ -20221,6 +21208,11 @@
       if (previewDetail) clearOvLayoutSelection();
       fitPreviewCaptions(!!previewDetail);
       try { paintMoreThumbRail(); } catch (_eMtrPv) { /* ignore */ }
+      /* 进预览：不要清缓存、不要整页强制重烤拼图（几十张高清 canvas 会卡死/闪退）。
+       * 轻量走一遍 paint：够清晰的槽只刷新样式；明显偏糊的才补合成。 */
+      if (previewDetail) {
+        try { paintStageSlots(); } catch (_ePaint) { /* ignore */ }
+      }
     }
     document.getElementById('btnPreviewDetail').addEventListener('click', () => {
       /* 先记下当前编辑/视口块，再切预览（预览会藏主图区，高度大变） */
@@ -20237,7 +21229,7 @@
         setSaveHint('已退出预览');
       }
     });
-    document.addEventListener('click', (e) => {
+    document.addEventListener('pointerdown', (e) => {
       try {
         /* 浮动菜单挂在 body 上，不能只认 .gap-plus 祖先 */
         if (e.target && e.target.closest && e.target.closest('.gap-plus, .gap-plus-menu')) return;
