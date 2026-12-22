@@ -3089,6 +3089,36 @@
       color: rgba(198, 188, 168, 0.72);
       letter-spacing: 0.04em;
     }
+    /* Pro 学习心态 · 心理流程图：PC / 手机各一张，随预览壳切换 */
+    .block.psy .psy-flow {
+      margin: 10px 0 18px;
+      padding: 0;
+      text-indent: 0;
+      line-height: 0;
+    }
+    .block.psy .psy-flow img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 0;
+      vertical-align: top;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .phone.is-pc .block.psy .psy-flow-phone { display: none !important; }
+    .phone:not(.is-pc) .block.psy .psy-flow-pc { display: none !important; }
+    /* 预览态：流程图贴详情左右边（字仍留白） */
+    body.preview-detail .block.psy .psy-flow {
+      margin-left: -20px;
+      margin-right: -20px;
+      width: calc(100% + 40px);
+    }
+    body.preview-detail .phone.is-pc .block.psy .psy-flow {
+      margin-left: -22px;
+      margin-right: -22px;
+      width: calc(100% + 44px);
+    }
     /*
       约画主品 / 定金：白底画册气质（弃暖黄纸，免「看小说」感）
       纯白 + 深墨字；预览态 .bh 已隐藏；勿做成条款墙或货架风。
@@ -12843,18 +12873,34 @@
           ${foot ? edDetail(blockId, 'foot', foot, { tag: 'p', extraClass: 'imp-foot' }) : ''}
         </div>`;
     }
+    const PSY_FLOW_PC_SRC = '/自用工具文件_不部署/设计方案确认/assets/pro-psyche-flow-pc.png';
+    const PSY_FLOW_PHONE_SRC = '/自用工具文件_不部署/设计方案确认/assets/pro-psyche-flow-phone.png';
+    const PSY_FLOW_CUE_RE = /心理变化过程图/;
+    function psycheFlowFigureHtml() {
+      return `<figure class="psy-flow" data-psy-flow="1" contenteditable="false">
+          <img class="psy-flow-pc" src="${PSY_FLOW_PC_SRC}" alt="学习心理变化过程图" loading="lazy" draggable="false" />
+          <img class="psy-flow-phone" src="${PSY_FLOW_PHONE_SRC}" alt="学习心理变化过程图" loading="lazy" draggable="false" />
+        </figure>`;
+    }
     function psycheBlockHtml(pid) {
       const psy = resolveDetailBlock(pid, 'psyche');
       const paras = Array.isArray(psy.paras) ? psy.paras : [];
       const paras2 = Array.isArray(psy.paras2) ? psy.paras2 : [];
       const items = Array.isArray(psy.items) ? psy.items : [];
+      let flowInserted = false;
+      const parasHtml = paras.map((t, i) => {
+        let chunk = edDetail('psyche', 'paras', t, { tag: 'p', index: i });
+        if (!flowInserted && PSY_FLOW_CUE_RE.test(String(t || ''))) {
+          chunk += psycheFlowFigureHtml();
+          flowInserted = true;
+        }
+        return chunk;
+      }).join('');
       return `
         <div class="block psy" data-mod-id="psyche">
           <div class="bh">学习心态</div>
           ${edDetail('psyche', 'h3', psy.h3, { tag: 'h3' })}
-          ${paras.map((t, i) =>
-            edDetail('psyche', 'paras', t, { tag: 'p', index: i })
-          ).join('')}
+          ${parasHtml}
           ${items.length ? `<ul class="imp-points">${items.map((t, i) =>
             edDetail('psyche', 'items', t, { tag: 'li', index: i })
           ).join('')}</ul>` : ''}
