@@ -320,16 +320,19 @@
     }
     body.preview-detail #ovFieldDock,
     body.preview-detail #btnSaveDraft,
-    body.preview-detail #saveDraftToast,
-    body.preview-detail .top-tabs {
+    body.preview-detail #saveDraftToast {
       display: none !important;
     }
+    /*
+      预览详情仍显示顶栏品类 Tab（#tabs.top-tabs），便于不退预览就能换品对照。
+      保存草稿仍隐藏；手机/电脑/退出预览保留在顶栏右侧。
+    */
     /* —— 预览详情：只留买家在宝贝详情里会看到的图与字 —— */
     body.preview-detail .intro,
     body.preview-detail .reply,
     body.preview-detail .shared,
     body.preview-detail .side,
-    body.preview-detail .tabs,
+    body.preview-detail .tabs:not(.top-tabs),
     body.preview-detail #saveHint,
     body.preview-detail .toolbar,
     body.preview-detail .mains,
@@ -384,13 +387,18 @@
     body.preview-detail .layout {
       grid-template-columns: 1fr;
     }
+    /*
+      预览详情：不要画「手机壳描边」——真淘宝详情无此框；
+      灰环曾被当成商品边框，且让文案看起来贴边。只留轻投影区分舞台。
+    */
     body.preview-detail .phone {
       margin: 0 auto 40px;
       border: none;
-      box-shadow:
-        0 0 0 1px #8a8a8a,
-        0 0 0 2px #2e2e2e,
-        0 18px 48px rgba(0,0,0,0.45);
+      border-radius: 0;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    body.preview-detail .phone.is-pc {
+      border-radius: 0;
     }
     body.preview-detail .dyn-pic {
       border: 0;
@@ -418,10 +426,14 @@
     body.preview-detail .annot {
       border: 0;
       background: transparent;
-      /* 上边距 > 下边距：说明归属下方图片 */
-      padding: 0 2px 0;
+      /*
+        图下/图上说明是买家可见正文，左右须有留白（曾写 0 2px 几乎贴边）。
+        图片本身仍由 .dyn-list 满宽贴边；此处只垫文字。
+      */
+      padding: 14px 20px 4px;
       margin: 14px 0 4px;
       border-radius: 0;
+      box-sizing: border-box;
     }
     body.preview-detail .annot textarea,
     body.preview-detail .annot .cap-edit {
@@ -451,16 +463,50 @@
       background: transparent !important;
       cursor: default;
     }
+    /*
+      预览态：文案块左右须明显留白（模拟淘宝字不贴屏；约画另有专规）。
+      曾写 padding:12px 0 14px 为长图贴边，结果把文案也贴死——现统一 20px，
+      仅 .block.visual 左右清零，图下标题/说明/图说仍靠子元素 padding。
+    */
     body.preview-detail .block {
       margin: 0;
-      padding: 12px 0 14px;
+      padding: 12px 20px 14px;
       background: transparent;
       border: 0;
       border-radius: 0;
       box-shadow: none;
     }
+    body.preview-detail .block.visual {
+      padding-left: 0;
+      padding-right: 0;
+    }
     body.preview-detail .block.important {
-      padding: 12px 14px 14px;
+      padding: 12px 20px 14px;
+    }
+    /*
+      约画两品编辑态 .detail > .block 为 14px，特异性高于通用 preview .block；
+      预览须再抬到 20，避免知情/流程/温馨提示等正文仍偏贴边。
+      图块仍走下面的 .block.visual 左右清零。
+    */
+    body.preview-detail.product-custom .detail > .block,
+    body.preview-detail.product-customDep .detail > .block {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+    body.preview-detail.product-custom .detail > .block.visual,
+    body.preview-detail.product-customDep .detail > .block.visual {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    body.preview-detail.product-custom .phone.is-pc .detail > .block,
+    body.preview-detail.product-customDep .phone.is-pc .detail > .block {
+      padding-left: 22px;
+      padding-right: 22px;
+    }
+    body.preview-detail.product-custom .phone.is-pc .detail > .block.visual,
+    body.preview-detail.product-customDep .phone.is-pc .detail > .block.visual {
+      padding-left: 0;
+      padding-right: 0;
     }
     body.preview-detail .block.warm,
     body.preview-detail .block.psy,
@@ -470,15 +516,22 @@
     body.preview-detail .overview-card {
       margin: 0 !important;
     }
-    /* 预览：图外文字仍留左右边距；图本身贴边 */
+    /* 预览：图外文字仍留左右边距；图本身贴边（含区域脚注） */
     body.preview-detail .block.visual > h3,
     body.preview-detail .block.visual > p,
     body.preview-detail .block.visual > .annot,
     body.preview-detail .block.visual > .dyn-hint,
-    body.preview-detail .block.visual > .ov-bridge {
-      padding-left: 14px;
-      padding-right: 14px;
+    body.preview-detail .block.visual > .ov-bridge,
+    body.preview-detail .block.visual > .region-foot {
+      padding-left: 20px;
+      padding-right: 20px;
       box-sizing: border-box;
+    }
+    /* 嵌在长图列表里的说明（非 visual 直接子级）同样不得贴边 */
+    body.preview-detail .dyn-pic > .annot,
+    body.preview-detail .dyn-pic .annot {
+      padding-left: 20px;
+      padding-right: 20px;
     }
     /* 预览：总览屏之间与编辑态一致，无分隔灰条 */
     body.preview-detail .overview-stack {
@@ -497,7 +550,7 @@
     }
     body.preview-detail .ov-bridge {
       margin: 18px 0 8px;
-      padding: 0 14px;
+      padding: 0 20px;
     }
     body.preview-detail .detail {
       padding: 0;
@@ -3259,6 +3312,23 @@
     body.product-custom .block.prose-yue-flow .prose-indent > p:not(:first-child):last-child {
       margin-bottom: 0;
     }
+    /* 流程①内嵌「打开约画定金链接」：看得出可点（确认页点一下切到定金品预览） */
+    body.product-custom .yue-inline-dep-link {
+      color: #7a5836;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+      cursor: pointer;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.product-custom .yue-inline-dep-link:hover {
+      color: #5e4228;
+    }
+    body.preview-detail.product-custom .yue-inline-dep-link {
+      color: #6e4e28;
+    }
     body.product-custom .block.prose-yue-notes {
       background: #fafafa;
     }
@@ -3658,6 +3728,7 @@
     .yue-spec-frame-wrap {
       position: relative;
       width: 100%;
+      overflow: hidden;
       background: #e8e2d6;
       border-radius: 0;
       box-shadow:
@@ -3665,15 +3736,48 @@
         0 3px 8px rgba(40, 32, 24, 0.05),
         0 14px 32px rgba(40, 32, 24, 0.07);
     }
-    .yue-spec-frame-wrap img.yue-spec-frame {
+    .yue-spec-frame-wrap img.yue-spec-frame,
+    .yue-spec-frame-wrap img.yue-spec-frame-mold {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: fill;
       display: block;
       pointer-events: none;
       user-select: none;
+    }
+    /* 拼图成品：铺满；未合成时用 live-layer 按编辑器坐标摆，勿 cover 硬裁原图 */
+    .yue-spec-frame-wrap img.yue-spec-frame {
+      z-index: 1;
+      object-fit: fill;
+    }
+    .yue-spec-frame-wrap.is-live-layers > img.yue-spec-frame:not(.yue-spec-frame-mold) {
+      display: none;
+    }
+    .yue-spec-frame-wrap img.yue-spec-frame-mold {
+      z-index: 3;
+      object-fit: fill;
+    }
+    .yue-spec-frame-wrap img.yue-spec-frame-mold.is-hidden {
+      display: none;
+    }
+    /* 与拼图编辑器同百分比：作品层在框下，取景跟编辑页一致 */
+    .yue-spec-frame-wrap .yue-spec-live-layer {
+      position: absolute;
+      z-index: 2;
+      display: block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      object-fit: fill;
+      pointer-events: none;
+      user-select: none;
+    }
+    .yue-spec-frame-wrap.is-composite-ready .yue-spec-live-layer {
+      display: none;
+    }
+    .yue-spec-frame-wrap.is-composite-ready > img.yue-spec-frame:not(.yue-spec-frame-mold) {
+      display: block;
     }
     .yue-spec-cap {
       position: relative;
@@ -4864,12 +4968,13 @@
       font-size: 12px;
       font-weight: 300;
       letter-spacing: 0.28em;
-      color: rgba(203, 184, 146, 0.42);
+      /* 黑底略提亮可读，仍克制（原 0.42） */
+      color: rgba(203, 184, 146, 0.56);
       line-height: 1.7;
     }
     body.product-custom .sec-divider[data-style="band"] .sec-divider-text.is-blank::before,
     body.product-customDep .sec-divider[data-style="band"] .sec-divider-text.is-blank::before {
-      color: rgba(203, 184, 146, 0.28);
+      color: rgba(203, 184, 146, 0.36);
       letter-spacing: 0.2em;
     }
     body.product-custom .dyn-list[data-dyn-list="more"] .sec-divider[data-style="hairline"] .sec-divider-text,
@@ -6211,8 +6316,10 @@
     ];
     const CUSTOM_MODULE_ORDER = MODULE_PRESET_CUSTOM.map((m) => m.id);
     const CUSTOM_DEP_MODULE_ORDER = MODULE_PRESET_CUSTOM_DEP.map((m) => m.id);
-    /* v8：主品「怎么约画」下补定金入口短条（depLink）；禁止清空既有 flow/notes */
-    const CUSTOM_NARRATIVE_V = 8;
+    /* v9：定金入口并入流程①，不再单独放「打开约画定金链接」短条；禁止清空既有 flow/notes */
+    const CUSTOM_NARRATIVE_V = 9;
+    const CUSTOM_FLOW_STEP1_OLD_FP = /①\s*拍定金（专用链接，不发货）/;
+    const CUSTOM_FLOW_STEP1_NEW = '① 拍定金（打开约画定金链接，不发货）';
     /** 约画详情过程短视频演示片（3:4 crop；仅预览/空槽补种，不冲已有视频） */
     const YUE_PROCESS_DEMO_SRC = '/自用工具文件_不部署/设计方案确认/assets/yue-process-detail-3x4-crop.mp4';
     /* v10：页首「先去约画页」+ 拍下后流程微调（补发照片）；保留用户定金说明口径 */
@@ -6241,13 +6348,36 @@
         sub: String((src && src.sub) || '')
       };
     }
-    function ensureCustomDepLinkSeed(bag) {
+    /** 定金入口已并入①：清空旧短条，避免再单独出现在流程下方 */
+    function clearCustomDepLinkBar(bag) {
       if (!bag || typeof bag !== 'object') return false;
       if (!bag.detailText) bag.detailText = {};
       const cur = bag.detailText.depLink;
-      if (cur && String(cur.line || '').trim()) return false;
-      bag.detailText.depLink = cloneYueCrossCta(DETAIL_DEFAULTS_CUSTOM.depLink);
-      return true;
+      const had = !!(cur && (String(cur.line || '').trim() || String(cur.sub || '').trim()));
+      bag.detailText.depLink = { line: '', sub: '' };
+      return had;
+    }
+    /** 流程①旧「专用链接」句 → 并入「打开约画定金链接」；已含新句则不动 */
+    function repairCustomFlowDepInStep1(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText) bag.detailText = {};
+      const flow = bag.detailText.flow;
+      if (!flow) return false;
+      let changed = false;
+      const foldOne = (s) => {
+        const raw = String(s || '');
+        if (!raw) return raw;
+        if (/打开约画定金链接/.test(raw)) return raw;
+        if (!CUSTOM_FLOW_STEP1_OLD_FP.test(raw)) return raw;
+        changed = true;
+        return raw.replace(CUSTOM_FLOW_STEP1_OLD_FP, CUSTOM_FLOW_STEP1_NEW);
+      };
+      if (Array.isArray(flow.paras)) {
+        flow.paras = flow.paras.map(foldOne);
+      } else if (flow.paras != null) {
+        flow.paras = foldOne(flow.paras);
+      }
+      return changed;
     }
     /** 定金页首「先去约画页」：空槽才补，不冲已改文案 */
     function ensureCustomDepPrefaceSeed(bag) {
@@ -7116,14 +7246,16 @@
           }
           ensureCustomSpecsSeed(bag);
           ensureCustomProcessSeed(bag);
-          ensureCustomDepLinkSeed(bag);
+          repairCustomFlowDepInStep1(bag);
+          clearCustomDepLinkBar(bag);
           bag.modules = bag.modules.filter((m) => m && m.id !== 'after' && m.id !== 'series' && m.id !== 'combo' && m.id !== 'important' && m.id !== 'overview');
           bag.customNarrativeV = CUSTOM_NARRATIVE_V;
           dirty = true;
         } else {
           if (ensureCustomSpecsSeed(bag)) dirty = true;
           if (ensureCustomProcessSeed(bag)) dirty = true;
-          if (ensureCustomDepLinkSeed(bag)) dirty = true;
+          if (repairCustomFlowDepInStep1(bag)) dirty = true;
+          if (clearCustomDepLinkBar(bag)) dirty = true;
           if (bag.detailText && bag.detailText.region_specs) {
             const specFoot = String(bag.detailText.region_specs.foot || '');
             if (/可点「编辑」|编辑拼图|成图空位请放带框|价目以当面约定|画芯成图后补|同一比例尺对照/.test(specFoot)) {
@@ -8150,7 +8282,7 @@
         h3: '怎么走',
         paras: [
           '约画不赶场。定金先留位，照片和交付说清楚，再安心落笔。',
-          '① 拍定金（专用链接，不发货）',
+          '① 拍定金（打开约画定金链接，不发货）',
           '② 把照片发给我（不妨多发几张）',
           '③ 说好尺寸、时间、怎么寄 → 我画；画完先发图给你看',
           '④ 你点头后付尾款 → 寄出 → 你确认收货'
@@ -8215,10 +8347,10 @@
         hint: '',
         foot: ''
       },
-      /* 主品→定金：流程旁安静短条（推荐包 D） */
+      /* 主品→定金：入口已并入流程①文案；保留空壳以免旧稿键报错，不再单独渲染短条 */
       depLink: {
-        line: '打开约画定金链接',
-        sub: '仅留档期 · 非成品画 · 拍前请看清说明'
+        line: '',
+        sub: ''
       }
     };
     /**
@@ -8412,6 +8544,7 @@
     let store = loadStore();
     migrateBelowOverviewShadeStarts();
     migrateStripEditorTipHints();
+    migrateCollapseAmpCascadesInCopy();
     let detailView = 'phone'; // phone | pc
     let hideDraftCopy = false;
     let previewDetail = false;
@@ -9758,6 +9891,7 @@
       else store = mergeStores(next, {});
       migrateBelowOverviewShadeStarts();
       migrateStripEditorTipHints();
+      migrateCollapseAmpCascadesInCopy();
       saveStore();
       /* 必须 skipLiveFlush：否则旧 DOM 文案会经 flushLiveCopyFields 盖掉刚导入的稿 */
       render(currentId, { skipLiveFlush: true });
@@ -10653,6 +10787,76 @@
       }
       return changed;
     }
+    /**
+     * 草稿迁移：detailText / overviewCopy / mainCopy 里 &amp;amp;… 雪崩剥回可读字。
+     * 晓阶 combo「几何体&静物」曾被每次重绘再 esc 一层；顺带把该惯用分隔改成「 / 」。
+     */
+    function migrateCollapseAmpCascadesInCopy() {
+      if (!store || typeof store !== 'object') return 0;
+      let changed = 0;
+      const fixStr = (raw) => {
+        let s = String(raw == null ? '' : raw);
+        if (!/&amp;/.test(s) && !/&amp;amp;/.test(s)) return s;
+        const before = s;
+        if (looksLikeRichHtml(s)) {
+          if (!/&amp;amp;/.test(s)) return s;
+          const box = document.createElement('div');
+          box.innerHTML = s;
+          s = box.innerHTML;
+          let guard = 0;
+          while (/&amp;amp;/.test(s) && guard++ < 48) {
+            box.innerHTML = s.replace(/&amp;/g, '&');
+            s = box.innerHTML;
+          }
+        } else {
+          s = decodeHtmlEntitiesDeep(s);
+        }
+        /* 晓阶搭配句：几何体&静物 → 几何体 / 静物（与邻条「 / 」口径一致，也少再踩 &） */
+        if (/几何体\s*&\s*静物/.test(s)) {
+          s = s.replace(/几何体\s*&\s*静物/g, '几何体 / 静物');
+        }
+        return s === before ? before : s;
+      };
+      const walk = (node) => {
+        if (node == null) return;
+        if (typeof node === 'string') return; /* 由调用方按字段写回 */
+        if (Array.isArray(node)) {
+          for (let i = 0; i < node.length; i++) {
+            if (typeof node[i] === 'string') {
+              const n = fixStr(node[i]);
+              if (n !== node[i]) {
+                node[i] = n;
+                changed += 1;
+              }
+            } else walk(node[i]);
+          }
+          return;
+        }
+        if (typeof node !== 'object') return;
+        Object.keys(node).forEach((k) => {
+          const v = node[k];
+          if (typeof v === 'string') {
+            const n = fixStr(v);
+            if (n !== v) {
+              node[k] = n;
+              changed += 1;
+            }
+          } else walk(v);
+        });
+      };
+      Object.keys(store).forEach((pid) => {
+        if (pid === '_meta') return;
+        const bag = store[pid];
+        if (!bag || typeof bag !== 'object') return;
+        walk(bag.detailText);
+        walk(bag.overviewCopy);
+        walk(bag.mainCopy);
+      });
+      if (changed) {
+        try { saveStore(); } catch (_e) {}
+      }
+      return changed;
+    }
     /** 渐变起点/终点：0–100；终点可等于起点（硬切），仅当终点小于起点时抬到与起点齐 */
     function clampGradientEnds(g0Raw, g1Raw) {
       let g0 = Math.round(Number(g0Raw));
@@ -11183,6 +11387,22 @@
     function esc(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
+    /**
+     * 把 &amp; / &lt; 等实体剥回字符；连环 &amp;amp;amp;… 会剥到干净。
+     * 用于：草稿误存了 innerHTML 形态后再被 esc 一遍导致的「&amp; 雪崩」。
+     */
+    function decodeHtmlEntitiesDeep(s) {
+      let t = String(s == null ? '' : s);
+      for (let i = 0; i < 48; i++) {
+        if (!/&(?:amp|lt|gt|quot|#39|#\d+|#[xX][0-9a-fA-F]+);/.test(t)) break;
+        const ta = document.createElement('textarea');
+        ta.innerHTML = t;
+        const next = ta.value;
+        if (next === t) break;
+        t = next;
+      }
+      return t;
+    }
     function nl2br(s) { return esc(s).replace(/\n/g, '<br>'); }
     /** 允许回车的文案字段：渲染时把 \n 写成 <br>，刷新后仍分行（含段落类 lead/foot） */
     const MULTILINE_COPY_FIELDS = {
@@ -11319,6 +11539,19 @@
             walk(child);
             return;
           }
+          /* 约画流程①：定金入口内联链（不可编辑碎片，保留 class） */
+          if (tag === 'span' && child.classList && child.classList.contains('yue-inline-dep-link')) {
+            [...child.attributes].forEach((a) => {
+              if (a.name !== 'class' && a.name !== 'data-yue-goto' && a.name !== 'contenteditable') {
+                child.removeAttribute(a.name);
+              }
+            });
+            child.className = 'yue-inline-dep-link';
+            child.setAttribute('data-yue-goto', 'customDep');
+            child.setAttribute('contenteditable', 'false');
+            walk(child);
+            return;
+          }
           if (tag === 'br') {
             [...child.attributes].forEach((a) => child.removeAttribute(a.name));
             return;
@@ -11348,9 +11581,34 @@
       return box.innerHTML;
     }
     function renderDetailRichHtml(field, text) {
-      const s = String(text == null ? '' : text);
-      if (looksLikeRichHtml(s)) return sanitizeRichHtml(s);
-      return escField(field, s);
+      let s = String(text == null ? '' : text);
+      if (looksLikeRichHtml(s)) {
+        /* 富文本路径本身对单层 &amp; 稳定；若已雪崩，先剥实体再消毒 */
+        if (/&amp;amp;/.test(s)) {
+          const box = document.createElement('div');
+          box.innerHTML = s;
+          s = box.innerHTML;
+          let guard = 0;
+          while (/&amp;amp;/.test(s) && guard++ < 48) {
+            box.innerHTML = s.replace(/&amp;/g, '&');
+            s = box.innerHTML;
+          }
+        }
+        return sanitizeRichHtml(s);
+      }
+      /* 纯字必须先解码再 esc，否则草稿里残留的 &amp; 会每渲一次再叠一层 */
+      return escField(field, decodeHtmlEntitiesDeep(s));
+    }
+    /** 把「打开约画定金链接」包成可点样式（确认页内切到定金品；不重复包） */
+    const YUE_DEP_LINK_PHRASE = '打开约画定金链接';
+    function wrapYueInlineDepLinkHtml(raw) {
+      const s = String(raw == null ? '' : raw);
+      if (!s || s.indexOf(YUE_DEP_LINK_PHRASE) < 0) return s;
+      if (/yue-inline-dep-link/.test(s)) return s;
+      const chip = '<span class="yue-inline-dep-link" contenteditable="false" data-yue-goto="customDep">'
+        + YUE_DEP_LINK_PHRASE
+        + '</span>';
+      return s.split(YUE_DEP_LINK_PHRASE).join(chip);
     }
     /** 打字热路径：只读 DOM，不做消毒/着色（消毒放 blur / flush / 落盘前） */
     function readRichFieldHtmlLite(el) {
@@ -11375,6 +11633,15 @@
       let html = sanitizeRichHtml(el.innerHTML || '');
       if (/\n/.test(plainBefore) && !/<br\s*\/?>/i.test(html)) {
         html = nl2br(plainBefore.replace(/\n+$/g, ''));
+      }
+      /*
+        落盘口径：无粗体等标签时存「解码后的纯字」（可含真实 &），
+        避免把 innerHTML 的 &amp; 写回草稿后再被 esc → &amp;amp; 雪崩。
+        仍含 <br>/<b> 时保持消毒后的 HTML（单层实体，渲染稳定）。
+      */
+      const stripped = html.replace(/<br\s*\/?>/gi, '');
+      if (!looksLikeRichHtml(stripped) && !/<br\s*\/?>/i.test(html)) {
+        return decodeHtmlEntitiesDeep(html);
       }
       return html;
     }
@@ -11459,6 +11726,14 @@
       }
       return false;
     }
+    function collageHasLockedFrame(collage) {
+      const layers = (collage && collage.layers) || [];
+      for (let i = 0; i < layers.length; i++) {
+        const L = layers[i];
+        if (L && (L.locked || L.role === 'frame')) return true;
+      }
+      return false;
+    }
     const COLLAGE_EXPORT_CONCURRENCY = 2;
     const collageExportJobQueue = [];
     let collageExportActive = 0;
@@ -11478,9 +11753,12 @@
           });
       }
     }
-    function enqueueCollageExport(fn) {
+    function enqueueCollageExport(fn, opts) {
       return new Promise((resolve, reject) => {
-        collageExportJobQueue.push({ fn: fn, resolve: resolve, reject: reject });
+        const job = { fn: fn, resolve: resolve, reject: reject };
+        /* 规格板优先插队，避免被精选/更多长图队列挤到永远回退原图 */
+        if (opts && opts.priority) collageExportJobQueue.unshift(job);
+        else collageExportJobQueue.push(job);
         pumpCollageExportQueue();
       });
     }
@@ -11588,17 +11866,19 @@
       const needW = Math.ceil(Math.max(slotW, 360) * dpr * 1.05);
       return nw >= needW * 0.9;
     }
-    async function resolveSlotDisplaySrc(data) {
+    async function resolveSlotDisplaySrc(data, _retried) {
       if (slotHasCollage(data)) {
-        /* v10：超长竖拼保宽但封顶；极高竖图 JPEG；质量略降减内存 */
+        /* v10：超长竖拼保宽但封顶；极高竖图 JPEG；质量略降减内存。
+         * 含锁定裱框时强制 PNG，避免 JPEG 把透明开窗烤死。 */
         const side = collageDisplayMaxSide(data.collage);
         const ratio = Math.max(0.04, collageOutputRatio(data.collage || {}));
         const tall = ratio < 0.55;
         const extremeTall = ratio < 0.25 || side > 4500;
         const circle = collageHasCircleMask(data.collage);
-        const usePng = circle || (tall && !extremeTall);
+        const hasFrame = collageHasLockedFrame(data.collage);
+        const usePng = hasFrame || circle || (tall && !extremeTall);
         const jpegQ = extremeTall ? 0.9 : 0.97;
-        const rev = 'disp:v10:' + (usePng ? 'png:' : 'jpg:') + side + ':' + collageStateRev(data.collage);
+        const rev = 'disp:v11:' + (usePng ? 'png:' : 'jpg:') + (hasFrame ? 'fr:' : '') + side + ':' + collageStateRev(data.collage);
         const hit = collageDisplayCache.get(rev);
         if (hit) return hit;
         try {
@@ -11617,7 +11897,14 @@
             }
             return url;
           }
-        } catch (_eExp) { /* 合成失败则回退图层原图，避免整页白块 */ }
+        } catch (eExp) {
+          /* 进预览/重绘会 flush 队列；规格框等须再排一次，勿直接落成无框原图 */
+          const msg = String((eExp && eExp.message) || eExp || '');
+          if (!_retried && /collage-export-flushed/i.test(msg)) {
+            return resolveSlotDisplaySrc(data, true);
+          }
+          /* 其它合成失败则回退图层原图，避免整页白块 */
+        }
         return collageFallbackLayerSrc(data.collage) || (data.src ? String(data.src) : '');
       }
       return (data && data.src) ? rewriteLocalImgSrc(data.src) : '';
@@ -12541,29 +12828,18 @@
         </div>`;
       }
       /* 多段数组先拼成一段再按空行拆，保证仍是一个编辑框 + 段首缩进 */
-      const bodyJoined = paras.length
+      let bodyJoined = paras.length
         ? paras.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n')
         : '';
-      const h3Text = String(txt.h3 || '').trim();
-      let depLinkHtml = '';
       if (pid === 'custom' && blockId === 'flow') {
-        const link = resolveDetailBlock(pid, 'depLink');
-        const linkLine = String(link.line || '').trim()
-          || DETAIL_DEFAULTS_CUSTOM.depLink.line;
-        const linkSub = String(link.sub || '').trim()
-          || DETAIL_DEFAULTS_CUSTOM.depLink.sub;
-        depLinkHtml = `
-          <div class="yue-cross-cta is-quiet">
-            ${edDetail('depLink', 'line', linkLine, { tag: 'div', extraClass: 'yue-cross-cta-line' })}
-            ${edDetail('depLink', 'sub', linkSub, { tag: 'div', extraClass: 'yue-cross-cta-sub' })}
-          </div>`;
+        bodyJoined = wrapYueInlineDepLinkHtml(bodyJoined);
       }
+      const h3Text = String(txt.h3 || '').trim();
       return `
         <div class="block${proseClass}" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
           ${h3Text ? edDetail(blockId, 'h3', h3Text, { tag: 'h3' }) : ''}
           ${edDetail(blockId, 'paras', bodyJoined, { tag: 'div', extraClass: 'prose-indent', index: 0, proseIndent: true })}
-          ${depLinkHtml}
           ${foot ? edDetail(blockId, 'foot', foot, { tag: 'p', extraClass: 'imp-foot' }) : ''}
         </div>`;
     }
@@ -15376,6 +15652,16 @@
       document.addEventListener('click', (e) => {
         const t = e.target;
         if (!t || !t.closest) return;
+        /* 约画流程①：点「打开约画定金链接」→ 切到定金品预览（确认页内演示） */
+        const depLink = t.closest('.yue-inline-dep-link');
+        if (depLink) {
+          e.preventDefault();
+          e.stopPropagation();
+          const goto = String(depLink.getAttribute('data-yue-goto') || 'customDep').trim() || 'customDep';
+          try { render(goto); } catch (_eGo) { /* ignore */ }
+          try { setSaveHint('已切换到约画·定金（上架时请挂真实关联宝贝）'); } catch (_eH) { /* ignore */ }
+          return;
+        }
         const toggle = t.closest('[data-gap-toggle]');
         if (toggle) {
           const wrap = toggle.closest('.gap-plus');
@@ -16868,6 +17154,165 @@
       applyYueSpecMediaScale();
       paintYueSpecMedia();
     }
+    /** 规格板：透明裱框叠层（live 摆层 / 合成成品到位后隐藏） */
+    function ensureYueSpecFrameMold(wrap, frameId, opts) {
+      if (!wrap) return null;
+      const fid = String(frameId || '').trim();
+      const frameUrl = fid ? yueSpecFrameAssetUrl(fid) : '';
+      let mold = wrap.querySelector('img.yue-spec-frame-mold');
+      if (!frameUrl) {
+        if (mold) mold.classList.add('is-hidden');
+        return mold;
+      }
+      if (!mold) {
+        mold = document.createElement('img');
+        mold.className = 'yue-spec-frame-mold';
+        mold.alt = '';
+        mold.draggable = false;
+        const host = (opts && opts.host) || wrap;
+        host.appendChild(mold);
+      }
+      if (mold.getAttribute('src') !== frameUrl) mold.src = frameUrl;
+      mold.classList.remove('is-hidden');
+      return mold;
+    }
+    function clearYueSpecLiveLayers(wrap) {
+      if (!wrap) return;
+      wrap.querySelectorAll('.yue-spec-live-layer').forEach((el) => {
+        try { el.remove(); } catch (_e) { /* ignore */ }
+      });
+      wrap.classList.remove('is-live-layers');
+    }
+    /**
+     * 按拼图编辑器图层百分比即时摆作品（+印章等），取景与编辑页一致；
+     * 勿再用原图 cover 硬裁（会偏、会露缝）。
+     */
+    function paintYueSpecLiveLayers(wrap, collage, opts) {
+      if (!wrap || !collage || !Array.isArray(collage.layers)) return false;
+      clearYueSpecLiveLayers(wrap);
+      const arts = collage.layers.filter((L) => L && L.src && !isCollageLayerLocked(L));
+      if (!arts.length) return false;
+      let wrapAr = 1;
+      const arCss = String(wrap.style.aspectRatio || '');
+      const m = arCss.match(/([\d.]+)\s*\/\s*([\d.]+)/);
+      if (m) {
+        const aw = Number(m[1]);
+        const ah = Number(m[2]);
+        if (aw > 0 && ah > 0) wrapAr = aw / ah;
+      }
+      const host = (opts && opts.host) || wrap;
+      const mold = wrap.querySelector('img.yue-spec-frame-mold');
+      arts.forEach((layer) => {
+        const img = document.createElement('img');
+        img.className = 'yue-spec-live-layer';
+        img.alt = '';
+        img.draggable = false;
+        img.src = rewriteLocalImgSrc(layer.src);
+        const x = Number(layer.x) || 0;
+        const y = Number(layer.y) || 0;
+        const wPct = Math.max(1, Number(layer.w) || 42);
+        const nw = Math.max(1, Number(layer.natW) || 1);
+        const nh = Math.max(1, Number(layer.natH) || 1);
+        const c = normalizeCollageCrop(layer.crop);
+        const cropW = Math.max(0.01, (Number(c.R) || 1) - (Number(c.L) || 0));
+        const cropH = Math.max(0.01, (Number(c.B) || 1) - (Number(c.T) || 0));
+        const contentWoverH = (nw * cropW) / (nh * cropH);
+        const heightPct = wPct * wrapAr / Math.max(0.04, contentWoverH);
+        img.style.left = x + '%';
+        img.style.top = y + '%';
+        img.style.width = wPct + '%';
+        img.style.height = heightPct + '%';
+        const op = typeof normalizeCollageOpacity === 'function'
+          ? normalizeCollageOpacity(layer.opacity) / 100
+          : 1;
+        img.style.opacity = String(op);
+        if (mold && mold.parentNode === host) host.insertBefore(img, mold);
+        else host.appendChild(img);
+      });
+      wrap.classList.add('is-live-layers');
+      wrap.classList.remove('is-composite-ready');
+      return true;
+    }
+    function applyYueSpecComposite(wrap, contentImg, url, frameId, opts) {
+      if (!wrap) return;
+      const baked = !!(url && String(url).indexOf('data:') === 0);
+      if (baked) {
+        clearYueSpecLiveLayers(wrap);
+        wrap.classList.add('is-composite-ready');
+        wrap.classList.remove('is-live-layers');
+        if (contentImg) {
+          contentImg.src = url;
+          contentImg.classList.add('is-composite');
+        }
+        const mold = wrap.querySelector('img.yue-spec-frame-mold');
+        if (mold) mold.classList.add('is-hidden');
+      } else {
+        wrap.classList.remove('is-composite-ready');
+        ensureYueSpecFrameMold(wrap, frameId, opts);
+      }
+    }
+    /** 规格外框比例：锁定框 PNG 像素优先，其次外框 cm */
+    function yueSpecWrapAspectCss(item, frameId) {
+      const c = item && item.collage;
+      const fl = c && Array.isArray(c.layers)
+        ? c.layers.find((L) => L && (L.locked || L.role === 'frame') && L.natW && L.natH)
+        : null;
+      if (fl) {
+        return fl.yueLand
+          ? (fl.natH + ' / ' + fl.natW)
+          : (fl.natW + ' / ' + fl.natH);
+      }
+      if (c && c.aspectW > 0 && c.aspectH > 0) return c.aspectW + ' / ' + c.aspectH;
+      const fid = String(frameId || (item && item.frameId) || '').trim();
+      const sp = fid && FRAME_SPEC_DRAFT.find((x) => x && x.id === fid);
+      if (sp) {
+        const outer = frameSpecOuterCm(sp);
+        if (outer && outer.w > 0 && outer.h > 0) return outer.w + ' / ' + outer.h;
+      }
+      return '';
+    }
+    /** 规格显示合成：分辨率封顶 + 插队，尽快出与编辑器一致的成品 */
+    async function resolveYueSpecDisplaySrc(data, _retried) {
+      if (!slotHasCollage(data)) {
+        return (data && data.src) ? rewriteLocalImgSrc(data.src) : '';
+      }
+      let slotW = 0;
+      try {
+        const phone = document.getElementById('detailFrame');
+        if (phone) slotW = phone.getBoundingClientRect().width || 0;
+      } catch (_eW) { /* ignore */ }
+      if (!(slotW > 0)) slotW = (typeof detailView !== 'undefined' && detailView === 'pc') ? 750 : 360;
+      const dpr = Math.min(2.5, Math.max(1, Number(window.devicePixelRatio) || 1));
+      /* 规格框在屏上多约 120–200px；长边 960 足够清晰且远快于全页 1.8k+ */
+      const side = Math.max(640, Math.min(960, Math.ceil(Math.max(slotW * 0.55, 160) * dpr * 1.25)));
+      const rev = 'yuespec:v1:png:' + side + ':' + collageStateRev(data.collage);
+      const hit = collageDisplayCache.get(rev);
+      if (hit) return hit;
+      try {
+        const url = await enqueueCollageExport(() =>
+          exportCollageDataUrl(data.collage, {
+            maxLongSide: side,
+            capLongSide: side,
+            mime: 'image/png',
+            jpegQuality: 0.92
+          }),
+        { priority: true });
+        if (url) {
+          collageDisplayCache.set(rev, url);
+          if (collageDisplayCache.size > 60) {
+            const first = collageDisplayCache.keys().next().value;
+            collageDisplayCache.delete(first);
+          }
+          return url;
+        }
+      } catch (eExp) {
+        const msg = String((eExp && eExp.message) || eExp || '');
+        if ((_retried || 0) < 2 && /collage-export-flushed/i.test(msg)) {
+          return resolveYueSpecDisplaySrc(data, (_retried || 0) + 1);
+        }
+      }
+      return '';
+    }
     /** 规格板画框：竖框用 collage；横板用独立 landCollage（互不覆盖） */
     function paintYueSpecMedia() {
       if (currentId !== 'custom') return;
@@ -16880,21 +17325,12 @@
         unit.dataset.yuePaintToken = token;
         const portWrap = unit.querySelector('.yue-spec-media:not(.yue-spec-media-land) .yue-spec-frame-wrap');
         if (portWrap) {
-          let arCss = '';
-          const c = item.collage;
-          const fl = c && Array.isArray(c.layers)
-            ? c.layers.find((L) => L && (L.locked || L.role === 'frame') && L.natW && L.natH)
-            : null;
-          if (fl) {
-            arCss = fl.yueLand
-              ? (fl.natH + ' / ' + fl.natW)
-              : (fl.natW + ' / ' + fl.natH);
-          } else if (c && c.aspectW > 0 && c.aspectH > 0) arCss = c.aspectW + ' / ' + c.aspectH;
+          const arCss = yueSpecWrapAspectCss(item, fid);
           if (arCss) portWrap.style.aspectRatio = arCss;
         }
         const ensureImg = (wrap, className, force) => {
           if (!wrap) return null;
-          let img = wrap.querySelector('img.yue-spec-frame');
+          let img = wrap.querySelector('img.yue-spec-frame:not(.yue-spec-frame-mold)');
           if (!img && force) {
             img = document.createElement('img');
             img.className = className || 'yue-spec-frame';
@@ -16903,7 +17339,7 @@
             const rot = wrap.querySelector('.yue-spec-land-rot');
             (rot || wrap).appendChild(img);
           }
-          return img || wrap.querySelector('img.yue-spec-frame');
+          return img || wrap.querySelector('img.yue-spec-frame:not(.yue-spec-frame-mold)');
         };
         const portImg = ensureImg(portWrap, 'yue-spec-frame', slotHasCollage(item) || !!item.src);
         const landWrap = unit.querySelector('.yue-spec-frame-wrap-land');
@@ -16912,31 +17348,75 @@
         const landImg = needLand
           ? ensureImg(landWrap, 'yue-spec-frame yue-spec-frame-land', true)
           : null;
-        /* 竖框 */
-        if (slotHasCollage(item)) {
-          resolveSlotDisplaySrc(item).then((url) => {
-            if (unit.dataset.yuePaintToken !== token) return;
-            if (portImg && url) portImg.src = url;
-          }).catch(() => {});
-        } else if (item.src && portImg) {
-          portImg.src = item.src;
+        /* 竖框：先按编辑器坐标 live 摆层 + 透明框；合成成品到位后替换 */
+        if (portWrap && fid) {
+          ensureYueSpecFrameMold(portWrap, fid);
+          if (slotHasCollage(item)) {
+            paintYueSpecLiveLayers(portWrap, item.collage);
+            if (portImg) {
+              portImg.removeAttribute('src');
+              portImg.classList.remove('is-composite');
+            }
+            resolveYueSpecDisplaySrc(item).then((url) => {
+              if (unit.dataset.yuePaintToken !== token) return;
+              if (url && String(url).indexOf('data:') === 0) {
+                applyYueSpecComposite(portWrap, portImg, url, fid);
+              }
+            }).catch(() => { /* 保持 live 摆层 */ });
+          } else if (item.src && portImg) {
+            clearYueSpecLiveLayers(portWrap);
+            portImg.src = item.src;
+            portWrap.classList.add('is-composite-ready');
+            ensureYueSpecFrameMold(portWrap, fid);
+          }
         }
         /* 横板：独立拼图；无则只显示透明框 PNG（旋转铺满） */
         if (needLand && landImg) {
+          const landMoldHost = landRot || landWrap;
           if (slotHasLandCollage(item)) {
             if (landRot) landRot.classList.add('is-land-composite');
-            resolveSlotDisplaySrc({ collage: item.landCollage }).then((url) => {
+            if (landWrap) {
+              const landAr = yueSpecWrapAspectCss(
+                { collage: item.landCollage, frameId: fid },
+                fid
+              );
+              /* 横板画布：宽高对调感由外框 cm 决定；优先 land 框层像素 */
+              const landFl = item.landCollage && Array.isArray(item.landCollage.layers)
+                ? item.landCollage.layers.find((L) => L && (L.locked || L.role === 'frame') && L.natW && L.natH)
+                : null;
+              if (landFl) {
+                landWrap.style.aspectRatio = landFl.yueLand
+                  ? (landFl.natH + ' / ' + landFl.natW)
+                  : (landFl.natW + ' / ' + landFl.natH);
+              } else if (landAr) {
+                landWrap.style.aspectRatio = landAr;
+              }
+              ensureYueSpecFrameMold(landWrap, fid, { host: landMoldHost });
+              paintYueSpecLiveLayers(landWrap, item.landCollage, { host: landMoldHost });
+              landImg.removeAttribute('src');
+              landImg.classList.remove('is-composite');
+            }
+            resolveYueSpecDisplaySrc({ collage: item.landCollage }).then((url) => {
               if (unit.dataset.yuePaintToken !== token) return;
-              if (url) landImg.src = url;
+              if (url && String(url).indexOf('data:') === 0) {
+                applyYueSpecComposite(landWrap, landImg, url, fid, { host: landMoldHost });
+              }
               requestAnimationFrame(() => {
                 if (landRot && landRot.classList.contains('is-land-composite')) return;
                 layoutYueSpecLandRot(landWrap);
               });
-            }).catch(() => {});
+            }).catch(() => { /* 保持 live */ });
           } else {
             if (landRot) landRot.classList.remove('is-land-composite');
+            if (landWrap) clearYueSpecLiveLayers(landWrap);
             const frameUrl = yueSpecFrameAssetUrl(fid);
             if (frameUrl) landImg.src = frameUrl;
+            landImg.classList.add('is-composite');
+            if (landWrap) {
+              landWrap.classList.add('is-composite-ready');
+              const mold = landWrap.querySelector('img.yue-spec-frame-mold');
+              if (mold) mold.classList.add('is-hidden');
+            }
             requestAnimationFrame(() => layoutYueSpecLandRot(landWrap));
           }
         }
@@ -18457,8 +18937,11 @@
       try {
         if (collageSourceMayHaveAlpha(url)) {
           out = collageExportEngineWithSourceAlpha(eng, im) || '';
+          /* 裱框等带透明：禁止 JPEG 兜底（会把开窗烤成黑底盖住作品） */
+          if (!out) return url;
+        } else {
+          out = eng.canvas.toDataURL('image/jpeg', 0.92);
         }
-        if (!out) out = eng.canvas.toDataURL('image/jpeg', 0.92);
       } catch (_e2) { return url; }
       if (!out) return url;
       collageAdjustPreviewCache.set(key, out);
@@ -19692,7 +20175,9 @@
         }
         /* 画质滑块：导出前过本地晓图引擎（纹理/降噪/冷暖） */
         let drawIm = im;
-        if (!collageAdjustIsNeutral(layer.adjust)) {
+        /* 锁定裱框：导出直接用透明 PNG，勿再走晓图引擎（慢且易丢开窗） */
+        const skipFrameAdj = isCollageLayerLocked(layer) && collageSourceMayHaveAlpha(layer.src);
+        if (!skipFrameAdj && !collageAdjustIsNeutral(layer.adjust)) {
           try {
             const processed = await processCollageSrcWithAdjust(layer.src, layer.adjust);
             if (processed && processed !== layer.src) {
@@ -19750,6 +20235,9 @@
         }));
         let longSide = Math.max(fromUi, Math.min(hardCap, fromSrc || 0));
         if (maxLongSide > 0) longSide = Math.max(240, Math.min(hardCap, Math.max(longSide, maxLongSide)));
+        /* 规格板等：硬封顶长边，避免 maxLongSide 被当成「下限」仍烤到 3k */
+        const capLong = opts && opts.capLongSide > 0 ? Math.round(Number(opts.capLongSide)) : 0;
+        if (capLong > 0) longSide = Math.max(240, Math.min(longSide, capLong));
         if (ratio >= 1) {
           baseW = Math.max(120, longSide);
           baseH = Math.max(1, Math.round(longSide / ratio));
@@ -21476,7 +21964,19 @@
       b.title = p.sample ? (p.name + ' · 样板') : p.name;
       b.dataset.id = p.id;
       b.setAttribute('role', 'tab');
-      b.onclick = () => render(p.id);
+      b.onclick = () => {
+        render(p.id);
+        /* 预览中切品：保持预览态（render 内已 syncPreviewUi），滚到详情顶便于对照 */
+        if (previewDetail) {
+          requestAnimationFrame(() => {
+            try { fitPreviewCaptions(true); } catch (_eFit) { /* ignore */ }
+            try {
+              const frame = document.getElementById('detailFrame');
+              if (frame) frame.scrollIntoView({ block: 'start' });
+            } catch (_eScr) { /* ignore */ }
+          });
+        }
+      };
       tabs.appendChild(b);
     });
     /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */    /* 启动：先 hydrate，再首屏 render。禁止「默认稿 flush → 误写盘」窗口（2026-11-20） */
