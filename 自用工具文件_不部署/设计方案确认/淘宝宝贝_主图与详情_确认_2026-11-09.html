@@ -3108,7 +3108,10 @@
     }
     .phone.is-pc .block.psy .psy-flow-phone { display: none !important; }
     .phone:not(.is-pc) .block.psy .psy-flow-pc { display: none !important; }
-    /* 预览态：流程图贴详情左右边（字仍留白） */
+    /*
+      预览态：流程图左右贴详情边，图更大（字仍留白）。
+      手机图为直角长方形；「边距相等」指图内线框/内容到 PNG 四边，不靠 CSS 深色外框。
+    */
     body.preview-detail .block.psy .psy-flow {
       margin-left: -20px;
       margin-right: -20px;
@@ -3358,6 +3361,23 @@
     }
     body.preview-detail.product-custom .yue-inline-dep-link {
       color: #6e4e28;
+    }
+    /* 定金页首：内嵌「→进入约画主页面」可点链（对比更强 + 下划线） */
+    body.product-customDep .yue-inline-custom-link {
+      color: #6b4420;
+      text-decoration: underline;
+      text-decoration-thickness: 1.2px;
+      text-underline-offset: 0.22em;
+      cursor: pointer;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.product-customDep .yue-inline-custom-link:hover {
+      color: #4a2e12;
+    }
+    body.preview-detail.product-customDep .yue-inline-custom-link {
+      color: #5c3a18;
     }
     body.product-custom .block.prose-yue-notes {
       background: #fafafa;
@@ -4596,8 +4616,8 @@
       margin-bottom: 0;
     }
     /*
-      定金页排版收束（文案不动）：整段当一页短说明——
-      少块间空白、标题不再条条划线（只在说明区上下收口）、通栏贴底。
+      定金页排版 · 画册高级感 v2（文案不动）：
+      去掉「三段同款居中标题」模板感；正文左齐好读；说明区用上下细线收口（勿灰底公告条）。
     */
     body.product-customDep .detail > .block[data-mod-id="preface"],
     body.product-customDep .detail > .block[data-mod-id="when"],
@@ -4605,7 +4625,7 @@
     body.product-customDep .detail > .block[data-mod-id="refund"],
     body.product-customDep .detail > .block[data-mod-id="goto"] {
       border-top: 0;
-      padding: 6px 20px 4px;
+      padding: 14px 22px 12px;
       background: transparent;
     }
     body.product-customDep .phone.is-pc .detail > .block[data-mod-id="preface"],
@@ -4613,97 +4633,177 @@
     body.product-customDep .phone.is-pc .detail > .block[data-mod-id="relation"],
     body.product-customDep .phone.is-pc .detail > .block[data-mod-id="refund"],
     body.product-customDep .phone.is-pc .detail > .block[data-mod-id="goto"] {
-      padding: 7px 28px 5px;
+      padding: 18px 36px 16px;
     }
     body.product-customDep .detail > .block[data-mod-id="preface"] {
-      padding-top: 14px;
-      padding-bottom: 10px;
+      padding-top: 20px;
+      padding-bottom: 14px;
       margin-bottom: 2px;
       border-bottom: 1px solid rgba(0, 0, 0, 0.06);
     }
     body.product-customDep .detail > .block[data-mod-id="when"] {
-      padding-top: 12px;
-      padding-bottom: 2px;
+      padding-top: 18px;
+      padding-bottom: 6px;
     }
     body.product-customDep .detail > .block[data-mod-id="relation"] {
       padding-top: 10px;
-      padding-bottom: 8px;
+      padding-bottom: 16px;
     }
+    /* 重要说明：纸面上下细线，不要灰底通知框 */
     body.product-customDep .detail > .block[data-mod-id="refund"] {
-      margin-top: 0;
-      padding-top: 12px;
-      padding-bottom: 12px;
-      border-top: 1px solid rgba(0, 0, 0, 0.07);
-      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+      margin: 2px 0 0;
+      padding: 16px 22px 18px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0;
+      background: transparent;
+    }
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="refund"] {
+      margin: 4px 0 0;
+      padding: 20px 36px 22px;
     }
     body.product-customDep .detail > .block[data-mod-id="goto"] {
       padding: 0;
-      margin-top: 0;
+      margin-top: 16px;
     }
-    /* 编辑态模块间的 + 间隙收窄，少「散开」感 */
+    body.product-customDep .phone.is-pc .detail > .block[data-mod-id="goto"] {
+      margin-top: 22px;
+    }
     body.product-customDep .detail > .gap-plus {
       height: 4px;
       margin: 0;
     }
+    body.product-customDep .block.prose-yue-dep .prose-indent {
+      max-width: none;
+      margin: 0;
+    }
     body.product-customDep .block.prose-yue-dep .prose-indent > p {
       text-indent: 0;
-      font-size: 13.5px;
-      line-height: 1.65;
-      letter-spacing: 0.015em;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.78;
+      letter-spacing: 0.02em;
       color: var(--yue-ink-soft);
-      margin: 0 0 0.28em;
+      margin: 0 0 0.45em;
+      white-space: pre-line;
     }
     body.product-customDep .block.prose-yue-dep .prose-indent > p:last-child {
       margin-bottom: 0;
     }
-    body.product-customDep .block.prose-yue-dep > h3,
+    /* ①② 标题：左齐轻题，短竖线点题（避免三段「居中+横线」克隆） */
+    body.product-customDep .block.prose-yue-dep > h3 {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      line-height: 1.4;
+      margin: 0 0 10px;
+      padding: 0 0 0 10px;
+      color: var(--yue-ink);
+      border-bottom: 0;
+      border-left: 1.5px solid rgba(110, 95, 70, 0.55);
+    }
+    body.product-customDep .block.prose-yue-dep > h3::after {
+      content: none;
+      display: none;
+    }
+    /* 重要说明标题：略抬一档，仍左齐 */
     body.product-customDep .block[data-mod-id="refund"] > h3 {
       text-align: left;
       font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      margin: 0 0 5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      line-height: 1.4;
+      margin: 0 0 12px;
       padding: 0;
       color: var(--yue-ink);
       border-bottom: 0;
+      border-left: 0;
+    }
+    body.product-customDep .block[data-mod-id="refund"] > h3::after {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 1px;
+      margin: 9px 0 0;
+      background: rgba(110, 95, 70, 0.45);
     }
     body.product-customDep .block.prose-yue-dep-preface .prose-indent > p {
-      text-align: center;
+      text-align: left;
+      max-width: none;
+      margin-left: 0;
+      margin-right: 0;
       font-size: 12px;
-      line-height: 1.58;
+      line-height: 1.72;
       letter-spacing: 0.02em;
       color: var(--yue-ink-mute);
     }
     .phone.is-pc .block.prose-yue-dep .prose-indent > p {
-      font-size: 14px;
-      line-height: 1.7;
-      margin-bottom: 0.3em;
+      font-size: 13.5px;
+      line-height: 1.82;
+      letter-spacing: 0.022em;
+      margin-bottom: 0.5em;
     }
-    .phone.is-pc .block.prose-yue-dep > h3,
+    .phone.is-pc .block.prose-yue-dep > h3 {
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      margin-bottom: 12px;
+      padding-left: 12px;
+    }
     .phone.is-pc .block[data-mod-id="refund"] > h3 {
-      font-size: 13px;
-      letter-spacing: 0.07em;
-      margin-bottom: 6px;
-      padding-bottom: 0;
+      font-size: 13.5px;
+      letter-spacing: 0.16em;
+      margin-bottom: 14px;
+    }
+    .phone.is-pc .block[data-mod-id="refund"] > h3::after {
+      width: 22px;
+      margin-top: 10px;
     }
     body.product-customDep .block[data-mod-id="refund"] ul {
       list-style: none;
       padding: 0;
       margin: 0;
+      max-width: none;
+      text-align: left;
     }
     body.product-customDep .block[data-mod-id="refund"] li {
-      margin: 0;
-      padding: 0 0 0.28em;
+      position: relative;
+      display: block;
+      margin: 0 0 9px;
+      padding: 0 0 0 12px;
       border-left: 0;
       background: transparent;
-      font-size: 13.5px;
-      line-height: 1.65;
-      letter-spacing: 0.015em;
+      font-size: 12.5px;
+      line-height: 1.7;
+      letter-spacing: 0.02em;
       color: var(--yue-ink-soft);
       border-bottom: 0;
     }
+    body.product-customDep .block[data-mod-id="refund"] li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.7em;
+      display: block;
+      width: 5px;
+      height: 1px;
+      margin: 0;
+      background: rgba(110, 95, 70, 0.55);
+    }
     body.product-customDep .block[data-mod-id="refund"] li:last-child {
+      margin-bottom: 0;
       padding-bottom: 0;
+    }
+    .phone.is-pc .block[data-mod-id="refund"] li {
+      font-size: 13px;
+      margin-bottom: 11px;
+      padding-left: 14px;
+    }
+    /* 空配图区不占气口 */
+    body.preview-detail.product-customDep .detail > .block.visual:has(.dyn-list:empty),
+    body.preview-detail.product-customDep .detail > .block.visual:not(:has(.dyn-pic)) {
+      display: none;
     }
     body.preview-detail.product-custom .block.prose-yue-lead,
     body.preview-detail.product-custom .block.prose-yue-closing,
@@ -4775,11 +4875,12 @@
     body.product-customDep .yue-cross-cta.is-band .yue-cross-cta-sub {
       display: block;
     }
-    /* 定金页首：先去约画页了解（安静短条） */
+    /* 定金页首：先去约画页了解（左齐安静短条，贴合正文） */
     body.product-customDep .yue-cross-cta.is-quiet {
-      margin: 12px 0 4px;
+      margin: 12px 0 2px;
       padding: 12px 0 2px;
-      border-top: 1px solid rgba(42, 38, 32, 0.12);
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+      text-align: left;
     }
     body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line,
     body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-sub {
@@ -4787,22 +4888,35 @@
       outline: none;
     }
     body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
       color: var(--yue-ink);
     }
     body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-line::after {
       content: " →";
       font-weight: 400;
-      color: rgba(120, 98, 62, 0.75);
+      letter-spacing: 0.04em;
+      color: rgba(110, 95, 70, 0.75);
     }
     body.product-customDep .yue-cross-cta.is-quiet .yue-cross-cta-sub {
       margin-top: 5px;
-      font-size: 12px;
+      font-size: 11.5px;
       line-height: 1.5;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
       color: var(--yue-ink-mute);
+    }
+    body.product-customDep .phone.is-pc .yue-cross-cta.is-quiet {
+      margin-top: 14px;
+      padding-top: 14px;
+    }
+    body.product-customDep .phone.is-pc .yue-cross-cta.is-quiet .yue-cross-cta-line {
+      font-size: 13.5px;
+      letter-spacing: 0.05em;
+    }
+    body.product-customDep .phone.is-pc .yue-cross-cta.is-quiet .yue-cross-cta-sub {
+      font-size: 12px;
+      letter-spacing: 0.04em;
     }
     body.product-customDep .block.prose-yue-dep-preface {
       margin-bottom: 0;
@@ -4816,9 +4930,10 @@
       letter-spacing: 0.14em;
     }
     body.preview-detail.product-customDep .detail > .block[data-mod-id="preface"] {
-      padding-top: 16px;
+      padding-top: 24px;
     }
     body.preview-detail.product-customDep .block.yue-cross-cta.is-band .bh,
+    body.preview-detail.product-customDep .block.yue-dep-home-card .bh,
     body.preview-detail.product-customDep .yue-cross-cta.is-quiet .bh,
     body.preview-detail.product-custom .yue-cross-cta.is-quiet .bh {
       display: none;
@@ -4826,6 +4941,219 @@
     body.preview-detail.product-customDep .block.yue-cross-cta.is-band .yue-cross-cta-inner {
       margin-left: 0;
       margin-right: 0;
+    }
+    /* 定金④：首页约画卡（左图右文）；点整卡切到约画主品 Tab */
+    body.product-customDep .block.yue-dep-home-card {
+      margin: 4px 0 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+    body.product-customDep .yue-dep-home-card-inner {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 0.58fr) minmax(0, 0.42fr);
+      align-items: stretch;
+      /* 长宽比对齐首页手机约画卡实量 310×187（勿钉死 186 高，确认页壳更宽会压扁） */
+      aspect-ratio: 310 / 187;
+      width: 100%;
+      min-height: 0;
+      height: auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      /* 对齐店铺首页约画槽 panelColor #0e0601 */
+      background: #0e0601;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-card-inner {
+      /* 对齐首页电脑约画卡实量 692×401 */
+      grid-template-columns: minmax(0, 0.64fr) minmax(0, 0.36fr);
+      aspect-ratio: 692 / 401;
+      min-height: 0;
+    }
+    body.product-customDep .yue-dep-home-cover {
+      position: relative;
+      min-height: 0;
+      height: 100%;
+      background: #0e0601;
+      overflow: hidden;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-cover {
+      min-height: 0;
+    }
+    body.product-customDep .yue-dep-home-cover img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      /* 槽位定稿 x≈2.6 y=59 bright=0.94 */
+      object-position: 2.6% 59%;
+      filter: brightness(0.94);
+      border-radius: 0;
+    }
+    body.product-customDep .yue-dep-home-cover::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        270deg,
+        rgb(14, 6, 1) 0%,
+        rgba(14, 6, 1, 0.9) 12%,
+        rgba(14, 6, 1, 0.38) 38%,
+        rgba(14, 6, 1, 0) 58%
+      );
+    }
+    /* 下缘溶边：对齐首页 custom-card::before */
+    body.product-customDep .yue-dep-home-card-inner::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52%;
+      z-index: 5;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(5, 5, 5, 0) 0%,
+        rgba(5, 5, 5, 0.28) 38%,
+        rgba(5, 5, 5, 0.78) 72%,
+        #050505 100%
+      );
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-card-inner::before {
+      height: 44%;
+    }
+    body.product-customDep .yue-dep-home-copy {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 14px 28px 10px;
+      color: #f3f1ec;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-copy {
+      padding: 40px 40px 56px 28px;
+      gap: 10px;
+    }
+    body.product-customDep .yue-dep-home-kicker {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      font-weight: 300;
+      color: rgba(243, 241, 236, 0.42);
+      outline: none;
+    }
+    body.product-customDep .yue-dep-home-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      color: #f3f1ec;
+      outline: none;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-title {
+      font-size: 17px;
+      letter-spacing: 0.1em;
+    }
+    body.product-customDep .yue-dep-home-rule {
+      display: block;
+      width: 20px;
+      height: 1px;
+      margin: 2px 0 0;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-rule {
+      width: 28px;
+    }
+    body.product-customDep .yue-dep-home-desc {
+      margin: 0;
+      font-size: 9.5px;
+      line-height: 1.45;
+      font-weight: 300;
+      color: rgba(243, 241, 236, 0.58);
+      outline: none;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-desc {
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+    body.product-customDep .yue-dep-home-note-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    body.product-customDep .yue-dep-home-heart-mark {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    body.product-customDep .yue-dep-home-heart-mark .dash {
+      display: block;
+      width: 10px;
+      height: 1px;
+      background: rgba(203, 184, 146, 0.45);
+    }
+    body.product-customDep .yue-dep-home-heart {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: rgba(203, 184, 146, 0.7);
+      transform: rotate(-45deg);
+      border-radius: 1px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    body.product-customDep .yue-dep-home-heart::before,
+    body.product-customDep .yue-dep-home-heart::after {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      background: inherit;
+      border-radius: 50%;
+    }
+    body.product-customDep .yue-dep-home-heart::before { top: -3.5px; left: 0; }
+    body.product-customDep .yue-dep-home-heart::after { top: 0; left: 3.5px; }
+    body.product-customDep .phone.is-pc .yue-dep-home-heart-mark { gap: 9px; }
+    body.product-customDep .phone.is-pc .yue-dep-home-heart-mark .dash { width: 16px; }
+    body.product-customDep .phone.is-pc .yue-dep-home-heart,
+    body.product-customDep .phone.is-pc .yue-dep-home-heart::before,
+    body.product-customDep .phone.is-pc .yue-dep-home-heart::after {
+      width: 9px;
+      height: 9px;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-heart::before { top: -4.5px; }
+    body.product-customDep .phone.is-pc .yue-dep-home-heart::after { left: 4.5px; }
+    body.product-customDep .yue-dep-home-note {
+      margin: 0;
+      font-size: 9.5px;
+      line-height: 1.5;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      color: rgba(243, 241, 236, 0.38);
+      outline: none;
+    }
+    body.product-customDep .phone.is-pc .yue-dep-home-note {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+    }
+    body.preview-detail.product-customDep .block.yue-dep-home-card {
+      margin-left: -20px;
+      margin-right: -20px;
+      width: calc(100% + 40px);
+    }
+    body.preview-detail.product-customDep .phone.is-pc .block.yue-dep-home-card {
+      margin-left: -22px;
+      margin-right: -22px;
+      width: calc(100% + 44px);
     }
     body.preview-detail.product-custom .annot textarea,
     body.preview-detail.product-custom .annot .cap-edit,
@@ -5131,6 +5459,213 @@
       border-color: rgba(203,184,146,0.4);
       background: rgba(203,184,146,0.08);
     }
+    /* —— 店长推荐（C4 · 系列导航改版）—— */
+    /* ①②③ + Pro 同框：Pro 作合辑收束，一眼看出「含上面」 */
+    .shop-rec .shop-rec-pack {
+      margin: 0 0 14px;
+      border: 1px solid rgba(203,184,146,0.38);
+      border-radius: 12px;
+      /* 勿 hidden：「当前宝贝」角标会探出芯片上沿 */
+      overflow: visible;
+      background: rgba(255,255,255,0.02);
+    }
+    .shop-rec .shop-rec-bundle {
+      border: 0;
+      border-radius: 0;
+      padding: 10px 10px 8px;
+      background: transparent;
+      margin: 0;
+    }
+    .shop-rec .shop-rec-cap {
+      margin: 0 0 10px;
+      font-size: 10px;
+      color: rgba(243,241,236,0.42);
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+    .shop-rec .shop-rec-grp { margin: 0 0 12px; }
+    .shop-rec .shop-rec-grp:last-child { margin-bottom: 0; }
+    .shop-rec .shop-rec-lab {
+      margin: 0 0 6px;
+      font-size: 11px;
+      color: rgba(243,241,236,0.45);
+      letter-spacing: 0.04em;
+      line-height: 1.4;
+    }
+    .shop-rec .shop-rec-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      overflow: visible;
+    }
+    .shop-rec .shop-rec-row.one { grid-template-columns: 1fr; }
+    .shop-rec .shop-rec-row.three { grid-template-columns: 1fr 1fr 1fr; }
+    .shop-rec .shop-rec-chip {
+      position: relative;
+      display: block;
+      text-align: center;
+      padding: 10px 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      color: rgba(203,184,146,0.92);
+      font-size: 13px;
+      font-style: normal;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", sans-serif;
+      line-height: 1.35;
+    }
+    .shop-rec .shop-rec-chip.on {
+      margin-top: 4px;
+      border-color: rgba(203,184,146,0.55);
+      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.22);
+      background: rgba(203,184,146,0.1);
+      color: rgba(243,241,236,0.95);
+    }
+    .shop-rec .shop-rec-chip-cur {
+      position: absolute;
+      top: -8px;
+      right: -4px;
+      z-index: 2;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(203, 184, 146, 0.95);
+      color: #1a1510;
+      font-size: 10px;
+      font-weight: 500;
+      font-style: normal;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+      white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .shop-rec .shop-rec-chip.weak {
+      border-style: dashed;
+      border-color: rgba(255,255,255,0.12);
+      color: rgba(243,241,236,0.55);
+      font-size: 12px;
+    }
+    .shop-rec .shop-rec-chip.weak small {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      color: rgba(243,241,236,0.38);
+    }
+    .shop-rec .shop-rec-pro {
+      margin: 0;
+      padding: 12px 10px 12px;
+      border-radius: 0;
+      border: 0;
+      border-top: 1px solid rgba(203,184,146,0.32);
+      background: linear-gradient(180deg, rgba(50,40,24,0.55), rgba(20,16,10,0.4));
+    }
+    .shop-rec .shop-rec-pro .shop-rec-lab {
+      color: rgba(203,184,146,0.95);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .shop-rec .shop-rec-includes {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin: 0 0 8px;
+    }
+    .shop-rec .shop-rec-inc {
+      display: block;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 6px;
+      border: 1px dashed rgba(203,184,146,0.35);
+      background: rgba(0,0,0,0.25);
+      color: rgba(243,241,236,0.62);
+      font-size: 10px;
+      line-height: 1.35;
+      letter-spacing: 0.02em;
+    }
+    .shop-rec .shop-rec-inc b {
+      display: block;
+      font-weight: 500;
+      color: rgba(203,184,146,0.88);
+      font-size: 11px;
+      margin-bottom: 1px;
+    }
+    .shop-rec .shop-rec-hint {
+      margin: 0 0 8px;
+      font-size: 10px;
+      color: rgba(243,241,236,0.48);
+      line-height: 1.4;
+      text-align: center;
+    }
+    .shop-rec .shop-rec-chip.pro {
+      border-color: rgba(203,184,146,0.55);
+      background: rgba(40,32,20,0.65);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      font-size: 15px;
+      padding: 12px 8px;
+    }
+    .shop-rec .shop-rec-svc {
+      margin: 4px 0 0;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255,255,255,0.12);
+    }
+    .shop-rec .shop-rec-chip.svc {
+      border-color: rgba(255,255,255,0.14);
+      color: rgba(243,241,236,0.78);
+    }
+    /* 手机用竖排 course/svc；PC 才开尾栏，避免两端各画一份叠出 */
+    .shop-rec .shop-rec-tail { display: none; }
+    /* PC：①②③ 分组成块；Pro 仍在同框底部收束；底栏仅课预告 + 约画 */
+    .phone.is-pc .shop-rec .shop-rec-pack { margin-bottom: 14px; }
+    .phone.is-pc .shop-rec .shop-rec-bundle { padding: 14px 16px 12px; }
+    .phone.is-pc .shop-rec .shop-rec-cap { font-size: 12px; margin-bottom: 14px; }
+    .phone.is-pc .shop-rec .shop-rec-grp {
+      display: block;
+      margin: 0 0 10px;
+      padding: 10px 12px 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.015);
+    }
+    .phone.is-pc .shop-rec .shop-rec-grp:last-child { margin-bottom: 0; }
+    .phone.is-pc .shop-rec .shop-rec-lab {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: rgba(243,241,236,0.55);
+    }
+    .phone.is-pc .shop-rec .shop-rec-chip { padding: 12px 10px; font-size: 14px; }
+    .phone.is-pc .shop-rec .shop-rec-chip-cur {
+      font-size: 11px;
+      top: -9px;
+      right: -2px;
+      padding: 2px 7px;
+    }
+    .phone.is-pc .shop-rec .shop-rec-pro { padding: 14px 16px 16px; }
+    .phone.is-pc .shop-rec .shop-rec-pro .shop-rec-lab { font-size: 13px; }
+    .phone.is-pc .shop-rec .shop-rec-inc { font-size: 11px; padding: 8px 6px; }
+    .phone.is-pc .shop-rec .shop-rec-inc b { font-size: 12px; }
+    .phone.is-pc .shop-rec .shop-rec-hint { font-size: 11px; }
+    .phone.is-pc .shop-rec .shop-rec-chip.pro { font-size: 16px; padding: 14px 10px; }
+    .phone.is-pc .shop-rec .shop-rec-course,
+    .phone.is-pc .shop-rec .shop-rec-svc { display: none; }
+    .phone.is-pc .shop-rec .shop-rec-tail {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 14px;
+      margin-top: 0;
+    }
+    .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-tail-cell {
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.02);
+    }
+    .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-tail-cell.is-svc {
+      border-style: dashed;
+      border-color: rgba(255,255,255,0.14);
+    }
+    .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-lab { margin: 0 0 8px; }
+    .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-chip.weak { font-size: 13px; }
+    .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-chip.weak small { font-size: 11px; }
     .side {
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -5844,7 +6379,7 @@
         <div class="shared-card"><div class="c">C1</div><h3>兑换三步</h3><p>拍下收短码 → 按发货说明兑换 → 即时开通（约画两品除外）</p></div>
         <div class="shared-card"><div class="c">C2</div><h3>学习心态</h3><p>留给 Pro 订阅宝贝再做（本品详情不放）</p></div>
         <div class="shared-card"><div class="c">C3</div><h3>售后注意</h3><p>虚拟品；勿分享短码；不索验证码</p></div>
-        <div class="shared-card"><div class="c">C4</div><h3>系列导航</h3><p>学画诸品互指 +「约画」一口；约画详情不做回指</p></div>
+        <div class="shared-card"><div class="c">C4</div><h3>当前宝贝 及 店长推荐</h3><p>①写生室 → ②工具 → ③视觉领悟 → Pro → 课预告 → 约画；其后一块「重要说明（看完再拍）」；约画详情不做回指；每品高亮当前钮</p></div>
         <div class="shared-card"><div class="c">C5</div><h3>开通指引</h3><p>发货消息含地址；可提官网，烤图不印网址</p></div>
       </div>
     </section>
@@ -6214,18 +6749,31 @@
       if (pid === 'customDep') return CUSTOM_DEP_REGIONS;
       return GEO_REGIONS;
     }
+    /** 兑换码尾部：店长地图 → 重要说明一块；旧三块默认隐藏（文案仍留袋，模块栏可再开） */
+    const MODULE_SHOP_REC_TAIL = [
+      { id: 'series', type: 'series', label: '当前宝贝 及 店长推荐', on: true },
+      { id: 'shopNote', type: 'textList', blockId: 'shopNote', bh: '重要说明', label: '重要说明', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: false },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: false },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: false }
+    ];
+    /** VB/VP 旧尾部还曾挂「拍前看清」；默认关，避免与重要说明重复 */
+    const MODULE_SHOP_REC_TAIL_VB = [
+      { id: 'series', type: 'series', label: '当前宝贝 及 店长推荐', on: true },
+      { id: 'shopNote', type: 'textList', blockId: 'shopNote', bh: '重要说明', label: '重要说明', on: true },
+      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: false },
+      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: false },
+      { id: 'important', type: 'important', label: '拍前看清', on: false },
+      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: false }
+    ];
     /** 写生室类详情 · 薄通用模块顺序（每品草稿可改；互不串袋） */
     const MODULE_PRESET_DESK = [
       { id: 'important', type: 'important', label: '拍前看清', on: true },
       { id: 'overview', type: 'overview', label: '详情总览叠字', on: true },
       { id: 'region-scene', type: 'region', regionId: 'scene', label: '长图·场景', on: true },
       { id: 'region-ctrl', type: 'region', regionId: 'ctrl', label: '长图·控制条', on: true },
-      { id: 'region-scale', type: 'region', regionId: 'scale', label: '长图·规模', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
+      { id: 'region-scale', type: 'region', regionId: 'scale', label: '长图·规模', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL);
     /** 晓色详情 · 四点长图 + 共通模块（总览 5 屏末屏=开通） */
     const MODULE_PRESET_SE = [
       { id: 'important', type: 'important', label: '拍前看清', on: true },
@@ -6233,12 +6781,8 @@
       { id: 'region-mix', type: 'region', regionId: 'mix', label: '长图·配方', on: true },
       { id: 'region-practice', type: 'region', regionId: 'practice', label: '长图·练习', on: true },
       { id: 'region-box', type: 'region', regionId: 'box', label: '长图·颜料盒', on: true },
-      { id: 'region-share', type: 'region', regionId: 'share', label: '长图·分享', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
+      { id: 'region-share', type: 'region', regionId: 'share', label: '长图·分享', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL);
     /** 晓摹详情 · 四段长图 + 共通模块（总览 5 屏末屏=开通） */
     const MODULE_PRESET_MU = [
       { id: 'important', type: 'important', label: '拍前看清', on: true },
@@ -6246,15 +6790,12 @@
       { id: 'region-overlay', type: 'region', regionId: 'overlay', label: '长图·叠图', on: true },
       { id: 'region-line', type: 'region', regionId: 'line', label: '长图·线稿', on: true },
       { id: 'region-check', type: 'region', regionId: 'check', label: '长图·核型', on: true },
-      { id: 'region-honest', type: 'region', regionId: 'honest', label: '长图·场景与实话', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
+      { id: 'region-honest', type: 'region', regionId: 'honest', label: '长图·场景与实话', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL);
     /**
-     * 视觉领悟·基础（2026-12-01）：
-     * 知情短 → 详情总览五屏 → 攻心 → 方法 → 进房 → 地图 → 规模 → 诗·那间房间（正文收束）→ 诚实边界 → 搭配/拍前…
+     * 视觉领悟·基础（2026-12-22）：
+     * …诗收束 → 当前宝贝及店长推荐 → 说明与注意一块
+     * （旧诚实边界/搭配/拍前/售后默认关，detailText 不删）
      */
     const MODULE_PRESET_VB = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
@@ -6264,14 +6805,9 @@
       { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
       { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
       { id: 'region-course', type: 'region', regionId: 'course', label: '规模·基础', on: true },
-      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-      { id: 'important', type: 'important', label: '拍前看清', on: true },
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
-    /** 人像单品：与基础同构；攻心拆两篇 Solo 短文 + 落点；诗在诚实边界之上收束正文 */
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL_VB);
+    /** 人像单品：与基础同构；攻心拆两篇 Solo 短文 + 落点；诗后接店长地图 */
     const MODULE_PRESET_VP = [
       { id: 'topbar', type: 'textList', blockId: 'topbar', bh: '顶栏知情', label: '顶栏知情', on: true },
       { id: 'hook', type: 'textProse', blockId: 'hook', bh: 'Solo·格局', label: 'Solo·格局', on: true },
@@ -6280,19 +6816,14 @@
       { id: 'region-room', type: 'region', regionId: 'room', label: '进房硬图', on: true },
       { id: 'map', type: 'textProse', blockId: 'map', bh: '本支地图', label: '本支地图', on: true },
       { id: 'region-course', type: 'region', regionId: 'course', label: '规模·人像', on: true },
-      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '诚实边界', label: '诚实边界', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-      { id: 'important', type: 'important', label: '拍前看清', on: true },
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
+      { id: 'poem', type: 'textProse', blockId: 'poem', bh: '诗·那间房间', label: '诗·那间房间', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL_VB);
     const VB_MODULE_ORDER = MODULE_PRESET_VB.map((m) => m.id);
-    /** 5：规模后、诚实边界前插入诗·那间房间（与 Pro 同稿）；不冲总览叠字 */
-    const VB_NARRATIVE_V = 5;
+    /** 6：尾部改「当前宝贝及店长推荐 + 说明与注意」；旧尾块关显不删文 */
+    const VB_NARRATIVE_V = 6;
     const VP_MODULE_ORDER = MODULE_PRESET_VP.map((m) => m.id);
-    /** 3：规模后、诚实边界前插入诗·那间房间 */
-    const VP_NARRATIVE_V = 3;
+    /** 4：同 VB 尾部收束 */
+    const VP_NARRATIVE_V = 4;
     /**
      * Pro 详情 · 诗后：
      * 进房过渡 → 房间感性图文 → 规模门闩 → 基础/人像/写生规模图 → 三工具薄述 → 决策…
@@ -6312,13 +6843,8 @@
       { id: 'region-tools', type: 'region', regionId: 'tools', label: '货·三工具', on: true },
       { id: 'region-term', type: 'region', regionId: 'term', label: '单拍或Pro', on: true },
       { id: 'important', type: 'important', label: '拍前看清', on: true },
-      { id: 'copyright', type: 'textList', blockId: 'copyright', bh: '版权声明', label: '版权声明', on: true },
-      { id: 'supplement', type: 'textList', blockId: 'supplement', bh: '补充', label: '补充', on: true },
-      { id: 'combo', type: 'textList', blockId: 'combo', bh: '和其他品怎么配', label: '和其他品怎么配', on: true },
-
-      { id: 'after', type: 'textList', blockId: 'after', bh: '售后与注意', label: '售后', on: true },
-      { id: 'series', type: 'series', label: '系列', on: true }
-    ];
+      { id: 'copyright', type: 'textList', blockId: 'copyright', bh: '版权声明', label: '版权声明', on: true }
+    ].concat(MODULE_SHOP_REC_TAIL);
     /**
      * 约画·主品（对齐 §2.2；规格交错在怎么约画与温馨提示之间）
      * ①身份 → 开场短引 → ②精选 → ③怎么走 → 规格交错 → 温馨提示 → 过程视频 → ④更多 → ⑤细说 → ⑥收束
@@ -6341,7 +6867,7 @@
       { id: 'when', type: 'textProse', blockId: 'when', bh: '①定金链接', label: '①定金链接', on: true },
       { id: 'relation', type: 'textProse', blockId: 'relation', bh: '②拍下后', label: '②拍下后', on: true },
       { id: 'refund', type: 'textList', blockId: 'refund', bh: '③定金说明', label: '③定金说明', on: true },
-      { id: 'goto', type: 'textProse', blockId: 'goto', bh: '④去约画页', label: '④去约画页', on: true },
+      { id: 'goto', type: 'textProse', blockId: 'goto', bh: '④约画入口', label: '④约画入口', on: true },
       { id: 'region-guide', type: 'region', regionId: 'guide', label: '配图（可选）', on: true }
     ];
     const CUSTOM_MODULE_ORDER = MODULE_PRESET_CUSTOM.map((m) => m.id);
@@ -6352,13 +6878,16 @@
     const CUSTOM_FLOW_STEP1_NEW = '① 拍定金（打开约画定金链接，不发货）';
     /** 约画详情过程短视频演示片（3:4 crop；仅预览/空槽补种，不冲已有视频） */
     const YUE_PROCESS_DEMO_SRC = '/自用工具文件_不部署/设计方案确认/assets/yue-process-detail-3x4-crop.mp4';
-    /* v10：页首「先去约画页」+ 拍下后流程微调（补发照片）；保留用户定金说明口径 */
-    const CUSTOM_DEP_NARRATIVE_V = 10;
+    /** 定金④入口：与店铺首页约画槽同图（user-slots/custom.jpg + panel #0e0601） */
+    const YUE_DEP_HOME_CARD_SRC =
+      '/%E8%87%AA%E7%94%A8%E5%B7%A5%E5%85%B7%E6%96%87%E4%BB%B6_%E4%B8%8D%E9%83%A8%E7%BD%B2/%E6%B7%98%E5%AE%9D%E5%BA%97%E9%93%BA%E8%A3%85%E4%BF%AE%E7%B4%A0%E6%9D%90_2026-11/atelier-src/user-slots/custom.jpg';
+    /* v11：④去约画通栏 → 首页约画卡；不冲 when/relation/refund 正文 */
+    const CUSTOM_DEP_NARRATIVE_V = 11;
     const CUSTOM_FLOW_BAD_FP = '先拍定金留档期，好开工';
     const CUSTOM_FLOW_PLACEHOLDER_FP = '约画说明 / 流程正文待写';
     const CUSTOM_CLOSING_SHORT_ONLY_FP = '…等他长大，某一日在画前站定';
     const CUSTOM_DEP_REFUND_BAD_FP = '对应画价约 20%';
-    const CUSTOM_DEP_GOTO_STALE_FP = /请去主品看|请打开「约画」主品|请看约画主品详情|去约画主品|规格 · 价目 · 装裱/;
+    const CUSTOM_DEP_GOTO_STALE_FP = /请去主品看|请打开「约画」主品|请看约画主品详情|去约画主品|规格 · 价目 · 装裱|→\s*去约画页面|去约画页面/;
     /* 旧硬壳 / 跳步稿 → 收回；不冲用户已定「构思设计」等定金说明 */
     const CUSTOM_DEP_WHEN_STALE_FP = /需要先留档期、好开工时|何时拍本链接|不是一幅画|本链不发货；拍下不等于|备纸备色，好开工|你信我一次，这份信任就算数|先拍定金，排档期|预留档期|约定档期内/;
     const CUSTOM_DEP_REL_STALE_FP = /与主品的关系|约画主品链接|主品改价|照片、尺寸谈妥后走|整条约画，就四步|约画四步|你现在在的这一页|装裱样图和更多作品|规格、价目、作品和完整流程|拍定金前还没有和客服|待到画作完成/;
@@ -6426,26 +6955,42 @@
       });
       return true;
     }
+    function cloneYueDepHomeCard(src) {
+      return {
+        kicker: String((src && src.kicker) || ''),
+        title: String((src && src.title) || ''),
+        desc: String((src && src.desc) || ''),
+        note: String((src && src.note) || ''),
+        line: '',
+        sub: ''
+      };
+    }
+    /** 定金④：旧通栏 → 首页约画卡字段；已有 title 则只清旧 line/sub */
     function repairCustomDepGotoCta(bag) {
       if (!bag || typeof bag !== 'object') return false;
       if (!bag.detailText) bag.detailText = {};
       const g = bag.detailText.goto || {};
-      const line = String(g.line || g.h3 || '').trim();
-      const sub = String(g.sub || (Array.isArray(g.paras) ? g.paras[0] : '') || '').trim();
-      const blob = line + '\n' + sub;
       const def = DETAIL_DEFAULTS_CUSTOM_DEP.goto;
-      if (!line || CUSTOM_DEP_GOTO_STALE_FP.test(blob)) {
-        bag.detailText.goto = cloneYueCrossCta(def);
+      const line = String(g.line || '').trim();
+      const sub = String(g.sub || '').trim();
+      const hasCard = !!(String(g.title || '').trim() || String(g.kicker || '').trim());
+      const blob = line + '\n' + sub + '\n' + String(g.title || '');
+      if (!hasCard || CUSTOM_DEP_GOTO_STALE_FP.test(blob)) {
+        bag.detailText.goto = cloneYueDepHomeCard(def);
         return true;
       }
-      if (!String(g.line || '').trim() || !String(g.sub || '').trim()) {
-        bag.detailText.goto = {
-          line: line || def.line,
-          sub: sub || def.sub
-        };
-        return true;
+      let dirty = false;
+      if (!String(g.kicker || '').trim()) { g.kicker = def.kicker; dirty = true; }
+      if (!String(g.title || '').trim()) { g.title = def.title; dirty = true; }
+      if (!String(g.desc || '').trim()) { g.desc = def.desc; dirty = true; }
+      if (!String(g.note || '').trim()) { g.note = def.note; dirty = true; }
+      if (line || sub) {
+        g.line = '';
+        g.sub = '';
+        dirty = true;
       }
-      return false;
+      if (dirty) bag.detailText.goto = g;
+      return dirty;
     }
     function cloneYueListBlock(src) {
       return {
@@ -6724,7 +7269,8 @@
     const PRO_MODULE_ORDER = MODULE_PRESET_PRO.map((m) => m.id);
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
-    const PRO_NARRATIVE_V = 6;
+    /** 7：版权后接「当前宝贝及店长推荐 + 说明与注意」；旧补充/搭配/售后默认关 */
+    const PRO_NARRATIVE_V = 7;
     function orderProModules(list) {
       const drop = {
         thinlist: 1,
@@ -6988,6 +7534,161 @@
       /* 主图5：开通副句 */
       ensure(4, [{ id: 'mu-m5-sub', text: '三步开通 · 拍下收码 → 按说明兑换', left: 8, top: 72, scale: 0.95, orient: 'h', color: '#ffffff' }]);
     }
+    const SHOP_REC_SERIES_H3 = '当前宝贝 及 店长推荐';
+    const SHOP_REC_PIDS = { geo: 1, port: 1, jie: 1, se: 1, mu: 1, vb: 1, vp: 1, pro: 1 };
+    const SHOP_NOTE_H3 = '重要说明（看完再拍）';
+    const SHOP_NOTE_COPY_V = 2;
+    /** 各兑换码共用简洁四条；仅 Pro 首条点明合辑，避免与单品口径打架 */
+    function shopNoteDefaultFor(pid) {
+      const items = [
+        pid === 'pro'
+          ? '上面标注「当前宝贝」的，是拍下本链接后开通的 Pro 合辑权益（含上方①②③）；建议您也可以点进店长推荐里其它单品了解单独开通。'
+          : '上面标注「当前宝贝」的，是拍下本链接后开通的权益；建议您还可以点击店长推荐的其它宝贝进去了解下。',
+        '上面的① ② ③ 和 Pro，都是「手绘工坊」官网学习平台的权限开通。不是网盘素材，不是视频录播课，不是光盘书籍。',
+        '水彩人像视频课见预告，不含在 Pro 内。约画是定制服务，与学画权益无关。',
+        '虚拟商品统一规则：未兑换情况下才可协商退；短码一码一用，勿分享。'
+      ];
+      return { h3: SHOP_NOTE_H3, items: items };
+    }
+    function isStaleShopNoteCopy(sn) {
+      if (!sn || typeof sn !== 'object') return true;
+      const h3 = String(sn.h3 || '').trim();
+      if (h3 === '说明与注意（看完上面再拍）' || h3 === '说明与注意') return true;
+      const joined = (Array.isArray(sn.items) ? sn.items : []).join('\n');
+      if (!joined.trim()) return true;
+      if (joined.indexOf('带「当前宝贝」角标的') >= 0) return true;
+      if (joined.indexOf('落地用关联宝贝跳转') >= 0) return true;
+      if (joined.indexOf('要练场看①') >= 0) return true;
+      if (joined.indexOf('本链接：静物写生室权益') >= 0) return true;
+      if (joined.indexOf('本链接：肖像写生室权益') >= 0) return true;
+      if (joined.indexOf('课件是可进房间') >= 0) return true;
+      return false;
+    }
+    const SHOP_REC_TAIL_V = 1;
+    /** 兑换码尾部：首迁关旧三块并补地图+说明；之后不反复关用户手动再开的块 */
+    function applyShopRecTailFlags(bag, pid) {
+      if (!bag || !SHOP_REC_PIDS[pid]) return false;
+      let changed = false;
+      const firstPass = bag.shopRecTailV !== SHOP_REC_TAIL_V;
+      const preset = defaultModulesFor(pid);
+      const byId = new Map();
+      (Array.isArray(bag.modules) ? bag.modules : []).forEach((m) => {
+        if (m && m.id) byId.set(m.id, m);
+      });
+      preset.forEach((p) => {
+        if (!p || !p.id) return;
+        if (!byId.has(p.id)) {
+          byId.set(p.id, Object.assign({}, p));
+          changed = true;
+        }
+      });
+      if (firstPass) {
+        const forceOff = (pid === 'vb' || pid === 'vp')
+          ? ['supplement', 'combo', 'after', 'important']
+          : ['supplement', 'combo', 'after'];
+        forceOff.forEach((id) => {
+          const m = byId.get(id);
+          if (!m) return;
+          if (m.on !== false) {
+            m.on = false;
+            changed = true;
+          }
+        });
+        const seriesMod = byId.get('series');
+        const noteMod = byId.get('shopNote');
+        if (seriesMod && seriesMod.on === false) { seriesMod.on = true; changed = true; }
+        if (noteMod && noteMod.on === false) { noteMod.on = true; changed = true; }
+        bag.shopRecTailV = SHOP_REC_TAIL_V;
+        changed = true;
+      }
+      const seriesMod2 = byId.get('series');
+      const noteMod2 = byId.get('shopNote');
+      const seriesPreset = preset.find((x) => x && x.id === 'series');
+      const notePreset = preset.find((x) => x && x.id === 'shopNote');
+      if (seriesMod2 && seriesPreset && seriesMod2.label !== seriesPreset.label) {
+        if (seriesMod2.label === '系列' || seriesMod2.label === '店长推荐') {
+          seriesMod2.label = seriesPreset.label;
+          changed = true;
+        }
+      }
+      if (noteMod2 && notePreset) {
+        if (!noteMod2.blockId) { noteMod2.blockId = 'shopNote'; changed = true; }
+        if (noteMod2.type !== 'textList') { noteMod2.type = 'textList'; changed = true; }
+        if (!noteMod2.label || noteMod2.label === '说明与注意') {
+          noteMod2.label = notePreset.label;
+          changed = true;
+        }
+        if (!noteMod2.bh || noteMod2.bh === '说明与注意') {
+          noteMod2.bh = notePreset.bh;
+          changed = true;
+        }
+      }
+      if (firstPass) {
+        const orderIds = preset.map((p) => p.id);
+        const out = [];
+        const seen = new Set();
+        orderIds.forEach((id) => {
+          if (byId.has(id) && !seen.has(id)) {
+            out.push(byId.get(id));
+            seen.add(id);
+          }
+        });
+        byId.forEach((m, id) => {
+          if (!seen.has(id)) out.push(m);
+        });
+        bag.modules = out;
+        changed = true;
+      } else if (!Array.isArray(bag.modules)) {
+        bag.modules = Array.from(byId.values());
+        changed = true;
+      } else {
+        const have = new Set(bag.modules.map((m) => m && m.id));
+        preset.forEach((p) => {
+          if (p && p.id && !have.has(p.id) && byId.has(p.id)) {
+            bag.modules.push(byId.get(p.id));
+            have.add(p.id);
+            changed = true;
+          }
+        });
+      }
+      if (!bag.detailText || typeof bag.detailText !== 'object') bag.detailText = {};
+      const series = bag.detailText.series;
+      if (series && typeof series === 'object') {
+        const h3 = String(series.h3 || '').trim();
+        if (h3 === '还可以搭配' || h3 === '店长推荐') {
+          series.h3 = SHOP_REC_SERIES_H3;
+          changed = true;
+        }
+      } else if (firstPass) {
+        bag.detailText.series = { h3: SHOP_REC_SERIES_H3 };
+        changed = true;
+      }
+      const sn = bag.detailText.shopNote;
+      if (bag.shopNoteCopyV !== SHOP_NOTE_COPY_V) {
+        if (isStaleShopNoteCopy(sn)) {
+          bag.detailText.shopNote = shopNoteDefaultFor(pid);
+          changed = true;
+        } else if (sn && typeof sn === 'object') {
+          const h3 = String(sn.h3 || '').trim();
+          if (h3 === '说明与注意（看完上面再拍）' || h3 === '说明与注意' || !h3) {
+            sn.h3 = SHOP_NOTE_H3;
+            changed = true;
+          }
+        } else {
+          bag.detailText.shopNote = shopNoteDefaultFor(pid);
+          changed = true;
+        }
+        bag.shopNoteCopyV = SHOP_NOTE_COPY_V;
+        changed = true;
+      } else if (!sn || typeof sn !== 'object' || !Array.isArray(sn.items) || !sn.items.length) {
+        bag.detailText.shopNote = shopNoteDefaultFor(pid);
+        changed = true;
+      } else if (!String(sn.h3 || '').trim()) {
+        sn.h3 = SHOP_NOTE_H3;
+        changed = true;
+      }
+      return changed;
+    }
     function normalizeModule(raw) {
       const o = raw && typeof raw === 'object' ? raw : {};
       const id = String(o.id || '');
@@ -7071,6 +7772,7 @@
             dirty = true;
           }
         }
+        if (applyShopRecTailFlags(bag, 'se')) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -7099,6 +7801,7 @@
             dirty = true;
           }
         }
+        if (applyShopRecTailFlags(bag, 'mu')) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
@@ -7128,13 +7831,14 @@
           const ids = new Set((bag.modules || []).map((m) => m && m.id));
           const need = [
             'topbar', 'overview', 'hook', 'method', 'region-room', 'map',
-            'region-course', 'poem', 'supplement', 'combo', 'important'
+            'region-course', 'poem', 'series', 'shopNote'
           ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = orderVbModules(bag.modules);
             dirty = true;
           }
         }
+        if (applyShopRecTailFlags(bag, 'vb')) dirty = true;
         if (seedVisionPoemFromProIfEmpty(bag)) dirty = true;
         if (repairVbAtmosphereBeforeComposition(bag)) dirty = true;
         if (seedVbOverviewSlotsIfEmpty(bag)) dirty = true;
@@ -7159,13 +7863,14 @@
           const ids = new Set((bag.modules || []).map((m) => m && m.id));
           const need = [
             'topbar', 'hook', 'hook2', 'method', 'region-room', 'map',
-            'region-course', 'poem', 'supplement', 'combo', 'important'
+            'region-course', 'poem', 'series', 'shopNote'
           ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = orderVpModules(bag.modules);
             dirty = true;
           }
         }
+        if (applyShopRecTailFlags(bag, 'vp')) dirty = true;
         if (seedVisionPoemFromProIfEmpty(bag)) dirty = true;
         if (dirty) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
@@ -7195,7 +7900,8 @@
             'topbar', 'psyche', 'overview', 'ideology', 'poem', 'bridge',
             'region-room', 'scaleGate',
             'region-course-base', 'region-course-port',
-            'region-desk', 'region-tools', 'region-term', 'important', 'copyright'
+            'region-desk', 'region-tools', 'region-term', 'important', 'copyright',
+            'series', 'shopNote'
           ];
           if (need.some((id) => !ids.has(id))) {
             bag.modules = orderProModules(bag.modules);
@@ -7203,6 +7909,7 @@
           }
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
         }
+        if (applyShopRecTailFlags(bag, 'pro')) dirty = true;
         if (repairProVisionExclusiveIfStale(bag)) dirty = true;
         if (repairVisionRingOrderInBag(bag)) dirty = true;
         if (dirty) {
@@ -7342,6 +8049,12 @@
           }
         }
         if (dirty) {
+          try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
+        }
+      }
+      /* 写生室 / 晓阶：无叙事升版号，尾部收束靠此钩 */
+      if (pid === 'geo' || pid === 'port' || pid === 'jie') {
+        if (applyShopRecTailFlags(bag, pid)) {
           try { scheduleSaveStore(); } catch (_e) { /* ignore */ }
         }
       }
@@ -7701,7 +8414,8 @@
           '设备台数与同时在线次数，以会员说明为准'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('port'),
       overviewBoard: {
         h3: '',
         foot: '场景与功能'
@@ -7751,7 +8465,8 @@
           '设备台数与同时在线次数，以会员说明为准'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('jie'),
       overviewBoard: {
         h3: '',
         foot: '色阶与网格'
@@ -7811,7 +8526,8 @@
           '设备台数与同时在线次数，以会员说明为准'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('se'),
       overviewBoard: {
         h3: '',
         foot: '配方 · 练习 · 颜料盒 · 分享'
@@ -7886,7 +8602,8 @@
           '设备台数与同时在线次数，以会员说明为准'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('mu'),
       overviewBoard: {
         h3: '',
         foot: '叠图描形 · 型准核对 · 应急起型'
@@ -8007,7 +8724,8 @@
           '我们不会索要短信验证码、登录密码或支付密码'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('vb'),
       overviewBoard: {
         h3: '',
         foot: '光影 → 透视 → 色彩 → 氛围 → 构图'
@@ -8110,7 +8828,8 @@
           '我们不会索要短信验证码、登录密码或支付密码'
         ]
       },
-      series: { h3: '还可以搭配' }
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('vp')
     };
     const DETAIL_DEFAULTS_PRO = {
       topbar: {
@@ -8254,7 +8973,8 @@
           '学习成果属于你自己；工具与课件的版权不因开通而转移。'
         ]
       },
-      series: { h3: '还可以搭配' },
+      series: { h3: SHOP_REC_SERIES_H3 },
+      shopNote: shopNoteDefaultFor('pro'),
       overviewBoard: {
         h3: '',
         foot: '名词可以后记。先看光落在哪儿。'
@@ -8415,10 +9135,15 @@
           '定金拍下不退，请看清再拍'
         ]
       },
-      /* 定金→约画页：深色通栏（推荐包 B） */
+      /* 定金→约画页：对齐店铺首页约画卡（左图右文） */
       goto: {
-        line: '→去约画页面',
-        sub: '规格 · 价目 · 约画流程 · 作品展示'
+        kicker: '肖像定制',
+        title: '约一幅肖像画',
+        desc: '儿童 / 人物手绘定制',
+        note: '纪念 · 礼物 · 画你所爱',
+        /* 旧通栏指纹保留字段，仅迁移识别，不再上屏 */
+        line: '',
+        sub: ''
       },
       region_guide: {
         bh: '配图（可选）',
@@ -8560,8 +9285,9 @@
         ]
       },
       series: {
-        h3: '还可以搭配'
+        h3: SHOP_REC_SERIES_H3
       },
+      shopNote: shopNoteDefaultFor('geo'),
       overviewBoard: {
         h3: '',
         /* 过桥短标；旧草稿「—— 下面…」渲染时会归一到此 */
@@ -8575,6 +9301,7 @@
     migrateBelowOverviewShadeStarts();
     migrateStripEditorTipHints();
     migrateCollapseAmpCascadesInCopy();
+    migrateSeriesH3ToShopRec();
     let detailView = 'phone'; // phone | pc
     let hideDraftCopy = false;
     let previewDetail = false;
@@ -10790,6 +11517,36 @@
       }
       return changed;
     }
+    /** 草稿迁移：系列标题指纹 →「当前宝贝 及 店长推荐」（不碰用户自拟标题） */
+    function migrateSeriesH3ToShopRec() {
+      if (!store || typeof store !== 'object') return 0;
+      let changed = 0;
+      Object.keys(store).forEach((pid) => {
+        if (pid === '_meta') return;
+        const bag = store[pid];
+        if (!bag || !bag.detailText || typeof bag.detailText !== 'object') return;
+        const series = bag.detailText.series;
+        if (series && typeof series === 'object') {
+          const h3 = String(series.h3 || '').trim();
+          if (h3 === '还可以搭配' || h3 === '店长推荐') {
+            series.h3 = SHOP_REC_SERIES_H3;
+            changed += 1;
+          }
+        }
+        if (Array.isArray(bag.modules)) {
+          bag.modules.forEach((m) => {
+            if (m && m.type === 'series' && (m.label === '系列' || m.label === '店长推荐')) {
+              m.label = SHOP_REC_SERIES_H3;
+              changed += 1;
+            }
+          });
+        }
+      });
+      if (changed) {
+        try { saveStore(); } catch (_e) {}
+      }
+      return changed;
+    }
     /** 草稿迁移：清掉误存进 detailText 的「【编辑提示】…」（非买家正文） */
     function migrateStripEditorTipHints() {
       if (!store || typeof store !== 'object') return 0;
@@ -11582,6 +12339,19 @@
             walk(child);
             return;
           }
+          /* 定金页首：约画主品入口内联链 */
+          if (tag === 'span' && child.classList && child.classList.contains('yue-inline-custom-link')) {
+            [...child.attributes].forEach((a) => {
+              if (a.name !== 'class' && a.name !== 'data-yue-goto' && a.name !== 'contenteditable') {
+                child.removeAttribute(a.name);
+              }
+            });
+            child.className = 'yue-inline-custom-link';
+            child.setAttribute('data-yue-goto', 'custom');
+            child.setAttribute('contenteditable', 'false');
+            walk(child);
+            return;
+          }
           if (tag === 'br') {
             [...child.attributes].forEach((a) => child.removeAttribute(a.name));
             return;
@@ -11639,6 +12409,23 @@
         + YUE_DEP_LINK_PHRASE
         + '</span>';
       return s.split(YUE_DEP_LINK_PHRASE).join(chip);
+    }
+    /** 定金页首：把「→进入约画主页面」包成可点链（确认页内切到约画主品；不重复包） */
+    const YUE_CUSTOM_LINK_PHRASES = ['→进入约画主页面', '→进入约画主页', '进入约画主页面'];
+    function wrapYueInlineCustomLinkHtml(raw) {
+      let s = String(raw == null ? '' : raw);
+      if (!s) return s;
+      if (/yue-inline-custom-link/.test(s)) return s;
+      for (let i = 0; i < YUE_CUSTOM_LINK_PHRASES.length; i++) {
+        const phrase = YUE_CUSTOM_LINK_PHRASES[i];
+        if (s.indexOf(phrase) < 0) continue;
+        const chip = '<span class="yue-inline-custom-link" contenteditable="false" data-yue-goto="custom">'
+          + phrase
+          + '</span>';
+        s = s.split(phrase).join(chip);
+        break;
+      }
+      return s;
     }
     /** 打字热路径：只读 DOM，不做消毒/着色（消毒放 blur / flush / 落盘前） */
     function readRichFieldHtmlLite(el) {
@@ -12810,26 +13597,44 @@
       if (pid === 'customDep' && (blockId === 'when' || blockId === 'relation' || blockId === 'preface')) {
         proseClass = blockId === 'preface' ? ' prose-yue-dep prose-yue-dep-preface' : ' prose-yue-dep';
       }
-      /* 约画定金④：深色通栏入口（推荐包 B） */
+      /* 约画定金④：店铺首页约画卡（左图右文）；点卡切到约画主品 */
       if (pid === 'customDep' && blockId === 'goto') {
-        const line = String(txt.line || txt.h3 || '').trim()
-          || DETAIL_DEFAULTS_CUSTOM_DEP.goto.line;
-        const sub = String(txt.sub || (paras[0] || '')).trim()
-          || DETAIL_DEFAULTS_CUSTOM_DEP.goto.sub;
+        const defG = DETAIL_DEFAULTS_CUSTOM_DEP.goto;
+        const kicker = String(txt.kicker != null ? txt.kicker : defG.kicker).trim() || defG.kicker;
+        const title = String(txt.title != null ? txt.title : (txt.h3 || defG.title)).trim() || defG.title;
+        const desc = String(txt.desc != null ? txt.desc : defG.desc).trim() || defG.desc;
+        const note = String(txt.note != null ? txt.note : defG.note).trim() || defG.note;
+        const coverSrc = YUE_DEP_HOME_CARD_SRC;
         return `
-        <div class="block yue-cross-cta is-band" data-mod-id="${esc(mod.id)}">
+        <div class="block yue-dep-home-card" data-mod-id="${esc(mod.id)}">
           <div class="bh">${esc(bh)}</div>
-          <div class="yue-cross-cta-inner">
-            ${edDetail('goto', 'line', line, { tag: 'div', extraClass: 'yue-cross-cta-line' })}
-            ${edDetail('goto', 'sub', sub, { tag: 'div', extraClass: 'yue-cross-cta-sub' })}
+          <div class="yue-dep-home-card-inner" data-yue-goto="custom" title="打开约画页面（确认页内切换；上架请挂真实关联）" role="link" tabindex="0">
+            <div class="yue-dep-home-cover" aria-hidden="true">
+              <img src="${esc(coverSrc)}" alt="" loading="lazy" draggable="false" />
+            </div>
+            <div class="yue-dep-home-copy">
+              ${edDetail('goto', 'kicker', kicker, { tag: 'div', extraClass: 'yue-dep-home-kicker' })}
+              ${edDetail('goto', 'title', title, { tag: 'div', extraClass: 'yue-dep-home-title' })}
+              <i class="yue-dep-home-rule" aria-hidden="true"></i>
+              ${edDetail('goto', 'desc', desc, { tag: 'div', extraClass: 'yue-dep-home-desc' })}
+              <div class="yue-dep-home-note-block">
+                <div class="yue-dep-home-heart-mark" aria-hidden="true">
+                  <i class="dash"></i>
+                  <span class="yue-dep-home-heart"></span>
+                  <i class="dash"></i>
+                </div>
+                ${edDetail('goto', 'note', note, { tag: 'div', extraClass: 'yue-dep-home-note' })}
+              </div>
+            </div>
           </div>
         </div>`;
       }
       /* 约画定金⓪：先去约画页了解；line 空则不画短条（站长可把入口写进正文） */
       if (pid === 'customDep' && blockId === 'preface') {
-        const bodyJoinedPref = paras.length
+        let bodyJoinedPref = paras.length
           ? paras.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n')
           : '';
+        bodyJoinedPref = wrapYueInlineCustomLinkHtml(bodyJoinedPref);
         const h3Pref = String(txt.h3 || '').replace(/<br\s*\/?>/gi, '').trim();
         const linkLine = String(txt.line == null ? DETAIL_DEFAULTS_CUSTOM_DEP.preface.line : txt.line).trim();
         const linkSubRaw = String(txt.sub == null ? DETAIL_DEFAULTS_CUSTOM_DEP.preface.sub : txt.sub)
@@ -12910,18 +13715,100 @@
           ${edDetail('psyche', 'bridge', psy.bridge || '', { tag: 'p', extraClass: 'imp-foot' })}
         </div>`;
     }
+    /** 店长推荐对外钮文案（与 Tab 短名可不同） */
+    const SHOP_REC_LABEL = {
+      geo: '静物写生室',
+      port: '肖像写生室',
+      jie: '晓阶',
+      se: '晓色',
+      mu: '晓摹',
+      vb: '领悟 · 基础理论',
+      vp: '领悟 · 人像理论',
+      pro: 'Pro',
+      custom: '约画'
+    };
+    function shopRecChipHtml(pid, currentPid, extraClass) {
+      const label = SHOP_REC_LABEL[pid] || pid;
+      const isOn = pid === currentPid;
+      const cls = ['shop-rec-chip']
+        .concat(extraClass ? String(extraClass).split(/\s+/) : [])
+        .concat(isOn ? ['on'] : [])
+        .filter(Boolean)
+        .join(' ');
+      const badge = isOn ? '<i class="shop-rec-chip-cur">当前宝贝</i>' : '';
+      return `<span class="${cls}">${badge}${esc(label)}</span>`;
+    }
     function seriesBlockHtml(p, mod) {
       const series = resolveDetailBlock(p.id, 'series');
-      /* 兑换码线互指：只列学画诸品 +「约画」一口；不列定金链，避免和主品抢位 */
-      const nav = PRODUCTS.filter((x) => !x.custom).concat(
-        PRODUCTS.filter((x) => x.id === 'custom')
-      );
+      let h3 = series && series.h3 != null ? String(series.h3) : SHOP_REC_SERIES_H3;
+      if (h3 === '还可以搭配' || h3 === '店长推荐') h3 = SHOP_REC_SERIES_H3;
+      const cur = p.id;
+      const courseChip =
+        `<span class="shop-rec-chip weak">水彩人像课<small>2027 年二季度内开通 · 敬请期待</small></span>`;
+      const proIncludes =
+        `<div class="shop-rec-includes" aria-hidden="true">` +
+        `<span class="shop-rec-inc"><b>①</b>3D写生室</span>` +
+        `<span class="shop-rec-inc"><b>②</b>辅助工具</span>` +
+        `<span class="shop-rec-inc"><b>③</b>视觉领悟</span>` +
+        `</div>`;
+      const proBlock =
+        `<div class="shop-rec-pro">` +
+        `<div class="shop-rec-lab">Pro 合辑 · 含上方全部</div>` +
+        proIncludes +
+        `<p class="shop-rec-hint">一次开通更省</p>` +
+        `<div class="shop-rec-row one">${shopRecChipHtml('pro', cur, 'pro')}</div>` +
+        `</div>`;
       return `
-        <div class="block" data-mod-id="${esc(mod.id)}">
-          <div class="bh">系列</div>
-          ${edDetail('series', 'h3', series.h3, { tag: 'h3' })}
-          <div class="nav-grid">
-            ${nav.map((x) => `<i class="${x.id === p.id ? 'on' : ''}">${x.name}</i>`).join('')}
+        <div class="block shop-rec" data-mod-id="${esc(mod.id)}">
+          <div class="bh">当前宝贝 及 店长推荐</div>
+          ${edDetail('series', 'h3', h3, { tag: 'h3' })}
+          <div class="shop-rec-pack">
+            <div class="shop-rec-bundle">
+              <p class="shop-rec-cap">「手绘工坊」绘画理论学习+工具——官网权限开通</p>
+              <div class="shop-rec-grp">
+                <div class="shop-rec-lab">① 3D写生室</div>
+                <div class="shop-rec-row">
+                  ${shopRecChipHtml('geo', cur)}
+                  ${shopRecChipHtml('port', cur)}
+                </div>
+              </div>
+              <div class="shop-rec-grp">
+                <div class="shop-rec-lab">② 辅助工具</div>
+                <div class="shop-rec-row three">
+                  ${shopRecChipHtml('jie', cur)}
+                  ${shopRecChipHtml('se', cur)}
+                  ${shopRecChipHtml('mu', cur)}
+                </div>
+              </div>
+              <div class="shop-rec-grp">
+                <div class="shop-rec-lab">③ 绘画理论学习 之 视觉领悟系列</div>
+                <div class="shop-rec-row">
+                  ${shopRecChipHtml('vb', cur)}
+                  ${shopRecChipHtml('vp', cur)}
+                </div>
+              </div>
+            </div>
+            ${proBlock}
+          </div>
+          <div class="shop-rec-grp shop-rec-course">
+            <div class="shop-rec-lab">课预告</div>
+            <div class="shop-rec-row one">${courseChip}</div>
+          </div>
+          <div class="shop-rec-svc">
+            <div class="shop-rec-lab">定制服务</div>
+            <div class="shop-rec-row one">
+              ${shopRecChipHtml('custom', cur, 'svc')}
+            </div>
+          </div>
+          <div class="shop-rec-tail" aria-hidden="true">
+            <div class="shop-rec-tail-cell">
+              <div class="shop-rec-lab">课预告</div>
+              ${courseChip}
+            </div>
+            <div class="shop-rec-tail-cell is-svc">
+              <div class="shop-rec-lab">定制服务</div>
+              ${shopRecChipHtml('custom', cur, 'svc')}
+            </div>
           </div>
         </div>`;
     }
@@ -13176,8 +14063,7 @@
             <p>工具和写生室是练场：帮你把形与光摊开看清楚——不是替你画完。</p></div>
         <div class="block"><div class="bh">售后</div><h3>售后与注意</h3>
           <ul><li>虚拟商品；勿分享短码；不索验证码。</li></ul></div>
-        <div class="block"><div class="bh">系列</div><h3>还可以搭配</h3>
-          <div class="nav-grid">${PRODUCTS.filter((x) => !x.custom).map((x) => `<i class="${x.id === p.id ? 'on' : ''}">${x.name}</i>`).join('')}<i>约画</i></div></div>`;
+        ${seriesBlockHtml(p, { id: 'series', type: 'series' })}`;
     }
 
     /** 淘宝主图 A：大标题；第 1 张可带右上角文本角标（如 Pro+） */
@@ -15698,14 +16584,34 @@
       document.addEventListener('click', (e) => {
         const t = e.target;
         if (!t || !t.closest) return;
-        /* 约画流程①：点「打开约画定金链接」→ 切到定金品预览（确认页内演示） */
-        const depLink = t.closest('.yue-inline-dep-link');
-        if (depLink) {
+        /* 约画流程① / 定金页首：内联跳转链（确认页内演示） */
+        const gotoLink = t.closest('.yue-inline-dep-link, .yue-inline-custom-link');
+        if (gotoLink) {
           e.preventDefault();
           e.stopPropagation();
-          const goto = String(depLink.getAttribute('data-yue-goto') || 'customDep').trim() || 'customDep';
+          const isCustom = gotoLink.classList.contains('yue-inline-custom-link');
+          const goto = String(gotoLink.getAttribute('data-yue-goto') || (isCustom ? 'custom' : 'customDep')).trim()
+            || (isCustom ? 'custom' : 'customDep');
           try { render(goto); } catch (_eGo) { /* ignore */ }
-          try { setSaveHint('已切换到约画·定金（上架时请挂真实关联宝贝）'); } catch (_eH) { /* ignore */ }
+          try {
+            setSaveHint(isCustom
+              ? '已切换到约画主品（上架时请挂真实关联宝贝）'
+              : '已切换到约画·定金（上架时请挂真实关联宝贝）');
+          } catch (_eH) { /* ignore */ }
+          return;
+        }
+        /* 定金④首页约画卡 → 切到约画主品；编辑态点文案不跳，预览/点图才跳 */
+        const homeCard = t.closest('.yue-dep-home-card-inner[data-yue-goto]');
+        if (homeCard) {
+          const editingCopy = t.closest('[contenteditable="true"]');
+          if (editingCopy && !document.body.classList.contains('preview-detail')) {
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          const goto = String(homeCard.getAttribute('data-yue-goto') || 'custom').trim() || 'custom';
+          try { render(goto); } catch (_eGo2) { /* ignore */ }
+          try { setSaveHint('已切换到约画主品（上架时请挂真实关联宝贝）'); } catch (_eH2) { /* ignore */ }
           return;
         }
         const toggle = t.closest('[data-gap-toggle]');
