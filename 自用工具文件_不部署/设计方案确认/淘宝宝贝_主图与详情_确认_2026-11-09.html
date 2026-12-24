@@ -1316,22 +1316,9 @@
       width: max-content;
       max-width: none;
     }
-    .main-bake-preview .mbp-m34-ph {
-      width: var(--tb-main-view-px, 560px);
+    .main-bake-slot[data-main-bake-kind="main34"] {
       height: calc(var(--tb-main-view-px, 560px) * 4 / 3);
-      box-sizing: border-box;
-      border-radius: 4px;
-      border: 1px dashed rgba(203,184,146,0.35);
-      background: rgba(20,18,16,0.9);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 12px;
-      font-size: 11px;
-      color: rgba(203,184,146,0.75);
-      letter-spacing: 0.06em;
-      line-height: 1.5;
+      aspect-ratio: 3 / 4;
     }
     .main-bake-toolbar {
       display: flex;
@@ -15059,8 +15046,11 @@
       </div>`;
     }
 
-    function mainBakeSlotHtml(pid, i) {
-      const id = String(pid) + '-m1-' + String(i);
+    function mainBakeSlotHtml(pid, i, kind) {
+      const is34 = kind === 'main34';
+      const kindAttr = is34 ? 'main34' : 'main';
+      const id = String(pid) + (is34 ? '-m34-' : '-m1-') + String(i);
+      const sizeLab = is34 ? '烤图 1440×1920' : '烤图 1440';
       const cached = !!(window.__mainBakeCache && window.__mainBakeCache[id]);
       const ready = cached ? ' is-ready' : '';
       const genLabel = cached ? '重新生成' : '生成切图';
@@ -15070,14 +15060,20 @@
       return (
         '<div class="main-bake" data-main-bake="' +
         esc(String(i)) +
+        '" data-main-bake-kind="' +
+        kindAttr +
         '">' +
-        '<div class="lab">烤图 1440 · ' +
+        '<div class="lab">' +
+        sizeLab +
+        ' · ' +
         esc(id) +
         ' · 含叠字</div>' +
         '<div class="main-bake-slot' +
         ready +
         '" data-main-bake-slot="' +
         esc(String(i)) +
+        '" data-main-bake-kind="' +
+        kindAttr +
         '" data-main-bake-id="' +
         esc(id) +
         '">' +
@@ -15089,11 +15085,17 @@
         '<div class="main-bake-actions">' +
         '<button type="button" data-main-bake-one="' +
         esc(String(i)) +
+        '" data-main-bake-kind="' +
+        kindAttr +
         '">' +
         genLabel +
         '</button>' +
         (cached
-          ? '<button type="button" data-main-bake-dl="' + esc(String(i)) + '">下载</button>'
+          ? '<button type="button" data-main-bake-dl="' +
+            esc(String(i)) +
+            '" data-main-bake-kind="' +
+            kindAttr +
+            '">下载</button>'
           : '') +
         '</div></div></div></div>'
       );
@@ -15154,7 +15156,7 @@
             '<div class="main-view-canvas">' +
             mainSlotInner(c, i, { editable: false, allowBoxes: allowBoxes, kind: 'main', sync: true }) +
             '</div></div></div>' +
-            mainBakeSlotHtml(p.id, i) +
+            mainBakeSlotHtml(p.id, i, 'main') +
             '</div>'
           );
         })
@@ -15162,8 +15164,8 @@
       const m34Block =
         p.id === 'geo'
           ? `<div class="mbp-m34">
-          <div class="mbp-head" style="border:0;padding:4px 0 8px;letter-spacing:0.16em">主图烤图对照 · 3:4 · 左设计 / 右烤图（烤图生成下一步）</div>
-          <p class="mbp-m34-note">与 1:1 独立存稿。左侧为竖幅设计稿预览；右侧烤图槽位先占位，生成能力随后补。</p>
+          <div class="mbp-head" style="border:0;padding:4px 0 8px;letter-spacing:0.16em">主图烤图对照 · 3:4 · 左设计 / 右烤图 · ${esc(p.name)}</div>
+          <p class="mbp-m34-note">与 1:1 独立存稿。右侧生成 1440×1920（含叠字）；文件名 {品}-m34-{0..4}.jpg。</p>
           <div class="mbp-m34-grid">
             ${p.mainCards
               .map((_b, i) => {
@@ -15180,11 +15182,7 @@
                   '<div class="main-view-canvas is-m34">' +
                   mainSlotInner(c, i, { editable: false, allowBoxes: false, kind: 'main34', sync: true }) +
                   '</div></div></div>' +
-                  '<div class="mbp-m34-ph">3:4 烤图 · ' +
-                  esc(String(p.id)) +
-                  '-m34-' +
-                  i +
-                  '<br>生成能力下一步补</div>' +
+                  mainBakeSlotHtml(p.id, i, 'main34') +
                   '</div>'
                 );
               })
@@ -15192,10 +15190,11 @@
           </div>
         </div>`
           : '';
+      const allLabel = p.id === 'geo' ? '全部生成主图烤图（1:1+3:4）' : '全部生成主图烤图';
       return `<div class="main-bake-preview" id="mainBakePreviewPanel">
         <div class="mbp-head">主图烤图对照 · 1:1 · ${esc(p.name)} · 左设计稿 / 右烤图（与详情切图同页）</div>
         <div class="main-bake-toolbar" id="mainBakeToolbar">
-          <button type="button" data-main-bake-all="1">全部生成主图烤图</button>
+          <button type="button" data-main-bake-all="1">${allLabel}</button>
           <button type="button" data-main-bake-clear="1" title="只清烤图缓存，不改设计稿">清空烤图缓存</button>
           <span class="main-bake-status" id="mainBakeStatus">左列＝当前设计；右列＝烤进叠字的上架图</span>
         </div>
@@ -23946,14 +23945,36 @@
       }
     } catch (e) { /* ignore */ }
 
-    /* ========== 主图 1:1 烤图（编辑态右列对照；含叠字；稳定 ID {品}-m1-{0..4}） ========== */
+    /* ========== 主图烤图（预览对照；含叠字；{品}-m1-{0..4} / geo 另 {品}-m34-{0..4}） ========== */
     const MAIN_BAKE_CACHE = Object.create(null);
     window.__mainBakeCache = MAIN_BAKE_CACHE;
     let _mainBakeBusy = false;
     let _mainBakeFp = Object.create(null);
 
-    function mainBakeId(pid, key) {
-      return String(pid || currentId || 'x') + '-m1-' + String(key);
+    function mainBakeNormKind(kind) {
+      return kind === 'main34' ? 'main34' : 'main';
+    }
+
+    function mainBakeId(pid, key, kind) {
+      const is34 = mainBakeNormKind(kind) === 'main34';
+      return String(pid || currentId || 'x') + (is34 ? '-m34-' : '-m1-') + String(key);
+    }
+
+    function mainBakeSlotSel(key, kind) {
+      return (
+        '#stage .main-bake-slot[data-main-bake-kind="' +
+        mainBakeNormKind(kind) +
+        '"][data-main-bake-slot="' +
+        String(key) +
+        '"]'
+      );
+    }
+
+    function mainBakeExportSize(kind) {
+      if (mainBakeNormKind(kind) === 'main34') {
+        return { w: TB_MAIN34_EXPORT_W, h: TB_MAIN34_EXPORT_H };
+      }
+      return { w: TB_MAIN_EXPORT_PX, h: TB_MAIN_EXPORT_PX };
     }
 
     function mainBakeSetStatus(msg, isErr) {
@@ -23963,10 +23984,15 @@
       el.classList.toggle('is-err', !!isErr);
     }
 
-    function mainBakeFindLiveCanvas(key) {
+    function mainBakeFindLiveCanvas(key, kind) {
       const k = String(key);
+      const kindAttr = mainBakeNormKind(kind);
       const slots = document.querySelectorAll(
-        '#stage .main-view-canvas .main-slot[data-kind="main"][data-key="' + k + '"]:not([data-sync])'
+        '#stage .main-view-canvas .main-slot[data-kind="' +
+          kindAttr +
+          '"][data-key="' +
+          k +
+          '"]:not([data-sync])'
       );
       const slot = slots[0];
       return slot ? slot.closest('.main-view-canvas') : null;
@@ -24019,11 +24045,13 @@
       }
     }
 
-    function mainBakeContentFp(pid, key) {
-      const slot = slotData(pid, 'main', String(key));
+    function mainBakeContentFp(pid, key, kind) {
+      const kindAttr = mainBakeNormKind(kind);
+      const slot = slotData(pid, kindAttr, String(key));
       if (!slot) return '';
       const bag = productBag(pid);
-      const copy = (bag.mainCopy && bag.mainCopy[String(key)]) || {};
+      const copyBucket = kindAttr === 'main34' ? bag.mainCopy34 : bag.mainCopy;
+      const copy = (copyBucket && copyBucket[String(key)]) || {};
       let coll = '';
       try {
         if (slotHasCollage(slot)) coll = collageStateRev(slot.collage) || 'c';
@@ -24044,24 +24072,27 @@
       const id = pid || currentId;
       const p = PRODUCTS.find((x) => x.id === id);
       if (!p || !p.mainCards) return;
-      for (let i = 0; i < p.mainCards.length; i++) {
-        const bid = mainBakeId(id, i);
-        const fp = mainBakeContentFp(id, i);
-        if (_mainBakeFp[bid] && _mainBakeFp[bid] !== fp && MAIN_BAKE_CACHE[bid]) {
-          delete MAIN_BAKE_CACHE[bid];
-          delete _mainBakeFp[bid];
+      const kinds = id === 'geo' ? ['main', 'main34'] : ['main'];
+      kinds.forEach((kind) => {
+        for (let i = 0; i < p.mainCards.length; i++) {
+          const bid = mainBakeId(id, i, kind);
+          const fp = mainBakeContentFp(id, i, kind);
+          if (_mainBakeFp[bid] && _mainBakeFp[bid] !== fp && MAIN_BAKE_CACHE[bid]) {
+            delete MAIN_BAKE_CACHE[bid];
+            delete _mainBakeFp[bid];
+          }
         }
-      }
+      });
     }
 
-    function mainBakePaintSlot(key) {
-      const slot = document.querySelector(
-        '#stage .main-bake-slot[data-main-bake-slot="' + String(key) + '"]'
-      );
+    function mainBakePaintSlot(key, kind) {
+      const kindAttr = mainBakeNormKind(kind);
+      const slot = document.querySelector(mainBakeSlotSel(key, kindAttr));
       if (!slot) return;
       const pid = currentId;
-      const id = mainBakeId(pid, key);
+      const id = mainBakeId(pid, key, kindAttr);
       const cached = MAIN_BAKE_CACHE[id];
+      const sizeLab = kindAttr === 'main34' ? '烤图 1440×1920' : '烤图 1440';
       slot.classList.toggle('is-ready', !!cached);
       slot.setAttribute('data-main-bake-id', id);
       let img = slot.querySelector('img');
@@ -24076,20 +24107,26 @@
         img.remove();
       }
       const btn = slot.querySelector('[data-main-bake-one]');
-      if (btn) btn.textContent = cached ? '重新生成' : '生成切图';
+      if (btn) {
+        btn.textContent = cached ? '重新生成' : '生成切图';
+        btn.setAttribute('data-main-bake-kind', kindAttr);
+      }
       let dl = slot.querySelector('[data-main-bake-dl]');
       if (cached && !dl) {
         dl = document.createElement('button');
         dl.type = 'button';
         dl.setAttribute('data-main-bake-dl', String(key));
+        dl.setAttribute('data-main-bake-kind', kindAttr);
         dl.textContent = '下载';
         const acts = slot.querySelector('.main-bake-actions');
         if (acts) acts.appendChild(dl);
+      } else if (cached && dl) {
+        dl.setAttribute('data-main-bake-kind', kindAttr);
       } else if (!cached && dl) {
         dl.remove();
       }
       const lab = slot.closest('.main-bake') && slot.closest('.main-bake').querySelector('.lab');
-      if (lab) lab.textContent = '烤图 1440 · ' + id + ' · 含叠字';
+      if (lab) lab.textContent = sizeLab + ' · ' + id + ' · 含叠字';
       const idEl = slot.querySelector('.mbk-id');
       if (idEl) idEl.textContent = id;
     }
@@ -24098,22 +24135,37 @@
       const p = PRODUCTS.find((x) => x.id === currentId);
       if (!p || !p.mainCards) return;
       mainBakeMaybeInvalidate(currentId);
-      for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i);
-      const n = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m1-') === 0)
+      for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i, 'main');
+      if (currentId === 'geo') {
+        for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i, 'main34');
+      }
+      const n1 = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m1-') === 0)
         .length;
-      mainBakeSetStatus(
-        n
-          ? ('已烤 ' + n + '/' + p.mainCards.length + ' · 设计改过后点重新生成')
-          : '预览页对照 · 点生成把叠字烤进 1440 图'
-      );
+      const n34 = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m34-') === 0)
+        .length;
+      if (currentId === 'geo') {
+        mainBakeSetStatus(
+          n1 || n34
+            ? ('已烤 1:1 ' + n1 + '/' + p.mainCards.length + ' · 3:4 ' + n34 + '/' + p.mainCards.length + ' · 改稿后请重生成')
+            : '预览对照 · 1:1 烤 1440 · 3:4 烤 1440×1920'
+        );
+      } else {
+        mainBakeSetStatus(
+          n1
+            ? ('已烤 ' + n1 + '/' + p.mainCards.length + ' · 设计改过后点重新生成')
+            : '预览页对照 · 点生成把叠字烤进 1440 图'
+        );
+      }
     }
 
-    async function mainBakeCaptureOne(key) {
+    async function mainBakeCaptureOne(key, kind) {
       if (typeof html2canvas !== 'function') throw new Error('html2canvas 未加载');
-      const liveCanvas = mainBakeFindLiveCanvas(key);
-      if (!liveCanvas) throw new Error('no-main-canvas:' + key);
+      const kindAttr = mainBakeNormKind(kind);
+      const liveCanvas = mainBakeFindLiveCanvas(key, kindAttr);
+      if (!liveCanvas) throw new Error('no-main-canvas:' + kindAttr + ':' + key);
       const liveSlot = liveCanvas.querySelector('.main-slot');
-      if (!liveSlot) throw new Error('no-main-slot:' + key);
+      if (!liveSlot) throw new Error('no-main-slot:' + kindAttr + ':' + key);
+      const sz = mainBakeExportSize(kindAttr);
 
       document.body.classList.add('is-baking');
       try {
@@ -24124,16 +24176,16 @@
         host.setAttribute('data-bake-capture-host', '1');
         host.style.cssText =
           'position:fixed;left:-20000px;top:0;width:' +
-          TB_MAIN_EXPORT_PX +
+          sz.w +
           'px;height:' +
-          TB_MAIN_EXPORT_PX +
+          sz.h +
           'px;overflow:hidden;background:#050505;z-index:0;pointer-events:none;';
         const clone = liveCanvas.cloneNode(true);
         clone.style.cssText =
           'position:relative;top:0;left:0;width:' +
-          TB_MAIN_EXPORT_PX +
+          sz.w +
           'px;height:' +
-          TB_MAIN_EXPORT_PX +
+          sz.h +
           'px;transform:none;transform-origin:top left;will-change:auto;';
         clone.querySelectorAll('script').forEach((s) => s.remove());
         clone.querySelectorAll('.edit-hit,.mb-chrome,.mb-add,.t-color,.draft-badge').forEach((el) => {
@@ -24167,16 +24219,16 @@
           useCORS: true,
           allowTaint: true,
           logging: false,
-          width: TB_MAIN_EXPORT_PX,
-          height: TB_MAIN_EXPORT_PX,
-          windowWidth: TB_MAIN_EXPORT_PX,
-          windowHeight: TB_MAIN_EXPORT_PX,
+          width: sz.w,
+          height: sz.h,
+          windowWidth: sz.w,
+          windowHeight: sz.h,
           scrollX: 0,
           scrollY: 0,
           x: 0,
           y: 0
         });
-        const out = bakeEnsureExactCanvasSize(raw, TB_MAIN_EXPORT_PX, TB_MAIN_EXPORT_PX);
+        const out = bakeEnsureExactCanvasSize(raw, sz.w, sz.h);
         try {
           host.remove();
         } catch (_eRm) { /* ignore */ }
@@ -24186,20 +24238,19 @@
       }
     }
 
-    async function mainBakeRunOne(key) {
+    async function mainBakeRunOne(key, kind) {
+      const kindAttr = mainBakeNormKind(kind);
       const pid = currentId;
-      const bid = mainBakeId(pid, key);
-      const slot = document.querySelector(
-        '#stage .main-bake-slot[data-main-bake-slot="' + String(key) + '"]'
-      );
+      const bid = mainBakeId(pid, key, kindAttr);
+      const slot = document.querySelector(mainBakeSlotSel(key, kindAttr));
       if (slot) slot.classList.add('is-busy');
       mainBakeSetStatus('正在烤 ' + bid + ' …');
       try {
-        const dataUrl = await mainBakeCaptureOne(key);
+        const dataUrl = await mainBakeCaptureOne(key, kindAttr);
         if (!dataUrl) throw new Error('empty');
         MAIN_BAKE_CACHE[bid] = dataUrl;
-        _mainBakeFp[bid] = mainBakeContentFp(pid, key);
-        mainBakePaintSlot(key);
+        _mainBakeFp[bid] = mainBakeContentFp(pid, key, kindAttr);
+        mainBakePaintSlot(key, kindAttr);
         mainBakeSetStatus('已生成 ' + bid);
         return dataUrl;
       } catch (e) {
@@ -24223,21 +24274,26 @@
       btns.forEach((b) => {
         b.disabled = true;
       });
+      const kinds = currentId === 'geo' ? ['main', 'main34'] : ['main'];
       let ok = 0;
       let fail = 0;
+      let total = p.mainCards.length * kinds.length;
       try {
-        for (let i = 0; i < p.mainCards.length; i++) {
-          try {
-            await mainBakeRunOne(i);
-            ok += 1;
-          } catch (_eOne) {
-            fail += 1;
+        for (let ki = 0; ki < kinds.length; ki++) {
+          const kind = kinds[ki];
+          for (let i = 0; i < p.mainCards.length; i++) {
+            try {
+              await mainBakeRunOne(i, kind);
+              ok += 1;
+            } catch (_eOne) {
+              fail += 1;
+            }
           }
         }
         mainBakeSetStatus(
           fail
             ? ('完成 · 成功 ' + ok + ' · 失败 ' + fail)
-            : ('全部完成 · ' + ok + '/' + p.mainCards.length)
+            : ('全部完成 · ' + ok + '/' + total)
         );
       } finally {
         _mainBakeBusy = false;
@@ -24247,8 +24303,9 @@
       }
     }
 
-    function mainBakeDownload(key) {
-      const bid = mainBakeId(currentId, key);
+    function mainBakeDownload(key, kind) {
+      const kindAttr = mainBakeNormKind(kind);
+      const bid = mainBakeId(currentId, key, kindAttr);
       const url = MAIN_BAKE_CACHE[bid];
       if (!url) {
         mainBakeSetStatus('请先生成 ' + bid, true);
@@ -24261,12 +24318,13 @@
     }
 
     function mainBakeClearCache() {
-      const prefix = String(currentId) + '-m1-';
+      const prefixes = [String(currentId) + '-m1-'];
+      if (currentId === 'geo') prefixes.push(String(currentId) + '-m34-');
       Object.keys(MAIN_BAKE_CACHE).forEach((k) => {
-        if (k.indexOf(prefix) === 0) delete MAIN_BAKE_CACHE[k];
+        if (prefixes.some((p) => k.indexOf(p) === 0)) delete MAIN_BAKE_CACHE[k];
       });
       Object.keys(_mainBakeFp).forEach((k) => {
-        if (k.indexOf(prefix) === 0) delete _mainBakeFp[k];
+        if (prefixes.some((p) => k.indexOf(p) === 0)) delete _mainBakeFp[k];
       });
       mainBakePaintAll();
       mainBakeSetStatus('已清空本品烤图缓存（设计稿未改）');
@@ -24309,13 +24367,19 @@
         const one = t.closest('[data-main-bake-one]');
         if (one) {
           e.preventDefault();
-          mainBakeRunOne(one.getAttribute('data-main-bake-one'));
+          mainBakeRunOne(
+            one.getAttribute('data-main-bake-one'),
+            one.getAttribute('data-main-bake-kind') || 'main'
+          );
           return;
         }
         const dl = t.closest('[data-main-bake-dl]');
         if (dl) {
           e.preventDefault();
-          mainBakeDownload(dl.getAttribute('data-main-bake-dl'));
+          mainBakeDownload(
+            dl.getAttribute('data-main-bake-dl'),
+            dl.getAttribute('data-main-bake-kind') || 'main'
+          );
           return;
         }
         if (t.closest('[data-m34-sync-all]')) {
