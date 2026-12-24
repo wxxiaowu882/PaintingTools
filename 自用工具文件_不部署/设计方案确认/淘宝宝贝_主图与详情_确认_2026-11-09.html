@@ -336,6 +336,7 @@
     body.preview-detail #saveHint,
     body.preview-detail .toolbar,
     body.preview-detail .mains,
+    body.preview-detail .main-board,
     body.preview-detail .main-tip,
     body.preview-detail .phone-h,
     body.preview-detail .bh,
@@ -672,6 +673,268 @@
     .detail-with-rail .phone {
       margin: 0;
       flex: 0 0 auto;
+    }
+    /* geo 详情切图双胞胎：只在「预览详情」用；编辑态不出现 */
+    .detail-twin-pair {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+    #bakeTwinPhone {
+      display: none !important;
+    }
+    body.preview-detail.has-bake-twin #bakeTwinPhone {
+      display: block !important;
+      margin: 0;
+      flex: 0 0 auto;
+      position: relative;
+    }
+    /* 工具条放切图列下方，避免顶栏占高导致与左侧预览错位 */
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot {
+      display: flex !important;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 4px 4px;
+      visibility: visible !important;
+    }
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot-title {
+      font-size: 11px;
+      color: rgba(203,184,146,0.85);
+      letter-spacing: 0.08em;
+    }
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-toolbar {
+      display: flex !important;
+      visibility: visible !important;
+    }
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-status {
+      display: block !important;
+      visibility: visible !important;
+      flex: 1 1 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bt-placeholder,
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bt-actions {
+      display: flex !important;
+      visibility: visible !important;
+    }
+    .bake-twin-foot { display: none; }
+    .bake-twin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .bake-twin-toolbar button {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(40,34,28,0.95);
+      color: rgba(240,230,210,0.95);
+      cursor: pointer;
+    }
+    .bake-twin-toolbar button:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+    .bake-twin-status {
+      margin: 0;
+      padding: 8px 12px 10px;
+      font-size: 11px;
+      color: rgba(143,175,122,0.9);
+      min-height: 1.2em;
+      /* 放在切图列下方，避免把双胞胎内容顶偏 */
+    }
+    .bake-twin-status.is-err { color: #c4895a; }
+    .bake-twin-col {
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+      background: #050505;
+      min-height: 80px;
+    }
+    .bake-twin-slot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+      background: rgba(20,18,16,0.95);
+      /* 未生成：inset 描边；已生成：无描边，左右无缝对照（悬停再显） */
+      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.28), inset 2px 0 0 rgba(203,184,146,0.45);
+      border: 0;
+    }
+    .bake-twin-slot.is-ready {
+      box-shadow: none;
+    }
+    .bake-twin-slot.is-ready:hover {
+      box-shadow: inset 0 0 0 1px rgba(143,175,122,0.45), inset 2px 0 0 rgba(143,175,122,0.8);
+    }
+    .bake-twin-slot.is-busy {
+      outline: 2px solid rgba(203,184,146,0.7);
+      outline-offset: -2px;
+    }
+    .bake-twin-slot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill; /* 槽高=切带高且烤图像素同比，fill 不变形 */
+      pointer-events: none;
+    }
+    .bake-twin-slot .bt-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px;
+      text-align: center;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255,255,255,0.02),
+        rgba(255,255,255,0.02) 6px,
+        rgba(0,0,0,0.12) 6px,
+        rgba(0,0,0,0.12) 12px
+      );
+    }
+    .bake-twin-slot .bt-id {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10px;
+      color: rgba(203,184,146,0.85);
+    }
+    .bake-twin-slot .bt-label {
+      font-size: 10px;
+      color: rgba(180,170,150,0.7);
+      max-width: 92%;
+      line-height: 1.3;
+    }
+    .bake-twin-slot .bt-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .bake-twin-slot .bt-actions button {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(36,30,24,0.96);
+      color: rgba(240,230,210,0.95);
+      cursor: pointer;
+    }
+    .bake-twin-slot.is-ready .bt-placeholder {
+      background: rgba(0,0,0,0.55);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .bake-twin-slot.is-ready:hover .bt-placeholder {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    body.is-baking .editor-only,
+    body.is-baking .mod-bar,
+    body.is-baking .gap-plus,
+    body.is-baking .edit-hit,
+    body.is-baking .ov-copy-chrome,
+    body.is-baking .ov-field-drag,
+    body.is-baking .ov-field-tools,
+    body.is-baking .mb-chrome,
+    body.is-baking .mb-add,
+    body.is-baking .t-color,
+    body.is-baking .sec-divider-tools,
+    body.is-baking .draft-badge,
+    body.is-baking .bake-twin-toolbar,
+    body.is-baking .bt-placeholder,
+    body.is-baking #detailFrame > .phone-h,
+    body.is-baking #detailFrame .overview-card > .phone-h,
+    body.is-baking #detailFrame .bh,
+    body.is-baking #detailFrame .no,
+    body.is-baking #detailFrame .draft-badge {
+      visibility: hidden !important;
+    }
+    /* 预览+切图双胞胎：.stage 固定铺满顶栏以下视口，横竖滚动条始终在屏幕底/右，
+     * 不必先竖滚到整页最底。上方说明文案在此模式隐藏以免占位。 */
+    body.preview-detail.has-bake-twin .wrap > h1,
+    body.preview-detail.has-bake-twin .wrap > .lead,
+    body.preview-detail.has-bake-twin .wrap > .note,
+    body.preview-detail.has-bake-twin .wrap > .reply {
+      display: none !important;
+    }
+    body.preview-detail.has-bake-twin .wrap,
+    body.preview-detail.has-bake-twin .wrap.is-detail-pc {
+      max-width: none;
+      width: 100%;
+      box-sizing: border-box;
+      overflow: visible;
+    }
+    body.preview-detail.has-bake-twin .layout,
+    body.preview-detail.has-bake-twin .layout.is-detail-pc,
+    body.preview-detail.has-bake-twin.has-more-thumb-rail .layout,
+    body.preview-detail.has-bake-twin.has-more-thumb-rail .layout.is-detail-pc {
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: visible;
+    }
+    body.preview-detail.has-bake-twin .stage {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      max-height: none;
+      z-index: 40;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background: #070605;
+      padding: 8px 10px 10px;
+      box-sizing: border-box;
+    }
+    body.preview-detail.has-bake-twin .detail-with-rail {
+      justify-content: flex-start;
+      overflow: visible;
+      width: max-content;
+      min-width: max-content;
+      max-width: none;
+    }
+    body.preview-detail.has-bake-twin .detail-twin-pair {
+      width: max-content;
+      max-width: none;
+      flex: 0 0 auto;
+      justify-content: flex-start;
+    }
+    body.preview-detail.has-bake-twin #detailFrame,
+    body.preview-detail.has-bake-twin #bakeTwinPhone {
+      margin: 0;
+      flex: 0 0 auto;
+    }
+    /* 切图工具条贴在 .stage 可视区底 */
+    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 6;
+      background: rgba(8, 7, 6, 0.94);
+      backdrop-filter: blur(6px);
+      border-top: 1px solid rgba(203, 184, 146, 0.22);
+    }
+    html:has(body.preview-detail.has-bake-twin),
+    body.preview-detail.has-bake-twin {
+      overflow: hidden;
     }
     body.has-more-thumb-rail .layout {
       grid-template-columns: minmax(560px, 720px) 1fr;
@@ -6589,6 +6852,8 @@
 
   <!-- 拼图图层画质：晓图引擎本地拷贝（不经 XiaotuHost / 不耦合晓色） -->
   <script src="lib/camera-raw-engine.js"></script>
+  <!-- 详情切图（geo 试点）：DOM → 位图对照；仓库内脚本，无外链 CDN -->
+  <script src="/docs/js/html2canvas.min.js"></script>
   <script>
     /*
      * 页面滚动走 document（scrollingElement）。Cursor 内嵌对 window 深滚曾涂黑/顶空，
@@ -14641,7 +14906,8 @@
       const wrap = slot.querySelector('.t-wrap');
       if (!t || !b || !wrap) return;
       const ww = wrap.clientWidth || 0;
-      if (ww <= 0) return;
+      /* 预览藏主图时宽为 0，勿改角标 left（否则退出预览 Pro+ 漂位） */
+      if (ww < 40) return;
       const text = readCopyFieldText(t).replace(/\n/g, ' ').trim();
       const tw = text ? measureMainTitleWidth(t) : 0;
       const textRight = text ? (ww + Math.min(tw, ww)) / 2 : ww;
@@ -14665,6 +14931,12 @@
       const host = el.closest('.main-slot');
       const copy = el.closest('.copy');
       if (!host || !copy) return;
+      /*
+       * 预览详情会 display:none 藏 .mains / .main-board；此时 clientWidth≈0。
+       * 若仍按假宽贴字号，标题会缩成一截、角标漂走；退出预览也不自动恢复。
+       * 宽不够时直接跳过，保留进预览前的 inline 字号。
+       */
+      if ((copy.clientWidth || 0) < 40 || (host.clientWidth || 0) < 40) return;
       const text = readCopyFieldText(el).replace(/\n/g, ' ').trim();
       const compact = !!host.closest('.mains.compact');
       const cs = getComputedStyle(copy);
@@ -14746,6 +15018,8 @@
       const t = slot.querySelector('.t');
       const b = slot.querySelector('.t-badge');
       if (!t || !b) return;
+      /* 与 fitMainTitleEl 同：预览藏主图时勿按假宽改角标字号 */
+      if ((slot.clientWidth || 0) < 40) return;
       const titleFs = parseFloat(getComputedStyle(t).fontSize) || 40;
       const slotW = Math.max(120, slot.clientWidth || 480);
       const minForFeed120 = 9 * (slotW / 120);
@@ -17276,6 +17550,29 @@
       requestAnimationFrame(() => {
         try { paintStageSlots(); } catch (_ePaint) { /* ignore */ }
       });
+      /* 预览切图双胞胎：壳宽随手机/电脑同步，并重算切带 */
+      try {
+        const twin = document.getElementById('bakeTwinPhone');
+        if (twin) {
+          twin.classList.toggle('is-pc', detailView === 'pc');
+          const tw = detailView === 'pc' ? TB_DETAIL_PC_PX : TB_DETAIL_PHONE_PX;
+          twin.style.width = tw + 'px';
+          twin.style.minWidth = tw + 'px';
+          twin.style.maxWidth = tw + 'px';
+        }
+      } catch (_eTwinW) { /* ignore */ }
+      if (previewDetail && currentId === 'geo') {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            try {
+              bakeInvalidateDetailSnap();
+              bakeRefresh('geo');
+            } catch (_eBakeView) {
+              console.warn('[bake-twin]', _eBakeView);
+            }
+          }, 280);
+        });
+      }
     }
 
     /** 定位舞台上正在编辑的那块真实图槽（用于预览同像素尺寸） */
@@ -18811,6 +19108,7 @@
       syncPreviewUi();
 
       if (p.designOnly) {
+        document.body.classList.remove('has-bake-twin', 'has-bake-rail');
         renderFrameSpecDesign();
         return;
       }
@@ -18821,9 +19119,23 @@
           <span class="hint" id="detailViewHint"></span>
         </div>
         <div class="detail-with-rail">
-          <div class="phone${detailView === 'pc' ? ' is-pc' : ''}" id="detailFrame">
-            <div class="phone-h">详情长图 · ${esc(p.name)} · 同一套叙事</div>
-            <div class="detail">${commonBlocks(p)}</div>
+          <div class="detail-twin-pair">
+            <div class="phone${detailView === 'pc' ? ' is-pc' : ''}" id="detailFrame">
+              <div class="phone-h">详情设计 · ${esc(p.name)}</div>
+              <div class="detail">${commonBlocks(p)}</div>
+            </div>
+            ${p.id === 'geo' ? `
+            <div class="phone bake-twin-phone${detailView === 'pc' ? ' is-pc' : ''}" id="bakeTwinPhone" aria-label="切图双胞胎对照">
+              <div class="bake-twin-col" id="bakeTwinCol"></div>
+              <div class="bake-twin-foot">
+                <span class="bake-twin-foot-title">切图双胞胎</span>
+                <span class="bake-twin-toolbar">
+                  <button type="button" data-bake-act="sync">对齐</button>
+                  <button type="button" data-bake-act="all">全部重新生成</button>
+                </span>
+                <p class="bake-twin-status" id="bakeTwinStatus"></p>
+              </div>
+            </div>` : ''}
           </div>
           <aside class="more-thumb-rail editor-only" id="moreThumbRail" hidden aria-label="更多作品缩略图排序">
             <p class="mtr-head">更多作品</p>
@@ -18832,7 +19144,12 @@
           </aside>
         </div>
       `;
+      document.body.classList.toggle('has-bake-twin', p.id === 'geo');
+      document.body.classList.remove('has-bake-rail');
       bindStageEditors();
+      if (p.id === 'geo') {
+        try { initBakeRail(p.id); } catch (_eBake) { console.warn('[bake-twin]', _eBake); }
+      }
       const modular = !!(p.detailFull || p.detailModules);
       const isYuehua = !!(p.custom);
       document.getElementById('side').innerHTML = modular ? `
@@ -22658,6 +22975,22 @@
        * 轻量走一遍 paint：够清晰的槽只刷新样式；明显偏糊的才补合成。 */
       if (previewDetail) {
         try { paintStageSlots(); } catch (_ePaint) { /* ignore */ }
+        /* geo 切图双胞胎只在预览态：等预览样式落地后再分区对齐 */
+        if (currentId === 'geo') {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              try { bakeRefresh('geo'); } catch (_eBakePv) { console.warn('[bake-twin]', _eBakePv); }
+            }, 220);
+          });
+        }
+      } else {
+        try { bakeInvalidateDetailSnap(); } catch (_eBakeOut) { /* ignore */ }
+        /* 退出预览：主图区重新显示后再贴一次标题/角标（防进预览时假宽算坏残留） */
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            try { fitAllMainTitles(); } catch (_eFitOut) { /* ignore */ }
+          });
+        });
       }
     }
     document.getElementById('btnPreviewDetail').addEventListener('click', () => {
@@ -22976,16 +23309,22 @@
           }
           return;
         }
-        if (clampViewH(it.viewH) >= 1200 && (it.viewHPc == null || clampViewH(it.viewHPc) >= 1200)) return;
+        /* 须对照原图整表高度：仅「两边都 ≥1200」仍可能矮一截被 cover 裁掉（实踩 viewHPc=2832 / 原图 3872） */
         try {
           const nat = await loadImageNaturalSize(it.src);
           const phoneH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PHONE_PX);
           const pcH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PC_PX);
+          const curPhone = clampViewH(it.viewH);
+          const curPc =
+            it.viewHPc != null && it.viewHPc !== '' ? clampViewH(it.viewHPc) : curPhone;
+          const phoneCrop = curPhone < phoneH - 4;
+          const pcCrop = curPc < pcH - 4;
+          if (!phoneCrop && !pcCrop) return;
           writeViewH(it, phoneH, 'phone');
           writeViewH(it, pcH, 'pc');
           saveStore();
           if (currentId === pid) render(pid, { skipLiveFlush: true });
-          setSaveHint('场景列表长图已改为整表高度');
+          setSaveHint('场景列表长图已改为整表高度（消除 cover 裁切）');
         } catch (_e) {
           await fillGeoScaleCatalogLong({ silent: true, forceFullHeight: true, pid });
         }
@@ -23008,6 +23347,1137 @@
         });
       }
     } catch (e) { /* ignore */ }
+
+    /* ========== geo 详情切图双胞胎（同尺寸并排对照；文默认烤图） ========== */
+    const BAKE_PREVIEW_CACHE = Object.create(null);
+    const BAKE_EXPORT_W = 750;
+    /** 低于此高度的切带并入下方（末条并入上方），避免「细条」单独成图 */
+    const BAKE_MIN_BAND_H = 56;
+    /** 单区过高则按此上限拆成 a/b/c…，避免单图过高加载慢 */
+    const BAKE_MAX_BAND_H = 1200;
+    let _bakeZonesCache = [];
+    let _bakeBusy = false;
+    let _bakeSyncTimer = 0;
+    /** 整页详情一次快照，再按切带裁切（保间距、保比例） */
+    let _bakeDetailSnap = null;
+    /** 详情内容指纹：变了则废掉全部烤图缓存，保证更新后可重生成 */
+    let _bakeContentFp = '';
+
+    function bakeRegistryBag(pid) {
+      const bag = productBag(pid);
+      if (!bag.bakeRegistry || typeof bag.bakeRegistry !== 'object') {
+        bag.bakeRegistry = { version: 1, nextSeq: 1, byKey: {} };
+      }
+      if (!bag.bakeRegistry.byKey || typeof bag.bakeRegistry.byKey !== 'object') {
+        bag.bakeRegistry.byKey = {};
+      }
+      if (!(bag.bakeRegistry.nextSeq >= 1)) bag.bakeRegistry.nextSeq = 1;
+      return bag.bakeRegistry;
+    }
+
+    function bakeStableId(pid, key) {
+      const reg = bakeRegistryBag(pid);
+      const k = String(key || '');
+      if (reg.byKey[k]) return reg.byKey[k];
+      const n = reg.nextSeq++;
+      const id = String(pid) + '-z' + String(n).padStart(3, '0');
+      reg.byKey[k] = id;
+      try { saveStore(); } catch (_e) { /* ignore */ }
+      return id;
+    }
+
+    function bakeSetStatus(msg, isErr) {
+      const el = document.getElementById('bakeTwinStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('is-err', !!isErr);
+    }
+
+    function bakeElVisible(el) {
+      if (!el || !el.isConnected) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 2 && r.height > 2;
+    }
+
+    function bakeInvalidateDetailSnap() {
+      _bakeDetailSnap = null;
+    }
+
+    function bakeClearPreviewCache() {
+      Object.keys(BAKE_PREVIEW_CACHE).forEach((k) => {
+        delete BAKE_PREVIEW_CACHE[k];
+      });
+      bakeInvalidateDetailSnap();
+    }
+
+    /** 详情结构/贴图指纹：高度、区键、长图尺寸变了就要重烤 */
+    function bakeContentFingerprint(pid) {
+      const frame = document.getElementById('detailFrame');
+      const detail = frame && frame.querySelector('.detail');
+      if (!detail) return '';
+      const imgs = [...detail.querySelectorAll('img')]
+        .map((im) => {
+          const src = String(im.currentSrc || im.src || '').slice(-48);
+          return src + '@' + (im.naturalWidth || 0) + 'x' + (im.naturalHeight || 0);
+        })
+        .join('|');
+      const keys = (_bakeZonesCache || []).map((z) => z.id + ':' + z.key).join(',');
+      return [
+        String(pid || currentId || ''),
+        detailView,
+        Math.round(detail.scrollHeight || 0),
+        Math.round(detail.offsetWidth || 0),
+        keys,
+        imgs
+      ].join('::');
+    }
+
+    function bakeMaybeInvalidateByContent(pid) {
+      const fp = bakeContentFingerprint(pid);
+      if (_bakeContentFp && fp && fp !== _bakeContentFp) {
+        bakeClearPreviewCache();
+      }
+      _bakeContentFp = fp;
+      return fp;
+    }
+
+    async function bakeWaitDetailImages(timeoutMs) {
+      const frame = document.getElementById('detailFrame');
+      const detail = frame && frame.querySelector('.detail');
+      if (!detail) return;
+      const imgs = [...detail.querySelectorAll('img')].filter((im) => {
+        const src = im.currentSrc || im.src;
+        return !!(src && String(src).trim());
+      });
+      const deadline = Date.now() + Math.max(800, Number(timeoutMs) || 8000);
+      await Promise.all(
+        imgs.map(
+          (im) =>
+            new Promise((resolve) => {
+              if (im.complete && im.naturalWidth > 0) return resolve();
+              const done = () => resolve();
+              im.addEventListener('load', done, { once: true });
+              im.addEventListener('error', done, { once: true });
+              const tick = () => {
+                if (im.complete && im.naturalWidth > 0) return resolve();
+                if (Date.now() >= deadline) return resolve();
+                setTimeout(tick, 80);
+              };
+              setTimeout(tick, 80);
+            })
+        )
+      );
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+
+    /**
+     * 规模等长图若 viewH 矮于整表，cover 会裁掉底部 → 左右双胞胎都「断档」。
+     * 烤图前自动抬到整表高度（只抬矮的，不压已手动拖高）。
+     * 只改槽 DOM，禁止整页 render，避免烤图链路递归。
+     */
+    async function bakeEnsureLongRegionHeights(pid) {
+      const id = pid || currentId;
+      if (id !== 'geo' && id !== 'port') return false;
+      const bag = productBag(id);
+      const scale = bag.regions && bag.regions.scale;
+      const items = (scale && scale.items) || [];
+      let changed = false;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it || !it.src) continue;
+        try {
+          const nat = await loadImageNaturalSize(it.src);
+          const phoneH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PHONE_PX);
+          const pcH = naturalViewHForWidth(nat.w, nat.h, TB_DETAIL_PC_PX);
+          const curPhone = clampViewH(it.viewH);
+          const hasPc = it.viewHPc != null && it.viewHPc !== '';
+          const curPc = hasPc ? clampViewH(it.viewHPc) : curPhone;
+          if (curPhone < phoneH - 4) {
+            writeViewH(it, phoneH, 'phone');
+            changed = true;
+          }
+          if (!hasPc || curPc < pcH - 4) {
+            writeViewH(it, pcH, 'pc');
+            changed = true;
+          }
+        } catch (_eNat) { /* ignore */ }
+      }
+      if (!changed) return false;
+      try { saveStore(); } catch (_eSave) { /* ignore */ }
+      if (currentId === id) {
+        try {
+          const liveH = readViewH(
+            items.find((x) => x && x.src) || items[0],
+            detailView
+          );
+          document
+            .querySelectorAll('[data-region-block="scale"] .pic-slot')
+            .forEach((slot) => {
+              slot.style.height = liveH + 'px';
+              slot.style.setProperty('--dyn-view-h', liveH + 'px');
+              const card = slot.closest('.dyn-pic');
+              const val = card && card.querySelector('.h-val');
+              if (val) val.textContent = viewHLabel(liveH);
+              const it = findRegionItem(id, 'scale', slot.getAttribute('data-key') || 'scale-catalog-long')
+                || items.find((x) => x && x.src);
+              const img = slot.querySelector('img.fg');
+              if (img && it) {
+                try { applyImg(img, it); } catch (_eImg) { /* ignore */ }
+              }
+            });
+        } catch (_eDom) { /* ignore */ }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        await bakeWaitDetailImages(6000);
+      }
+      return true;
+    }
+
+    function bakeCollectZones(pid) {
+      const frame = document.getElementById('detailFrame');
+      const detail = frame && frame.querySelector('.detail');
+      if (!detail) return [];
+      const zones = [];
+      const push = (key, label, el) => {
+        if (!el) return;
+        /* 预览态只收录买家看得见的块（.bh / 空槽等已被预览 CSS 藏掉） */
+        if (!bakeElVisible(el)) return;
+        const id = bakeStableId(pid, key);
+        el.setAttribute('data-bake-id', id);
+        el.setAttribute('data-bake-key', key);
+        zones.push({ id: id, key: key, label: label, el: el });
+      };
+
+      const important = detail.querySelector(':scope > .block.important');
+      if (important) push('important', '拍前看清', important);
+
+      const ovBoard = detail.querySelector('[data-overview-board="1"]');
+      if (ovBoard) {
+        /* 用 ov-slot：预览里无 card 顶栏，双胞胎对齐买家所见 */
+        ovBoard.querySelectorAll('.ov-slot').forEach((slot, i) => {
+          push('overview:' + i, '总览 ' + (i + 1), slot);
+        });
+        const bridge = ovBoard.querySelector('.ov-bridge');
+        if (bridge) push('overview:bridge', '桥接文案', bridge);
+      }
+
+      detail.querySelectorAll(':scope > [data-region-block]').forEach((block) => {
+        const rid = block.getAttribute('data-region-block') || 'region';
+        const h3 = block.querySelector(':scope > h3');
+        let hint = null;
+        block.querySelectorAll(':scope > p').forEach((p) => {
+          if (!p.classList.contains('region-foot') && !hint) hint = p;
+        });
+        /* 预览会藏 .bh，不收录 */
+        if (h3) push('region:' + rid + ':h3', rid + '·标题', h3);
+        if (hint) push('region:' + rid + ':hint', rid + '·说明', hint);
+        block.querySelectorAll('.dyn-list > .dyn-pic').forEach((pic) => {
+          const item = pic.getAttribute('data-item') || '';
+          const ord = pic.getAttribute('data-ord') || '';
+          const key = 'region:' + rid + ':item:' + (item || ('ord-' + ord));
+          push(key, rid + '·图' + (ord || item || ''), pic);
+        });
+        block.querySelectorAll('.dyn-list > .dyn-divider').forEach((div) => {
+          const iid = div.getAttribute('data-item') || 'd';
+          push('region:' + rid + ':divider:' + iid, rid + '·分割', div);
+        });
+        const foot = block.querySelector(':scope > .region-foot');
+        if (foot) push('region:' + rid + ':foot', rid + '·脚注', foot);
+      });
+
+      /* 必须 :scope > ：mod-bar 里也有 data-mod-id=series/shopNote 的零尺寸节点，会被 querySelector 先命中 */
+      const series = detail.querySelector(':scope > .block.shop-rec, :scope > .block[data-mod-id="series"]');
+      if (series) push('series', '店长推荐', series);
+      const note = detail.querySelector(':scope > .block[data-mod-id="shopNote"]');
+      if (note) push('shopNote', '重要说明', note);
+
+      return bakeNormalizeBands(zones, detail);
+    }
+
+    /**
+     * 细条合并 + 切带顶底相接（吃进设计间距），保证竖向拼起来不丢空隙。
+     */
+    function bakeNormalizeBands(rawZones, detail) {
+      if (!detail || !rawZones.length) return rawZones || [];
+      const detailRect = detail.getBoundingClientRect();
+      const detailH = Math.max(
+        detail.offsetHeight,
+        detail.scrollHeight,
+        Math.round(detailRect.height)
+      );
+
+      const list = rawZones
+        .map((z) => {
+          const r = z.el.getBoundingClientRect();
+          const top = Math.round(r.top - detailRect.top);
+          const h = Math.max(1, Math.round(r.height));
+          return {
+            id: z.id,
+            key: z.key,
+            label: z.label,
+            el: z.el,
+            contentTop: top,
+            contentH: h,
+            bandTop: top,
+            bandH: h
+          };
+        })
+        .filter((z) => z.contentH > 0)
+        .sort((a, b) => a.contentTop - b.contentTop || a.contentH - b.contentH);
+
+      /* 细条并入下方；末条细条并入上方 */
+      let i = 0;
+      while (i < list.length) {
+        if (list[i].contentH >= BAKE_MIN_BAND_H) {
+          i += 1;
+          continue;
+        }
+        if (i + 1 < list.length) {
+          const cur = list[i];
+          const next = list[i + 1];
+          next.label = cur.label + ' + ' + next.label;
+          next.key = cur.key + '+' + next.key;
+          next.contentTop = Math.min(cur.contentTop, next.contentTop);
+          next.contentH =
+            Math.max(cur.contentTop + cur.contentH, next.contentTop + next.contentH) -
+            next.contentTop;
+          list.splice(i, 1);
+          continue;
+        }
+        if (i > 0) {
+          const cur = list[i];
+          const prev = list[i - 1];
+          prev.label = prev.label + ' + ' + cur.label;
+          prev.key = prev.key + '+' + cur.key;
+          prev.contentH =
+            Math.max(prev.contentTop + prev.contentH, cur.contentTop + cur.contentH) -
+            prev.contentTop;
+          list.splice(i, 1);
+          break;
+        }
+        i += 1;
+      }
+
+      /* 切带首尾相接：上一区底 = 下一区顶，间距归入上一区；首区顶贴 0，末区底贴详情底 */
+      for (let j = 0; j < list.length; j++) {
+        const top = j === 0 ? 0 : list[j].contentTop;
+        const bottom =
+          j < list.length - 1
+            ? list[j + 1].contentTop
+            : detailH;
+        list[j].bandTop = Math.max(0, top);
+        list[j].bandH = Math.max(1, bottom - list[j].bandTop);
+      }
+
+      /* 过高切带拆成 a/b/c…（稳定基号 + 后缀，废号不复用） */
+      const split = bakeSplitTallBands(list);
+
+      split.forEach((z) => {
+        if (z.el && !z.splitBase) {
+          z.el.setAttribute('data-bake-id', z.id);
+          z.el.setAttribute('data-bake-key', z.key);
+        }
+      });
+      return split;
+    }
+
+    function bakeSplitTallBands(list) {
+      const out = [];
+      const letters = 'abcdefghijklmnopqrstuvwxyz';
+      (list || []).forEach((z) => {
+        if (!(z.bandH > BAKE_MAX_BAND_H)) {
+          out.push(z);
+          return;
+        }
+        const chunks = [];
+        let top = z.bandTop;
+        let remain = z.bandH;
+        while (remain > 0) {
+          let h = Math.min(remain, BAKE_MAX_BAND_H);
+          /* 余下若成细条，并入本段，避免末片过矮 */
+          if (remain > h && remain - h < BAKE_MIN_BAND_H) h = remain;
+          chunks.push({ top: top, h: h });
+          top += h;
+          remain -= h;
+        }
+        chunks.forEach((c, idx) => {
+          const suffix = letters[idx] || ('p' + (idx + 1));
+          out.push({
+            id: z.id + suffix,
+            key: z.key + ':slice:' + suffix,
+            label: z.label + ' ·' + (idx + 1) + '/' + chunks.length,
+            el: z.el,
+            contentTop: z.contentTop,
+            contentH: z.contentH,
+            bandTop: c.top,
+            bandH: c.h,
+            splitBase: z.id,
+            splitIdx: idx
+          });
+        });
+      });
+      return out;
+    }
+
+    function bakeSlotHtml(z) {
+      const cached = BAKE_PREVIEW_CACHE[z.id];
+      const ready = cached ? ' is-ready' : '';
+      const genLabel = cached ? '重新生成' : '生成切图';
+      const img = cached ? ('<img alt="" src="' + cached + '" />') : '';
+      return (
+        '<div class="bake-twin-slot' + ready + '" data-bake-slot="' + esc(z.id) + '">' +
+          img +
+          '<div class="bt-placeholder">' +
+            '<div class="bt-id">' + esc(z.id) + '</div>' +
+            '<div class="bt-label">' + esc(z.label) + '</div>' +
+            '<div class="bt-actions">' +
+              '<button type="button" data-bake-one="' + esc(z.id) + '">' + genLabel + '</button>' +
+              (cached ? ('<button type="button" data-bake-dl="' + esc(z.id) + '">下载</button>') : '') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function bakeBuildTwinSlots(zones) {
+      const col = document.getElementById('bakeTwinCol');
+      if (!col) return;
+      col.innerHTML = zones.map(bakeSlotHtml).join('');
+    }
+
+    /**
+     * 按实况重测切带。图高/电脑端回流后旧 bandTop 会漂，导致左右对不齐、烤图像素错位。
+     * 切带坐标变了则作废对应预览缓存，避免用旧裁切图硬套新槽。
+     */
+    function bakeRemeasureBands(pid) {
+      if (!document.body.classList.contains('preview-detail')) return false;
+      const id = pid || currentId;
+      if (id !== 'geo') return false;
+      const prev = _bakeZonesCache || [];
+      const next = bakeCollectZones(id);
+      const prevMap = Object.create(null);
+      prev.forEach((z) => { prevMap[z.id] = z; });
+      next.forEach((z) => {
+        const old = prevMap[z.id];
+        if (!old || !BAKE_PREVIEW_CACHE[z.id]) return;
+        if (
+          Math.abs((old.bandTop || 0) - (z.bandTop || 0)) > 2 ||
+          Math.abs((old.bandH || 0) - (z.bandH || 0)) > 2
+        ) {
+          delete BAKE_PREVIEW_CACHE[z.id];
+          bakeInvalidateDetailSnap();
+        }
+      });
+      const sameIds =
+        prev.length === next.length &&
+        prev.every((z, i) => z.id === next[i].id);
+      _bakeZonesCache = next;
+      if (!sameIds) {
+        bakeBuildTwinSlots(next);
+      } else {
+        /* id 未变也可能因坐标作废了图，需重刷槽 DOM */
+        let needPaint = false;
+        next.forEach((z) => {
+          const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+          const hasImg = !!(slot && slot.querySelector('img'));
+          const cached = !!BAKE_PREVIEW_CACHE[z.id];
+          if (hasImg !== cached) needPaint = true;
+        });
+        if (needPaint) bakeBuildTwinSlots(next);
+      }
+      return true;
+    }
+
+    function bakeSyncTwinLayout(opts) {
+      const frame = document.getElementById('detailFrame');
+      const twinPhone = document.getElementById('bakeTwinPhone');
+      const col = document.getElementById('bakeTwinCol');
+      const detail = frame && frame.querySelector('.detail');
+      if (!frame || !twinPhone || !col || !detail) return;
+
+      if (!(opts && opts.skipRemeasure)) {
+        try { bakeRemeasureBands(currentId); } catch (_eRm) { /* ignore */ }
+      }
+
+      /* 双胞胎壳与设计壳同宽（用约定像素，避免切端瞬间 offsetWidth 仍是旧值） */
+      const isPc = frame.classList.contains('is-pc') || detailView === 'pc';
+      const tw = isPc ? TB_DETAIL_PC_PX : TB_DETAIL_PHONE_PX;
+      twinPhone.classList.toggle('is-pc', isPc);
+      twinPhone.style.width = tw + 'px';
+      twinPhone.style.minWidth = tw + 'px';
+      twinPhone.style.maxWidth = tw + 'px';
+
+      const detailRect = detail.getBoundingClientRect();
+      const detailH = Math.max(detail.offsetHeight, detail.scrollHeight, Math.round(detailRect.height));
+      col.style.minHeight = detailH + 'px';
+      col.style.height = detailH + 'px';
+      col.style.width = '100%';
+
+      _bakeZonesCache.forEach((z) => {
+        const slot = col.querySelector('[data-bake-slot="' + z.id + '"]');
+        if (!slot) return;
+        /* 用切带（已吃间距、已并细条），左右无缝对齐 */
+        const top = Math.max(0, Math.round(z.bandTop != null ? z.bandTop : 0));
+        const h = Math.max(1, Math.round(z.bandH != null ? z.bandH : 8));
+        slot.style.top = top + 'px';
+        slot.style.height = h + 'px';
+      });
+    }
+
+    function bakeScheduleSync() {
+      clearTimeout(_bakeSyncTimer);
+      _bakeSyncTimer = setTimeout(() => {
+        try { bakeSyncTwinLayout(); } catch (_e) { /* ignore */ }
+      }, 120);
+    }
+
+    function bakePaintSlot(zoneId) {
+      const slot = document.querySelector('[data-bake-slot="' + zoneId + '"]');
+      if (!slot) return;
+      const z = _bakeZonesCache.find((x) => x.id === zoneId) || { id: zoneId, label: zoneId };
+      const html = bakeSlotHtml(z);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      const next = tmp.firstElementChild;
+      if (!next) return;
+      next.style.top = slot.style.top;
+      next.style.height = slot.style.height;
+      slot.replaceWith(next);
+    }
+
+    function bakeScrollRoots() {
+      const stage = document.querySelector('.stage');
+      return {
+        stage: stage,
+        stageTop: stage ? stage.scrollTop : 0,
+        stageLeft: stage ? stage.scrollLeft : 0,
+        winX: window.scrollX || 0,
+        winY: window.scrollY || 0
+      };
+    }
+
+    function bakeRestoreScroll(saved) {
+      if (!saved) return;
+      try {
+        if (saved.stage) {
+          saved.stage.scrollTop = saved.stageTop;
+          saved.stage.scrollLeft = saved.stageLeft;
+        }
+        window.scrollTo(saved.winX, saved.winY);
+      } catch (_e) { /* ignore */ }
+    }
+
+    function bakeDetailWidthPx() {
+      const frame = document.getElementById('detailFrame');
+      if (frame && frame.classList.contains('is-pc')) return TB_DETAIL_PC_PX;
+      if (detailView === 'pc') return TB_DETAIL_PC_PX;
+      return TB_DETAIL_PHONE_PX;
+    }
+
+    function bakeParseObjectPosition(cs, scaledW, scaledH, dispW, dispH) {
+      const pos = String((cs && cs.objectPosition) || '50% 0%');
+      const posParts = pos.trim().split(/\s+/);
+      const parsePos = (token, axisSize, boxSize, scaled) => {
+        if (!token || token.endsWith('%')) {
+          const pct = token ? parseFloat(token) / 100 : axisSize === 'x' ? 0.5 : 0;
+          return (boxSize - scaled) * (Number.isFinite(pct) ? pct : 0);
+        }
+        return parseFloat(token) || 0;
+      };
+      return {
+        offX: parsePos(posParts[0], 'x', dispW, scaledW),
+        offY: parsePos(posParts[1] || '0%', 'y', dispH, scaledH)
+      };
+    }
+
+    function bakeListCoverOverlaps(detail, bandTop, bandH, minOverlapRatio) {
+      if (!detail) return [];
+      const minR = minOverlapRatio == null ? 0.12 : minOverlapRatio;
+      const dRect = detail.getBoundingClientRect();
+      const out = [];
+      detail.querySelectorAll('img').forEach((img) => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const cs = getComputedStyle(img);
+        if (cs.objectFit !== 'cover') return;
+        const ir = img.getBoundingClientRect();
+        if (ir.width < 8 || ir.height < 8) return;
+        const imgTop = ir.top - dRect.top;
+        const imgBottom = imgTop + ir.height;
+        const overlap = Math.min(bandTop + bandH, imgBottom) - Math.max(bandTop, imgTop);
+        if (overlap < Math.max(8, bandH * minR)) return;
+        out.push({ img: img, ir: ir, imgTop: imgTop, overlap: overlap, cs: cs });
+      });
+      out.sort((a, b) => b.overlap - a.overlap);
+      return out;
+    }
+
+    /**
+     * 把 cover 图按可见数学画进切带画布（可叠在 html2canvas 底图上，修标题+长图交界压扁）。
+     */
+    function bakeDrawCoverOverlapOnCtx(ctx, hit, bandTop, bandH, outW, outH) {
+      if (!ctx || !hit || !hit.img) return false;
+      const img = hit.img;
+      const dispW = hit.ir.width;
+      const dispH = hit.ir.height;
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      const coverScale = Math.max(dispW / natW, dispH / natH);
+      const scaledW = natW * coverScale;
+      const scaledH = natH * coverScale;
+      const offs = bakeParseObjectPosition(hit.cs, scaledW, scaledH, dispW, dispH);
+      const y0 = bandTop - hit.imgTop;
+      const srcY0 = (y0 - offs.offY) / coverScale;
+      const srcY1 = (y0 + bandH - offs.offY) / coverScale;
+      const srcX0 = (0 - offs.offX) / coverScale;
+      const srcX1 = (dispW - offs.offX) / coverScale;
+      const sx = Math.max(0, srcX0);
+      const sy = Math.max(0, srcY0);
+      const sw = Math.min(natW - sx, Math.max(1, srcX1 - srcX0));
+      const sh = Math.min(natH - sy, Math.max(1, srcY1 - srcY0));
+      if (!(sw > 0 && sh > 0)) return false;
+      const dx = ((sx * coverScale + offs.offX) / dispW) * outW;
+      const dy = ((sy * coverScale + offs.offY - y0) / bandH) * outH;
+      const dw = (sw * coverScale / dispW) * outW;
+      const dh = (sh * coverScale / bandH) * outH;
+      try {
+        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+        return true;
+      } catch (_eDraw) {
+        return false;
+      }
+    }
+
+    /**
+     * object-fit:cover + top 的可见区 → 原图像素裁切（规模长图等，避免 html2canvas 缩错）。
+     * 切带与图高度重合不足时返回 null，改走切带截取 + cover 叠绘。
+     */
+    function bakeCaptureBandFromCoverImg(detail, bandTop, bandH, cssW, exportScale, minOverlapRatio) {
+      const hits = bakeListCoverOverlaps(detail, bandTop, bandH, minOverlapRatio == null ? 0.85 : minOverlapRatio);
+      if (!hits.length) return null;
+      const best = hits[0];
+      if (best.overlap < bandH * (minOverlapRatio == null ? 0.85 : minOverlapRatio)) return null;
+
+      const outW = Math.max(1, Math.round(cssW * exportScale));
+      const outH = Math.max(1, Math.round(bandH * exportScale));
+      const out = document.createElement('canvas');
+      out.width = outW;
+      out.height = outH;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, outW, outH);
+      if (!bakeDrawCoverOverlapOnCtx(ctx, best, bandTop, bandH, outW, outH)) return null;
+      return out.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function bakeOverlayCoversOnDataUrl(detail, dataUrl, bandTop, bandH, cssW, exportScale) {
+      if (!dataUrl) return null;
+      const hits = bakeListCoverOverlaps(detail, bandTop, bandH, 0.08);
+      if (!hits.length) return dataUrl;
+      const outW = Math.max(1, Math.round(cssW * exportScale));
+      const outH = Math.max(1, Math.round(bandH * exportScale));
+      const baseImg = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('bake-base-decode'));
+        im.src = dataUrl;
+      });
+      const out = document.createElement('canvas');
+      out.width = outW;
+      out.height = outH;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(baseImg, 0, 0, outW, outH);
+      hits.forEach((hit) => {
+        bakeDrawCoverOverlapOnCtx(ctx, hit, bandTop, bandH, outW, outH);
+      });
+      return out.toDataURL('image/jpeg', 0.92);
+    }
+
+    function bakeParseTransformScale(cs) {
+      const t = String((cs && cs.transform) || 'none');
+      if (!t || t === 'none') return 1;
+      const m = t.match(/matrix\(([^)]+)\)/);
+      if (m) {
+        const parts = m[1].split(',').map((x) => parseFloat(x.trim()));
+        const sx = Math.hypot(parts[0] || 0, parts[1] || 0);
+        return sx > 0.001 ? sx : 1;
+      }
+      const s = t.match(/scale\(\s*([-\d.]+)/);
+      return s ? parseFloat(s[1]) || 1 : 1;
+    }
+
+    function bakeParseTransformOriginPx(cs, dw, dh) {
+      const raw = String((cs && cs.transformOrigin) || '50% 50%')
+        .trim()
+        .split(/\s+/);
+      const parse = (tok, size) => {
+        if (!tok) return size * 0.5;
+        if (tok.endsWith('%')) return (size * parseFloat(tok)) / 100;
+        const n = parseFloat(tok);
+        return Number.isFinite(n) ? n : size * 0.5;
+      };
+      return { ox: parse(raw[0], dw), oy: parse(raw[1] || raw[0], dh) };
+    }
+
+    /**
+     * html2canvas 不会正确画 object-fit:cover，且忽略取景 scale 时易用错尺寸。
+     * 必须用布局盒（offsetWidth/Height），禁止 getBoundingClientRect（含 scale 后变大）。
+     * 流程：cover/contain → 可选 CSS filter → 按 transform-origin 做 scale → 裁进布局盒。
+     */
+    function bakeRasterizeFitImgToDataUrl(liveImg) {
+      if (!liveImg || !liveImg.naturalWidth || !liveImg.naturalHeight) return null;
+      const cs = getComputedStyle(liveImg);
+      const fit = cs.objectFit || 'fill';
+      if (fit !== 'cover' && fit !== 'contain') return null;
+      /* 布局盒：与 overflow:hidden 父级裁切一致；勿用 getBoundingClientRect（会被 scale 放大） */
+      const dw = Math.max(1, Math.round(liveImg.offsetWidth || liveImg.clientWidth || 0));
+      const dh = Math.max(1, Math.round(liveImg.offsetHeight || liveImg.clientHeight || 0));
+      if (dw < 2 || dh < 2) return null;
+      const natW = liveImg.naturalWidth;
+      const natH = liveImg.naturalHeight;
+      const coverScale =
+        fit === 'contain' ? Math.min(dw / natW, dh / natH) : Math.max(dw / natW, dh / natH);
+      const scaledW = natW * coverScale;
+      const scaledH = natH * coverScale;
+      const offs = bakeParseObjectPosition(cs, scaledW, scaledH, dw, dh);
+      const sx = Math.max(0, -offs.offX / coverScale);
+      const sy = Math.max(0, -offs.offY / coverScale);
+      const sw = Math.min(natW - sx, Math.max(1, dw / coverScale));
+      const sh = Math.min(natH - sy, Math.max(1, dh / coverScale));
+
+      const base = document.createElement('canvas');
+      base.width = dw;
+      base.height = dh;
+      const bctx = base.getContext('2d');
+      bctx.fillStyle = '#050505';
+      bctx.fillRect(0, 0, dw, dh);
+      try {
+        bctx.drawImage(liveImg, sx, sy, sw, sh, 0, 0, dw, dh);
+      } catch (_e) {
+        return null;
+      }
+
+      const zoom = bakeParseTransformScale(cs);
+      const origin = bakeParseTransformOriginPx(cs, dw, dh);
+      const out = document.createElement('canvas');
+      out.width = dw;
+      out.height = dh;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(0, 0, dw, dh);
+      try {
+        if (cs.filter && cs.filter !== 'none') ctx.filter = cs.filter;
+        if (Math.abs(zoom - 1) < 0.002) {
+          ctx.drawImage(base, 0, 0);
+        } else {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, dw, dh);
+          ctx.clip();
+          ctx.translate(origin.ox, origin.oy);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-origin.ox, -origin.oy);
+          ctx.drawImage(base, 0, 0);
+          ctx.restore();
+        }
+        ctx.filter = 'none';
+      } catch (_e2) {
+        return null;
+      }
+      return { dataUrl: out.toDataURL('image/png'), w: dw, h: dh };
+    }
+
+    function bakePrepCloneFitImgs(detail, clone) {
+      const liveImgs = detail.querySelectorAll('img');
+      const cloneImgs = clone.querySelectorAll('img');
+      for (let i = 0; i < cloneImgs.length; i++) {
+        const live = liveImgs[i];
+        const cl = cloneImgs[i];
+        if (!live || !cl) continue;
+        const baked = bakeRasterizeFitImgToDataUrl(live);
+        if (baked) {
+          cl.src = baked.dataUrl;
+          /* 位图已是布局盒所见；铺满父级，清掉取景 transform/filter 避免二次缩放 */
+          cl.style.setProperty('object-fit', 'fill', 'important');
+          cl.style.setProperty('object-position', '0 0', 'important');
+          cl.style.setProperty('transform', 'none', 'important');
+          cl.style.setProperty('filter', 'none', 'important');
+          cl.style.setProperty('width', '100%', 'important');
+          cl.style.setProperty('height', '100%', 'important');
+          cl.style.setProperty('left', '0', 'important');
+          cl.style.setProperty('top', '0', 'important');
+          cl.style.setProperty('right', '0', 'important');
+          cl.style.setProperty('bottom', '0', 'important');
+          cl.style.setProperty('max-width', 'none', 'important');
+          cl.style.setProperty('max-height', 'none', 'important');
+          cl.removeAttribute('srcset');
+        } else {
+          const src = live.currentSrc || live.src;
+          if (src) cl.src = src;
+        }
+      }
+    }
+
+    function bakeEnsureExactCanvasSize(canvas, outW, outH) {
+      const tw = Math.max(1, Math.round(outW));
+      const th = Math.max(1, Math.round(outH));
+      if (canvas.width === tw && canvas.height === th) return canvas;
+      const out = document.createElement('canvas');
+      out.width = tw;
+      out.height = th;
+      const ctx = out.getContext('2d');
+      /* 仅校正 1px 级尺寸差；内容已由 cover 栅格化铺满，禁止再 cover 裁切 */
+      ctx.drawImage(canvas, 0, 0, tw, th);
+      return out;
+    }
+
+    /**
+     * 按分隔线截预览实况：html2canvas y/height 裁切（不离屏 translate，避免错位黑边）。
+     * onclone 里把 cover+取景 scale+filter 先栅格化成铺满位图。
+     */
+    async function bakeHtml2CanvasBand(detail, bandTop, bandH, cssW, exportScale) {
+      if (typeof html2canvas !== 'function') throw new Error('html2canvas 未加载');
+      const y = Math.max(0, Math.round(bandTop));
+      const h = Math.max(1, Math.round(bandH));
+      const w = Math.max(1, Math.round(cssW));
+      const prepList = [];
+      detail.querySelectorAll('img').forEach((img) => {
+        prepList.push(bakeRasterizeFitImgToDataUrl(img));
+      });
+
+      const raw = await html2canvas(detail, {
+        backgroundColor: '#050505',
+        scale: exportScale,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        width: w,
+        height: h,
+        x: 0,
+        y: y,
+        windowWidth: w,
+        windowHeight: Math.max(detail.scrollHeight || 0, y + h),
+        scrollX: 0,
+        scrollY: 0,
+        ignoreElements: function (el) {
+          if (!(el instanceof Element)) return false;
+          if (el.closest && el.closest('#bakeTwinPhone,[data-bake-capture-host]')) return true;
+          return false;
+        },
+        onclone: function (_doc, clonedDetail) {
+          if (!clonedDetail || !clonedDetail.querySelectorAll) return;
+          const imgs = clonedDetail.querySelectorAll('img');
+          for (let i = 0; i < imgs.length; i++) {
+            const baked = prepList[i];
+            const cl = imgs[i];
+            if (!baked || !cl) continue;
+            cl.src = baked.dataUrl;
+            cl.style.setProperty('object-fit', 'fill', 'important');
+            cl.style.setProperty('object-position', '0 0', 'important');
+            cl.style.setProperty('transform', 'none', 'important');
+            cl.style.setProperty('filter', 'none', 'important');
+            cl.style.setProperty('width', '100%', 'important');
+            cl.style.setProperty('height', '100%', 'important');
+            cl.style.setProperty('left', '0', 'important');
+            cl.style.setProperty('top', '0', 'important');
+            cl.style.setProperty('right', '0', 'important');
+            cl.style.setProperty('bottom', '0', 'important');
+            cl.removeAttribute('srcset');
+          }
+        }
+      });
+
+      let canvas = raw;
+      /* 个别环境忽略 y 裁切时，从整页画布再裁 */
+      const expectH = Math.max(1, Math.round(h * exportScale));
+      const expectW = Math.max(1, Math.round(w * exportScale));
+      if (raw.height > expectH * 1.15) {
+        const out = document.createElement('canvas');
+        out.width = expectW;
+        out.height = expectH;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#050505';
+        ctx.fillRect(0, 0, expectW, expectH);
+        const sy = Math.round(y * exportScale);
+        ctx.drawImage(raw, 0, sy, expectW, expectH, 0, 0, expectW, expectH);
+        canvas = out;
+      } else {
+        canvas = bakeEnsureExactCanvasSize(raw, expectW, expectH);
+      }
+      return canvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function bakeCaptureZone(zone) {
+      if (!zone) throw new Error('no-zone');
+      const frame = document.getElementById('detailFrame');
+      const detail = frame && frame.querySelector('.detail');
+      if (!detail) throw new Error('no-detail');
+
+      const savedScroll = bakeScrollRoots();
+      document.body.classList.add('is-baking');
+      try {
+        if (savedScroll.stage) {
+          savedScroll.stage.scrollTop = 0;
+          savedScroll.stage.scrollLeft = 0;
+        }
+        window.scrollTo(0, 0);
+        await bakeWaitDetailImages(8000);
+        try { bakeRemeasureBands(currentId); } catch (_eRm) { /* ignore */ }
+
+        const live = (_bakeZonesCache || []).find((z) => z.id === zone.id) || zone;
+        const bandTop = live.bandTop != null ? live.bandTop : 0;
+        const bandH = Math.max(1, live.bandH != null ? live.bandH : 1);
+        const cssW = bakeDetailWidthPx();
+        const exportScale = Math.min(2.5, Math.max(1.5, BAKE_EXPORT_W / cssW));
+
+        /*
+         * 所见即所得：按分隔线截预览 DOM（含叠字/文案）。
+         * 禁止「整带纯 cover 像素裁切」——会丢掉叠字，且易黑边/压扁。
+         * cover 图先按预览框栅格化，避免 html2canvas 把 object-fit:cover 画成信箱。
+         */
+        const dataUrl = await bakeHtml2CanvasBand(detail, bandTop, bandH, cssW, exportScale);
+        if (!dataUrl) throw new Error('capture-empty');
+        BAKE_PREVIEW_CACHE[live.id] = dataUrl;
+        bakePaintSlot(live.id);
+        bakeSyncTwinLayout({ skipRemeasure: true });
+        return dataUrl;
+      } finally {
+        document.body.classList.remove('is-baking');
+        bakeRestoreScroll(savedScroll);
+      }
+    }
+
+    function bakeDownload(zoneId) {
+      const url = BAKE_PREVIEW_CACHE[zoneId];
+      if (!url) {
+        bakeSetStatus('请先生成再下载', true);
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = zoneId + '.jpg';
+      a.click();
+    }
+
+    async function bakeRunOne(zoneId) {
+      bakeSetStatus('正在生成 ' + zoneId + '…');
+      try {
+        await bakeEnsureLongRegionHeights(currentId);
+        await bakeWaitDetailImages(6000);
+        bakeInvalidateDetailSnap();
+        bakeSyncTwinLayout();
+        bakeMaybeInvalidateByContent(currentId);
+        const zone = _bakeZonesCache.find((z) => z.id === zoneId);
+        if (!zone) {
+          bakeSetStatus('找不到区 ' + zoneId, true);
+          return;
+        }
+        delete BAKE_PREVIEW_CACHE[zoneId];
+        const slot = document.querySelector('[data-bake-slot="' + zoneId + '"]');
+        if (slot) slot.classList.add('is-busy');
+        await bakeCaptureZone(zone);
+        bakeSyncTwinLayout({ skipRemeasure: true });
+        bakeMaybeInvalidateByContent(currentId);
+        bakeSetStatus('已生成 ' + zoneId + ' · 请与左侧同高对照');
+      } catch (e) {
+        console.warn('[bake]', e);
+        bakeSetStatus('失败：' + (e && e.message ? e.message : e), true);
+      } finally {
+        const s2 = document.querySelector('[data-bake-slot="' + zoneId + '"]');
+        if (s2) s2.classList.remove('is-busy');
+      }
+    }
+
+    async function bakeRunAll() {
+      if (_bakeBusy) return;
+      _bakeBusy = true;
+      const btns = document.querySelectorAll('#bakeTwinPhone [data-bake-act]');
+      btns.forEach((b) => { b.disabled = true; });
+      try {
+        bakeSetStatus('准备中：整表高度 + 等图加载…');
+        await bakeEnsureLongRegionHeights(currentId);
+        await bakeWaitDetailImages(10000);
+        bakeClearPreviewCache();
+        bakeInvalidateDetailSnap();
+        /* 高度可能已变：先重收集切带再开烤 */
+        _bakeZonesCache = bakeCollectZones(currentId);
+        _bakeContentFp = bakeContentFingerprint(currentId);
+        bakeBuildTwinSlots(_bakeZonesCache);
+        bakeSyncTwinLayout({ skipRemeasure: true });
+        bakeSetStatus('按切带逐区重新生成…');
+        let failN = 0;
+        for (let i = 0; i < _bakeZonesCache.length; i++) {
+          const z = _bakeZonesCache[i];
+          bakeSetStatus('生成 ' + (i + 1) + '/' + _bakeZonesCache.length + ' · ' + z.id);
+          const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+          if (slot) slot.classList.add('is-busy');
+          try {
+            await bakeCaptureZone(z);
+          } catch (eOne) {
+            failN += 1;
+            console.warn('[bake] zone fail', z.id, eOne);
+          } finally {
+            const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
+            if (s2) s2.classList.remove('is-busy');
+          }
+        }
+        bakeSyncTwinLayout({ skipRemeasure: true });
+        _bakeContentFp = bakeContentFingerprint(currentId);
+        const readyN = _bakeZonesCache.filter((z) => BAKE_PREVIEW_CACHE[z.id]).length;
+        bakeSetStatus(
+          (failN ? '完成（失败 ' + failN + '）· ' : '全部完成 · ') +
+            readyN +
+            '/' +
+            _bakeZonesCache.length +
+            ' 区已烤 · 详情改过后点「全部重新生成」可重烤',
+          !!failN
+        );
+      } catch (e) {
+        bakeSetStatus('中断：' + (e && e.message ? e.message : e), true);
+      } finally {
+        _bakeBusy = false;
+        btns.forEach((b) => { b.disabled = false; });
+      }
+    }
+
+    async function bakeRefresh(pid) {
+      const twin = document.getElementById('bakeTwinPhone');
+      if (!twin || (pid || currentId) !== 'geo') return;
+      /* 只在预览详情里建双胞胎；编辑态不打扰 */
+      if (!document.body.classList.contains('preview-detail')) {
+        bakeSetStatus('');
+        return;
+      }
+      const id = pid || currentId;
+      bakeSetStatus('对齐中…');
+      try {
+        await bakeEnsureLongRegionHeights(id);
+        await bakeWaitDetailImages(8000);
+      } catch (_eEns) { /* ignore */ }
+      bakeInvalidateDetailSnap();
+      _bakeZonesCache = bakeCollectZones(id);
+      bakeMaybeInvalidateByContent(id);
+      bakeBuildTwinSlots(_bakeZonesCache);
+      bakeSyncTwinLayout({ skipRemeasure: true });
+      const thinMerged = _bakeZonesCache.some((z) => String(z.label || '').indexOf(' + ') >= 0);
+      const tallSplit = _bakeZonesCache.some((z) => z.splitBase);
+      const readyN = _bakeZonesCache.filter((z) => BAKE_PREVIEW_CACHE[z.id]).length;
+      bakeSetStatus(
+        '共 ' +
+          _bakeZonesCache.length +
+          ' 区（切带无缝' +
+          (thinMerged ? '·已并细条' : '') +
+          (tallSplit ? '·过高已拆段' : '') +
+          (readyN ? '·已烤 ' + readyN : '') +
+          '）· 点「全部重新生成」或单区生成'
+      );
+      /* 图加载/电脑端回流后再测两拍，避免旧坐标 */
+      setTimeout(() => { try { bakeSyncTwinLayout(); } catch (_e1) { /* ignore */ } }, 400);
+      setTimeout(() => { try { bakeSyncTwinLayout(); } catch (_e2) { /* ignore */ } }, 1200);
+      setTimeout(() => { try { bakeSyncTwinLayout(); } catch (_e3) { /* ignore */ } }, 2400);
+    }
+
+    function initBakeRail(pid) {
+      const twin = document.getElementById('bakeTwinPhone');
+      if (!twin || pid !== 'geo') return;
+      if (document.body.classList.contains('preview-detail')) bakeRefresh(pid);
+
+      if (twin.dataset.bakeBound === '1') return;
+      twin.dataset.bakeBound = '1';
+      twin.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        const act = t.getAttribute('data-bake-act');
+        if (act === 'sync') {
+          bakeRefresh(currentId);
+          return;
+        }
+        if (act === 'all') {
+          bakeRunAll();
+          return;
+        }
+        const one = t.getAttribute('data-bake-one');
+        if (one) {
+          bakeRunOne(one);
+          return;
+        }
+        const dl = t.getAttribute('data-bake-dl');
+        if (dl) bakeDownload(dl);
+      });
+      window.addEventListener('resize', bakeScheduleSync);
+      /* 详情图加载完会改高度，需重测切带 */
+      document.addEventListener(
+        'load',
+        (e) => {
+          const t = e.target;
+          if (!(t instanceof Element)) return;
+          if (!document.body.classList.contains('preview-detail')) return;
+          if (!t.closest || !t.closest('#detailFrame .detail')) return;
+          bakeScheduleSync();
+        },
+        true
+      );
+    }
+
+    /**
+     * 上架导出钩子（自动化 / 维护用；不改草稿权威源）。
+     * 权威仍是草稿里的 collage；本 API 只把主图烤成可上传文件用的 dataURL。
+     * 稳定文件名由外部脚本写入 drafts/export/{pid}/main-{n}.jpg。
+     */
+    try {
+      window.__tbConfirmExport = {
+        version: 1,
+        mainExportPx: TB_MAIN_EXPORT_PX,
+        listMains: function (pid) {
+          const id = String(pid || currentId || '');
+          const bag = productBag(id);
+          const mains = (bag && bag.mains) || {};
+          return Object.keys(mains)
+            .sort((a, b) => Number(a) - Number(b))
+            .map((key) => {
+              const slot = mains[key] || {};
+              const hasCol = slotHasCollage(slot);
+              const hasSrc = !!(slot.src && String(slot.src).trim());
+              return {
+                key: String(key),
+                index: Number(key),
+                hasCollage: hasCol,
+                hasSrc: hasSrc,
+                collageRev: hasCol ? collageStateRev(slot.collage) : '',
+                exportSide: hasCol && slot.collage ? Number(slot.collage.exportSide) || 0 : 0
+              };
+            });
+        },
+        exportMainDataUrl: async function (pid, mainKey, opts) {
+          const id = String(pid || currentId || '');
+          const key = String(mainKey);
+          const slot = slotData(id, 'main', key);
+          if (!slot) throw new Error('missing-main:' + id + ':' + key);
+          const side = Math.max(
+            720,
+            Math.min(
+              3200,
+              Math.round(Number((opts && opts.maxLongSide) || TB_MAIN_EXPORT_PX) || TB_MAIN_EXPORT_PX)
+            )
+          );
+          if (slotHasCollage(slot)) {
+            const url = await exportCollageDataUrl(slot.collage, {
+              maxLongSide: side,
+              mime: (opts && opts.mime) || 'image/jpeg',
+              jpegQuality: (opts && opts.jpegQuality) != null ? opts.jpegQuality : 0.96
+            });
+            if (!url) throw new Error('collage-export-empty:' + id + ':' + key);
+            return { ok: true, kind: 'collage', dataUrl: url, side: side };
+          }
+          if (slot.src && String(slot.src).trim()) {
+            return { ok: true, kind: 'src', dataUrl: '', src: String(slot.src), side: side };
+          }
+          throw new Error('empty-main:' + id + ':' + key);
+        }
+      };
+    } catch (_eExpApi) { /* ignore */ }
   </script>
 </body>
 </html>
