@@ -123,6 +123,283 @@ const TB_PRODUCT_DETAIL_ASSET_DIR = path.join(TB_PRODUCT_DETAIL_DRAFT_DIR, 'asse
 const TB_PRODUCT_DETAIL_ASSET_URL_PREFIX =
   '/自用工具文件_不部署/设计方案确认/drafts/assets';
 const TB_PRODUCT_DETAIL_ASSET_MAX_BYTES = 48 * 1024 * 1024;
+/** 详情/首页切图落盘：drafts/export/{pid}/detail/{zoneId}.(png|jpg) */
+const TB_BAKE_EXPORT_ROOT = path.join(TB_PRODUCT_DETAIL_DRAFT_DIR, 'export');
+const TB_BAKE_ZONE_URL_PREFIX = '/自用工具文件_不部署/设计方案确认/drafts/export';
+const TB_BAKE_ZONE_MAX_BYTES = 24 * 1024 * 1024;
+
+function sanitizeBakePid(raw) {
+  const s = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+  return s.slice(0, 48) || '';
+}
+
+function sanitizeBakeZoneId(raw) {
+  const s = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '');
+  return s.slice(0, 80) || '';
+}
+
+function bakeExtFromHint(hint, contentType) {
+  const h = String(hint || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\./, '');
+  if (h === 'png' || h === 'jpg' || h === 'jpeg') return h === 'jpeg' ? 'jpg' : h;
+  const ct = String(contentType || '').toLowerCase();
+  if (ct.indexOf('png') >= 0) return 'png';
+  if (ct.indexOf('jpeg') >= 0 || ct.indexOf('jpg') >= 0) return 'jpg';
+  return 'png';
+}
+
+function bakeZonePaths(pid, zoneId, extHint) {
+  const p = sanitizeBakePid(pid);
+  let z = sanitizeBakeZoneId(zoneId);
+  if (!p || !z) return null;
+  const dir = path.join(TB_BAKE_EXPORT_ROOT, p, 'detail');
+  let ext = 'png';
+  const m = z.match(/^(.*)\.(png|jpe?g)$/i);
+  if (m) {
+    z = sanitizeBakeZoneId(m[1]);
+    ext = m[2].toLowerCase() === 'jpeg' ? 'jpg' : m[2].toLowerCase();
+  } else if (extHint) {
+    ext = bakeExtFromHint(extHint);
+  }
+  const baseId = z;
+  const fileName = baseId + '.' + ext;
+  const abs = path.join(dir, fileName);
+  const url =
+    TB_BAKE_ZONE_URL_PREFIX +
+    '/' +
+    encodeURIComponent(p).replace(/%2F/gi, '/') +
+    '/detail/' +
+    encodeURIComponent(fileName).replace(/%2F/gi, '/');
+  return { pid: p, zoneId: baseId, dir, fileName, abs, url, ext };
+}
+
+async function handleTbHomeWysiwygBakeApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'POST only' }));
+    return;
+  }
+  try {
+    const raw = await readRawBody(req);
+    let body = {};
+    try {
+      body = raw && raw.length ? JSON.parse(raw.toString('utf8')) : {};
+    } catch (_e) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'bad json' }));
+      return;
+    }
+    const { bakeHomeWysiwyg } = require('./tb-home-wysiwyg-bake');
+    const result = await bakeHomeWysiwyg({
+      side: body.side === 'pc' ? 'pc' : 'phone',
+      pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
+      dpr: body.dpr,
+      port,
+      zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(result));
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({
+        ok: false,
+        error: (e && e.message) || String(e),
+      })
+    );
+  }
+}
+
+async function handleTbBakeZoneApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  try {
+    if (req.method === 'GET') {
+      const u = new URL(req.url || '/', 'http://127.0.0.1');
+      const pid = sanitizeBakePid(u.searchParams.get('pid') || '');
+      const zoneId = sanitizeBakeZoneId(u.searchParams.get('zoneId') || '');
+      if (!pid) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'pid required' }));
+        return;
+      }
+      if (zoneId) {
+        const paths = bakeZonePaths(pid, zoneId);
+        if (!paths || !fs.existsSync(paths.abs)) {
+          res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'not found' }));
+          return;
+        }
+        const st = fs.statSync(paths.abs);
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            pid: paths.pid,
+            zoneId: paths.zoneId,
+            fileName: paths.fileName,
+            url: paths.url,
+            bytes: st.size,
+            mtimeMs: st.mtimeMs,
+          })
+        );
+        return;
+      }
+      const dir = path.join(TB_BAKE_EXPORT_ROOT, pid, 'detail');
+      if (!fs.existsSync(dir)) {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify({ ok: true, pid, zones: [] }));
+        return;
+      }
+      const byId = Object.create(null);
+      fs.readdirSync(dir)
+        .filter((n) => /\.(png|jpe?g)$/i.test(n) && !n.startsWith('_') && !n.startsWith('.'))
+        .forEach((fileName) => {
+          const abs = path.join(dir, fileName);
+          const st = fs.statSync(abs);
+          const id = fileName.replace(/\.(png|jpe?g)$/i, '');
+          const ext = (fileName.match(/\.(png|jpe?g)$/i) || [])[1].toLowerCase();
+          const prev = byId[id];
+          /* 同 id 同时有 png/jpg 时优先 png（首页新烤） */
+          if (prev && prev.ext === 'png' && ext !== 'png') return;
+          const paths = bakeZonePaths(pid, id, ext);
+          byId[id] = {
+            id,
+            fileName,
+            ext: ext === 'jpeg' ? 'jpg' : ext,
+            url: paths ? paths.url : '',
+            bytes: st.size,
+            mtimeMs: st.mtimeMs,
+          };
+        });
+      const zones = Object.keys(byId)
+        .sort()
+        .map((k) => byId[k]);
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(JSON.stringify({ ok: true, pid, zones }));
+      return;
+    }
+    if (req.method === 'POST') {
+      let pid = '';
+      let zoneId = '';
+      try {
+        pid = decodeURIComponent(String(req.headers['x-bake-pid'] || '').trim());
+      } catch (_e) {
+        pid = String(req.headers['x-bake-pid'] || '').trim();
+      }
+      try {
+        zoneId = decodeURIComponent(String(req.headers['x-bake-zone-id'] || '').trim());
+      } catch (_e2) {
+        zoneId = String(req.headers['x-bake-zone-id'] || '').trim();
+      }
+      const extHint = bakeExtFromHint(
+        req.headers['x-bake-ext'] || '',
+        req.headers['content-type'] || ''
+      );
+      const paths = bakeZonePaths(pid, zoneId, extHint);
+      if (!paths) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'bad pid or zoneId' }));
+        return;
+      }
+      const buf = await readRawBody(req);
+      if (!buf || !buf.length) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'empty body' }));
+        return;
+      }
+      if (buf.length > TB_BAKE_ZONE_MAX_BYTES) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'file too large', maxBytes: TB_BAKE_ZONE_MAX_BYTES }));
+        return;
+      }
+      fs.mkdirSync(paths.dir, { recursive: true });
+      fs.writeFileSync(paths.abs, buf);
+      /* 新写 png 时顺手删同 id 旧 jpg，避免 hydrate 捡到旧糊图 */
+      if (paths.ext === 'png') {
+        const legacyJpg = path.join(paths.dir, paths.zoneId + '.jpg');
+        const legacyJpeg = path.join(paths.dir, paths.zoneId + '.jpeg');
+        try {
+          if (fs.existsSync(legacyJpg)) fs.unlinkSync(legacyJpg);
+          if (fs.existsSync(legacyJpeg)) fs.unlinkSync(legacyJpeg);
+        } catch (_eDel) { /* ignore */ }
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          pid: paths.pid,
+          zoneId: paths.zoneId,
+          fileName: paths.fileName,
+          url: paths.url,
+          size: buf.length,
+          path: paths.abs,
+        })
+      );
+      return;
+    }
+    if (req.method === 'DELETE') {
+      const u = new URL(req.url || '/', 'http://127.0.0.1');
+      const paths = bakeZonePaths(u.searchParams.get('pid'), u.searchParams.get('zoneId'));
+      if (!paths) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'bad pid or zoneId' }));
+        return;
+      }
+      if (fs.existsSync(paths.abs)) fs.unlinkSync(paths.abs);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, deleted: true }));
+      return;
+    }
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: e.message || String(e) }));
+  }
+}
 
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -1201,11 +1478,14 @@ async function handleTaobaoAtelierSlotsApi(req, res) {
       savedImages[id] = url;
     }
 
+    const copyBag = body.copyBag && typeof body.copyBag === 'object' ? body.copyBag : undefined;
     const payload = {
       ok: true,
       savedAt: new Date().toISOString(),
       slots,
     };
+    /* 首页确认页：共用文案 + 手机/电脑分端排版（可缺省，兼容旧槽位稿） */
+    if (copyBag) payload.copyBag = copyBag;
     fs.writeFileSync(TAOBAO_ATELIER_SLOTS_PATH, JSON.stringify(payload, null, 2), 'utf8');
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: true, path: TAOBAO_ATELIER_SLOTS_PATH, savedImages, savedAt: payload.savedAt }));
@@ -1411,6 +1691,14 @@ const server = http.createServer(async (req, res) => {
       await handleTbProductDetailAssetApi(req, res);
       return;
     }
+    if (urlPath === '/__api/tb-bake-zone') {
+      await handleTbBakeZoneApi(req, res);
+      return;
+    }
+    if (urlPath === '/__api/tb-home-wysiwyg-bake') {
+      await handleTbHomeWysiwygBakeApi(req, res);
+      return;
+    }
     if (urlPath === '/__api/fs/list') {
       await handleFsListApi(req, res);
       return;
@@ -1498,5 +1786,7 @@ server.listen(port, () => {
   console.log(`Taobao atelier slots: GET/POST http://localhost:${port}/__api/taobao-atelier-slots`);
   console.log(`TB product detail draft: GET/POST http://localhost:${port}/__api/tb-product-detail-draft`);
   console.log(`TB product detail asset: POST http://localhost:${port}/__api/tb-product-detail-asset`);
+  console.log(`TB bake zone: GET/POST/DELETE http://localhost:${port}/__api/tb-bake-zone`);
+  console.log(`TB home wysiwyg bake: POST http://localhost:${port}/__api/tb-home-wysiwyg-bake`);
   console.log(`FS list/read/write/delete: /__api/fs/*`);
 });

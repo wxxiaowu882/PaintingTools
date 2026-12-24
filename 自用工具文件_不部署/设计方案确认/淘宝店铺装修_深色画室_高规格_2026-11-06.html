@@ -36,6 +36,27 @@
     .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 120px; }
     .wrap.is-home-phone { max-width: 420px; }
     .wrap.is-home-pc { max-width: 820px; }
+    /* 双胞胎并排：壳宽不挤窄；stages 占满剩余视口，横/竖滚动条都贴在窗口底/侧（不必先竖滚到底） */
+    .wrap.is-home-phone.has-home-bake-twin,
+    .wrap.is-home-pc.has-home-bake-twin {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 52px);
+      max-height: calc(100vh - 52px);
+      margin: 0 auto;
+      padding: 12px 18px 8px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .wrap.is-home-phone.has-home-bake-twin { max-width: min(100%, 920px); }
+    .wrap.is-home-pc.has-home-bake-twin { max-width: min(100%, 1680px); }
+    .wrap.has-home-bake-twin > .page-h,
+    .wrap.has-home-bake-twin > .page-lead,
+    .wrap.has-home-bake-twin > .page-note {
+      flex: 0 0 auto;
+    }
+    .wrap.has-home-bake-twin > .page-lead { margin-bottom: 8px; }
+    .wrap.has-home-bake-twin > .page-note { margin-bottom: 10px; }
     .page-h {
       margin: 0 0 8px;
       font-weight: 200;
@@ -313,10 +334,162 @@
     .stages {
       display: block;
       overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+    }
+    .stages.home-twin-pair {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 12px;
+      flex-wrap: nowrap;
+      flex: 1 1 auto;
+      min-height: 0; /* 允许在 flex 列里收缩，从而出现视口底边滚动条 */
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
     }
     .stage-col { display: none; }
     .wrap.is-home-phone .stage-col-phone { display: block; }
     .wrap.is-home-pc .stage-col-desk { display: block; }
+    .wrap.has-home-bake-twin .stage-col-phone,
+    .wrap.has-home-bake-twin .stage-col-desk {
+      flex: 0 0 auto;
+      min-width: max-content;
+    }
+    .home-bake-twin {
+      display: none;
+      flex: 0 0 auto;
+      position: relative;
+      box-sizing: border-box;
+      min-width: 340px;
+    }
+    .wrap.has-home-bake-twin .home-bake-twin {
+      display: block;
+    }
+    .home-bake-col {
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+      background: #050505;
+      min-height: 80px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 30px;
+      overflow: hidden;
+    }
+    .home-bake-twin.is-pc .home-bake-col {
+      border-radius: 4px;
+    }
+    .home-bake-slot {
+      position: absolute;
+      left: 0;
+      /* 宽高由 JS 按楼层实况盒写入，禁止 right:0 拉满壳宽（PC 有 desk-body 内边距，拉满会横向压扁发糊） */
+      box-sizing: border-box;
+      overflow: hidden;
+      background: rgba(20,18,16,0.95);
+      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.28), inset 2px 0 0 rgba(203,184,146,0.45);
+    }
+    .home-bake-slot.is-ready {
+      box-shadow: none;
+      background: #050505; /* 与烤图底同色，避免图底 1px 缝露出异色线 */
+    }
+    .home-bake-slot.is-ready:hover {
+      box-shadow: inset 0 0 0 1px rgba(143,175,122,0.45), inset 2px 0 0 rgba(143,175,122,0.8);
+    }
+    .home-bake-slot.is-busy { opacity: 0.65; pointer-events: none; }
+    .home-bake-slot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      /* 槽宽高已与楼层盒一致，fill 等比；勿 cover（会裁） */
+      object-fit: fill;
+      image-rendering: auto;
+      pointer-events: none;
+    }
+    .home-bake-twin-label {
+      margin-bottom: 12px; /* 与左侧 .label 同距，保证壳顶水平对齐 */
+    }
+    .home-bake-slot .hb-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 4px;
+      padding: 8px 10px;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(8,6,4,0.55), transparent 48%);
+    }
+    .home-bake-slot.is-ready .hb-placeholder { opacity: 0; }
+    .home-bake-slot.is-ready:hover .hb-placeholder {
+      opacity: 1;
+      pointer-events: auto;
+      background: rgba(8,6,4,0.72);
+    }
+    .home-bake-slot .hb-id {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: rgba(203,184,146,0.95);
+    }
+    .home-bake-slot .hb-label {
+      font-size: 11px;
+      color: rgba(243,241,236,0.88);
+    }
+    .home-bake-slot .hb-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      pointer-events: auto;
+    }
+    .home-bake-slot .hb-actions button {
+      font: inherit;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(40,34,28,0.95);
+      color: rgba(240,230,210,0.95);
+      cursor: pointer;
+    }
+    .home-bake-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 4px 4px;
+    }
+    .home-bake-foot-title {
+      font-size: 11px;
+      color: rgba(203,184,146,0.85);
+      letter-spacing: 0.08em;
+    }
+    .home-bake-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .home-bake-toolbar button {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(203,184,146,0.4);
+      background: rgba(40,34,28,0.95);
+      color: rgba(240,230,210,0.95);
+      cursor: pointer;
+    }
+    .home-bake-status {
+      flex: 1 1 100%;
+      margin: 0;
+      font-size: 11px;
+      color: rgba(143,175,122,0.9);
+      min-height: 1.2em;
+    }
+    .home-bake-status.is-err { color: #c4895a; }
     .label {
       font-size: 10px;
       letter-spacing: 0.32em;
@@ -327,6 +500,10 @@
     /* —— 手机（与上版 v2 同规格） —— */
     .phone {
       width: 340px;
+      min-width: 340px;
+      max-width: 340px;
+      flex-shrink: 0;
+      box-sizing: border-box;
       background: var(--bg);
       border: 1px solid rgba(255,255,255,0.14);
       border-radius: 30px;
@@ -1412,8 +1589,8 @@
 <body>
   <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
     <div class="top-views" id="homeViewToggle" role="group" aria-label="预览端">
-      <button type="button" data-view="phone" title="手机端首页预览（固定 340）">手机</button>
-      <button type="button" data-view="pc" class="on" title="电脑端首页预览（基础版右栏固定 750）">电脑</button>
+      <button type="button" data-view="phone" class="on" title="手机端首页预览（固定 340）">手机</button>
+      <button type="button" data-view="pc" title="电脑端首页预览（基础版右栏固定 750）">电脑</button>
     </div>
     <div class="top-gap" aria-hidden="true"></div>
     <div class="top-ops" aria-label="常用操作">
@@ -1510,7 +1687,9 @@
     </div>
   </div>
 
+  <script src="/docs/js/html2canvas.min.js"></script>
   <script src="./tb-shop-home-copy-edit.js"></script>
+  <script src="./tb-shop-home-bake.js"></script>
   <script>
     const B = '/%E8%87%AA%E7%94%A8%E5%B7%A5%E5%85%B7%E6%96%87%E4%BB%B6_%E4%B8%8D%E9%83%A8%E7%BD%B2/%E6%B7%98%E5%AE%9D%E5%BA%97%E9%93%BA%E8%A3%85%E4%BF%AE%E7%B4%A0%E6%9D%90_2026-11/atelier-src/';
     // 换 key，避免上一版可编辑页的 localStorage 把默认观感带偏
@@ -1539,7 +1718,7 @@
       vb:   { src: B + 'scene-geo-live.png', zoom: 1, x: 42, y: 40, g0: 32, gOp: 0.8, warm: 0, bright: 0.94, num: '⑥', title: '视觉领悟·基础', desc: '光影 · 透视 · 色彩 · 氛围 · 构图 · 约 80+ 间（非视频）', vision: true },
       vp:   { src: B + 'scene-port-live.png', zoom: 1, x: 50, y: 30, g0: 32, gOp: 0.8, warm: 0, bright: 0.94, num: '⑦', title: '视觉领悟·人像', desc: '头骨骨点肌肉五官 + 造型规律 · 约 110 间（非视频）', vision: true },
       pro:  { src: B + 'logo-pro.png', zoom: 1, x: 50, y: 50, g0: 0, gOp: 0, warm: 0, bright: 1, title: 'Pro', desc: '写生室 + 三工具 + 视觉领悟（非视频）', pack: '含上面 <span class="n">①～⑦</span> · ①～⑦均可单拍（Pro 按时长打包）', logoOnly: true },
-      course:{ src: B + 'work-kamilla.png', zoom: 1, x: 50, y: 22, g0: 35, gOp: 0.55, warm: 0, bright: 0.9, title: '水彩人像课', kicker: '课预告 · 0基础可学', desc: '2027 年一季度内开通', note: '敬请期待…' },
+      course:{ src: B + 'work-kamilla.png', zoom: 1, x: 50, y: 22, g0: 35, gOp: 0.55, warm: 0, bright: 0.9, title: '水彩人像课', kicker: '课预告 · 0基础可学', desc: '2027 年二季度内开通', note: '敬请期待…' },
       custom:{ src: B + 'work-xinjiang.jpg', zoom: 1, x: 45, y: 18, g0: 40, gOp: 0.55, warm: 0, bright: 0.78, title: '约一幅肖像画', kicker: '肖像定制', desc: '儿童 / 人物手绘定制', note: '纪念 · 礼物 · 画你所爱', panelColor: '#441f0b' },
       c1: { src: B + 'work-xinjiang.jpg', zoom: 1, x: 45, y: 18, g0: 40, gOp: 0.78, warm: 0, bright: 0.72, title: '', desc: '' },
       c2: { src: B + 'work-kamilla.png', zoom: 1, x: 50, y: 20, g0: 40, gOp: 0.72, warm: 0, bright: 0.88, title: '', desc: '' },
@@ -2008,36 +2187,36 @@
     function zones(isDesk) {
       const tools = `<div class="tools">${cine('jie', 'tool')}${cine('se', 'tool')}${cine('mu', 'tool')}</div>`;
       return `
-      <section class="zone">
+      <section class="zone" data-home-bake-key="zoneStudio">
         <div class="zone-h">${window.TbHomeCopy.markup('zoneStudio')}<i></i></div>
         <div class="pair">${cine('geo')}${cine('port')}</div>
       </section>
-      <section class="zone">
+      <section class="zone" data-home-bake-key="zoneTools">
         <div class="zone-h">${window.TbHomeCopy.markup('zoneTools')}<i></i></div>
         ${tools}
       </section>
-      <section class="zone">
+      <section class="zone" data-home-bake-key="zoneVision">
         <div class="zone-h">${window.TbHomeCopy.markup('zoneVision')}<i></i></div>
         <div class="pair">${cine('vb')}${cine('vp')}</div>
       </section>
-      <section class="zone">
+      <section class="zone" data-home-bake-key="zonePro">
         <div class="zone-h">${window.TbHomeCopy.markup('zonePro')}<i></i></div>
         ${proCardHtml()}
         ${checkoutCloseHtml()}
       </section>
-      <section class="zone zone-after-checkout">
+      <section class="zone zone-after-checkout" data-home-bake-key="zoneCourse">
         <div class="zone-h">${window.TbHomeCopy.markup('zoneCourse')}<i></i></div>
         ${courseCardHtml()}
       </section>
-      <section class="zone">
+      <section class="zone" data-home-bake-key="zoneCustom">
         <div class="zone-h">${window.TbHomeCopy.markup('zoneCustom')}<i></i></div>
         ${customCardHtml()}
         ${workGridHtml()}
       </section>
-      <section class="zone zone-studio">
+      <section class="zone zone-studio" data-home-bake-key="zoneAtelier">
         ${studioHtml()}
       </section>
-      <div class="foot">
+      <div class="foot" data-home-bake-key="foot">
         <div class="old">历史教程素材</div>
       </div>`;
     }
@@ -2081,7 +2260,7 @@
     function render() {
       stopCarousels();
       document.getElementById('phone').innerHTML = `
-        <header class="hero tx-host">
+        <header class="hero tx-host" data-home-bake-key="hero">
           ${slotHtml('heroPhone')}
           <div class="copy">
             ${window.TbHomeCopy.markup('heroWho', 'who')}
@@ -2092,7 +2271,7 @@
         ${zones(false)}`;
 
       document.getElementById('desk').innerHTML = `
-        <header class="desk-hero tx-host">
+        <header class="desk-hero tx-host" data-home-bake-key="hero">
           ${slotHtml('heroDesk')}
           <div class="copy">
             ${window.TbHomeCopy.markup('heroWho', 'who')}
@@ -2106,6 +2285,7 @@
       paintAll();
       bindCarousels();
       if (window.TbHomeCopy) window.TbHomeCopy.afterRender(document);
+      if (window.TbShopHomeBake) window.TbShopHomeBake.afterRender();
     }
 
     function openEditor(id) {
@@ -2341,7 +2521,8 @@
     document.getElementById('btnSaveNow').addEventListener('click', () => { persistToDisk(); });
 
     const VIEW_STORE_KEY = 'tb-shop-home-view-v1';
-    let homeView = 'pc';
+    /* 2026-12-24：发品/切图节奏先手机；仍可切电脑预览 */
+    let homeView = 'phone';
     function applyHomeView(next) {
       homeView = next === 'phone' ? 'phone' : 'pc';
       const wrap = document.querySelector('.wrap');
@@ -2354,6 +2535,7 @@
       });
       try { localStorage.setItem(VIEW_STORE_KEY, homeView); } catch (_e) {}
       if (window.TbHomeCopy) window.TbHomeCopy.applyAll(document);
+      if (window.TbShopHomeBake) window.TbShopHomeBake.afterRender();
     }
     document.querySelectorAll('#homeViewToggle [data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2376,6 +2558,15 @@
     bindControls();
     (async () => {
       state = await loadStateAsync();
+      if (window.TbShopHomeBake) {
+        window.TbShopHomeBake.init({
+          getState: function () { return state; },
+          persist: function () {
+            try { saveState(); } catch (_e) { /* ignore */ }
+            return persistToDisk();
+          }
+        });
+      }
       render();
       // 仅当「浏览器有调过的参数、仓库还是默认」时自动落盘；禁止把纯默认悄悄盖掉你的稿
       const st = document.getElementById('saveStatus');
