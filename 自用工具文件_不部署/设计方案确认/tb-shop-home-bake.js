@@ -297,11 +297,37 @@
     twin.style.minWidth = tw + 'px';
     twin.style.maxWidth = tw + 'px';
     twin.classList.toggle('is-pc', s === 'pc');
-    /* 左列有「MOBILE/DESKTOP」标签，右列补同高标签，壳顶水平对齐 */
+    /* 左列有「MOBILE/DESKTOP」标签，右列补同高标签 */
     var lab = twin.querySelector('.home-bake-twin-label');
     if (lab) {
       lab.textContent = s === 'pc' ? '切图对照 · 750' : '切图对照 · 340';
     }
+    /*
+     * 壳顶对齐（硬）：标签字数/行高差会让 #homeBakeCol 比 #desk/#phone 高或低一截，
+     * 头图右侧印章就会对上切图左侧文案（PC 头图最明显）。先把左标签盒高抄到右标签，
+     * 再用 marginTop 把 col 顶钉到与壳顶同 Y。
+     */
+    twin.style.marginTop = '';
+    var leftLab = document.querySelector(
+      s === 'phone' ? '.stage-col-phone > .label' : '.stage-col-desk > .label'
+    );
+    if (lab && leftLab) {
+      var leftCs = window.getComputedStyle(leftLab);
+      lab.style.boxSizing = 'border-box';
+      lab.style.minHeight = leftLab.offsetHeight + 'px';
+      lab.style.marginTop = leftCs.marginTop;
+      lab.style.marginBottom = leftCs.marginBottom;
+      lab.style.paddingTop = leftCs.paddingTop;
+      lab.style.paddingBottom = leftCs.paddingBottom;
+      lab.style.fontSize = leftCs.fontSize;
+      lab.style.lineHeight = leftCs.lineHeight;
+      lab.style.letterSpacing = leftCs.letterSpacing;
+    }
+    var dy = root.getBoundingClientRect().top - col.getBoundingClientRect().top;
+    if (Math.abs(dy) > 0.5) {
+      twin.style.marginTop = Math.round(dy) + 'px';
+    }
+
     var zones = markZones();
     var rootRect = root.getBoundingClientRect();
     var h = Math.max(root.offsetHeight, Math.round(rootRect.height));
@@ -319,11 +345,16 @@
       var ww = Math.max(8, Math.round(r.width));
       laid.push({ slot: slot, left: left, top: top, bottom: bottom, ww: ww });
     });
-    /* 相邻槽顶底对齐，消灭 1px 灰缝 */
+    /*
+     * 相邻槽：只处理重叠或 ≤2px 发丝缝。
+     * 禁止把大空隙「拉齐」——PC 头图与「在线写生室」之间有 desk-body padding，
+     * 若把上头图槽底拉到下一块顶，留白被吞、头图被纵向拉长，左右就对不齐。
+     */
     for (var i = 0; i < laid.length - 1; i++) {
-      if (laid[i + 1].top > laid[i].bottom) {
+      var gap = laid[i + 1].top - laid[i].bottom;
+      if (gap > 0 && gap <= 2) {
         laid[i].bottom = laid[i + 1].top;
-      } else if (laid[i + 1].top < laid[i].bottom) {
+      } else if (gap < 0) {
         laid[i].bottom = laid[i + 1].top;
       }
     }
