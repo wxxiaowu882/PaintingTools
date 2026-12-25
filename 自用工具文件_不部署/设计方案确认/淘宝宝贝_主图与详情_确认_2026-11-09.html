@@ -323,9 +323,13 @@
     body.preview-detail #saveDraftToast {
       display: none !important;
     }
+    /* 实际尺寸切换只在预览态；编辑态只留编辑/保存/预览 */
+    body:not(.preview-detail) #btnFitSize {
+      display: none !important;
+    }
     /*
       预览详情仍显示顶栏品类 Tab（#tabs.top-tabs），便于不退预览就能换品对照。
-      保存草稿仍隐藏；手机/电脑/退出预览保留在顶栏右侧。
+      保存草稿仅编辑态；预览态用「显示实际尺寸 / 返回肉眼模式」。
     */
     /* —— 预览详情：只留买家在宝贝详情里会看到的图与字 —— */
     body.preview-detail .intro,
@@ -414,12 +418,6 @@
     body.preview-detail .phone.is-pc {
       border-radius: 0;
     }
-    body.preview-detail .dyn-pic {
-      border: 0;
-      padding: 0;
-      background: transparent;
-      margin: 0 0 10px;
-    }
     /*
       预览 · ④更多作品：默认不再自动垫深色间隔带。
       需要间隔时用「+ → 分割条」手动插入色带（可调高度/颜色/文案）。
@@ -428,27 +426,10 @@
     body.preview-detail .dyn-list[data-dyn-list="more"] > .dyn-pic {
       margin-bottom: 0;
     }
-    /* 预览：列表不再需要为对齐编辑控件而外扩；图仍满宽，高度保持 inline viewH */
-    body.preview-detail .block.visual .dyn-list {
-      margin-left: 0;
-      margin-right: 0;
-      width: 100%;
-    }
     body.preview-detail .dyn-pic .pic-slot {
       height: var(--dyn-view-h, auto);
     }
-    body.preview-detail .annot {
-      border: 0;
-      background: transparent;
-      /*
-        图下/图上说明是买家可见正文，左右须有留白（曾写 0 2px 几乎贴边）。
-        图片本身仍由 .dyn-list 满宽贴边；此处只垫文字。
-      */
-      padding: 14px 20px 4px;
-      margin: 14px 0 4px;
-      border-radius: 0;
-      box-sizing: border-box;
-    }
+    /* 预览：有字说明不要编辑态 min-height；排版盒本身见「买家可见排版唯一口径」 */
     body.preview-detail .annot textarea,
     body.preview-detail .annot .cap-edit {
       border: 0;
@@ -456,13 +437,11 @@
       color: var(--copy-on-black);
       padding: 0;
       resize: none;
-      /* 预览：几行字就几行高；清掉编辑态 min-height / 固定 height */
       min-height: 0 !important;
       height: auto !important;
       max-height: none !important;
       overflow: visible !important;
       pointer-events: none;
-      /* 图外真文字：跟淘宝可达字体，不用 Inter */
       font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", sans-serif;
       font-size: 14px;
       font-weight: 400;
@@ -478,50 +457,9 @@
       cursor: default;
     }
     /*
-      预览态：文案块左右须明显留白（模拟淘宝字不贴屏；约画另有专规）。
-      曾写 padding:12px 0 14px 为长图贴边，结果把文案也贴死——现统一 20px，
-      仅 .block.visual 左右清零，图下标题/说明/图说仍靠子元素 padding。
+      预览态：只藏编辑壳/去装饰；买家可见排版以内边距唯一口径为准（见下方
+      「#detailFrame 买家可见排版」），禁止在 preview 再另开一套宽。
     */
-    body.preview-detail .block {
-      margin: 0;
-      padding: 12px 20px 14px;
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    body.preview-detail .block.visual {
-      padding-left: 0;
-      padding-right: 0;
-    }
-    body.preview-detail .block.important {
-      padding: 12px 20px 14px;
-    }
-    /*
-      约画两品编辑态 .detail > .block 为 14px，特异性高于通用 preview .block；
-      预览须再抬到 20，避免知情/流程/温馨提示等正文仍偏贴边。
-      图块仍走下面的 .block.visual 左右清零。
-    */
-    body.preview-detail.product-custom .detail > .block,
-    body.preview-detail.product-customDep .detail > .block {
-      padding-left: 20px;
-      padding-right: 20px;
-    }
-    body.preview-detail.product-custom .detail > .block.visual,
-    body.preview-detail.product-customDep .detail > .block.visual {
-      padding-left: 0;
-      padding-right: 0;
-    }
-    body.preview-detail.product-custom .phone.is-pc .detail > .block,
-    body.preview-detail.product-customDep .phone.is-pc .detail > .block {
-      padding-left: 22px;
-      padding-right: 22px;
-    }
-    body.preview-detail.product-custom .phone.is-pc .detail > .block.visual,
-    body.preview-detail.product-customDep .phone.is-pc .detail > .block.visual {
-      padding-left: 0;
-      padding-right: 0;
-    }
     body.preview-detail .block.warm,
     body.preview-detail .block.psy,
     body.preview-detail .block.visual {
@@ -530,24 +468,6 @@
     body.preview-detail .overview-card {
       margin: 0 !important;
     }
-    /* 预览：图外文字仍留左右边距；图本身贴边（含区域脚注） */
-    body.preview-detail .block.visual > h3,
-    body.preview-detail .block.visual > p,
-    body.preview-detail .block.visual > .annot,
-    body.preview-detail .block.visual > .dyn-hint,
-    body.preview-detail .block.visual > .ov-bridge,
-    body.preview-detail .block.visual > .region-foot {
-      padding-left: 20px;
-      padding-right: 20px;
-      box-sizing: border-box;
-    }
-    /* 嵌在长图列表里的说明（非 visual 直接子级）同样不得贴边 */
-    body.preview-detail .dyn-pic > .annot,
-    body.preview-detail .dyn-pic .annot {
-      padding-left: 20px;
-      padding-right: 20px;
-    }
-    /* 预览：总览屏之间与编辑态一致，无分隔灰条 */
     body.preview-detail .overview-stack {
       gap: 0;
     }
@@ -556,18 +476,6 @@
       padding-top: 0;
       margin-top: 0;
       background: none;
-    }
-    body.preview-detail .ov-slot {
-      border: 0;
-      border-radius: 0;
-      min-height: 0;
-    }
-    body.preview-detail .ov-bridge {
-      margin: 18px 0 8px;
-      padding: 0 20px;
-    }
-    body.preview-detail .detail {
-      padding: 0;
     }
     body.preview-detail .phone {
       background: #000;
@@ -657,8 +565,8 @@
     }
     .layout {
       display: grid;
-      /* 手机详情壳 360：左栏不必太宽 */
-      grid-template-columns: minmax(520px, 640px) 1fr;
+      /* 详情肉眼显示宽 412（+ 缩略图轨）：左栏略放宽，避免挤 */
+      grid-template-columns: minmax(560px, 720px) 1fr;
       gap: 22px;
       align-items: start;
     }
@@ -805,8 +713,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 6px;
+      gap: 0;
+      padding: 10px;
       text-align: center;
       background: repeating-linear-gradient(
         -45deg,
@@ -816,31 +724,60 @@
         rgba(0,0,0,0.12) 12px
       );
     }
+    /*
+     * 肉眼模式整壳会缩小：控件层按 1/fit-scale 反缩放，保证编号/按钮仍可读。
+     * 切图实际尺寸 fit-scale=1 时不放大。
+     */
+    .bake-twin-slot .bt-chrome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 92%;
+      transform: scale(calc(1 / max(0.01, var(--tb-detail-fit-scale, 1))));
+      transform-origin: center center;
+    }
     .bake-twin-slot .bt-id {
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 10px;
-      color: rgba(203,184,146,0.85);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(230,210,170,0.95);
     }
     .bake-twin-slot .bt-label {
-      font-size: 10px;
-      color: rgba(180,170,150,0.7);
-      max-width: 92%;
-      line-height: 1.3;
+      font-size: 14px;
+      color: rgba(200,190,170,0.88);
+      max-width: 100%;
+      line-height: 1.35;
+    }
+    .bake-twin-slot .bt-size {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 14px;
+      color: rgba(160,200,150,0.92);
+      letter-spacing: 0.04em;
+    }
+    .bake-twin-slot .bt-size:empty {
+      display: none;
     }
     .bake-twin-slot .bt-actions {
       display: flex;
-      gap: 4px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
     }
     .bake-twin-slot .bt-actions button {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1px solid rgba(203,184,146,0.4);
-      background: rgba(36,30,24,0.96);
-      color: rgba(240,230,210,0.95);
+      font-size: 15px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid rgba(203,184,146,0.5);
+      background: rgba(36,30,24,0.98);
+      color: rgba(250,240,220,0.98);
       cursor: pointer;
+      line-height: 1.2;
+    }
+    .bake-twin-slot .bt-actions button:hover {
+      border-color: rgba(203,184,146,0.75);
+      background: rgba(48,40,30,0.98);
     }
     .bake-twin-slot.is-ready .bt-placeholder {
       background: rgba(0,0,0,0.55);
@@ -947,6 +884,36 @@
       background: rgba(8, 7, 6, 0.94);
       backdrop-filter: blur(6px);
       border-top: 1px solid rgba(203, 184, 146, 0.22);
+    }
+    /*
+     * 肉眼：整壳 #detailScaleRoot 会缩小，底部对齐/重生成/导出钮一并变蚊子。
+     * 按 1/fit-scale 放大字与内边距，缩完后仍约可读；切图实际尺寸 fit=1 不变。
+     */
+    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-foot {
+      gap: calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      padding: calc(12px / max(0.01, var(--tb-detail-fit-scale, 1)))
+        calc(8px / max(0.01, var(--tb-detail-fit-scale, 1)))
+        calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
+    }
+    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-foot-title {
+      font-size: calc(13px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      letter-spacing: 0.04em;
+    }
+    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-toolbar {
+      gap: calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
+    }
+    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-toolbar button {
+      font-size: calc(15px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      padding: calc(8px / max(0.01, var(--tb-detail-fit-scale, 1)))
+        calc(16px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      border-radius: calc(6px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      border-width: calc(1px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      line-height: 1.25;
+    }
+    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-status {
+      font-size: calc(13px / max(0.01, var(--tb-detail-fit-scale, 1)));
+      padding: calc(6px / max(0.01, var(--tb-detail-fit-scale, 1))) 0 0;
+      min-height: calc(1.2em / max(0.01, var(--tb-detail-fit-scale, 1)));
     }
     html:has(body.preview-detail.has-bake-twin),
     body.preview-detail.has-bake-twin {
@@ -1078,10 +1045,10 @@
       }
     }
     .phone {
-      /* 手机详情预览壳：固定宽；外圈 1px 中灰（shadow，免亮白描边） */
-      width: 360px;
-      min-width: 360px;
-      max-width: 360px;
+      /* 手机详情设计壳：官方导出宽 1440（变量）；外圈 1px 中灰 */
+      width: var(--tb-detail-export-px, 1440px);
+      min-width: var(--tb-detail-export-px, 1440px);
+      max-width: var(--tb-detail-export-px, 1440px);
       margin: 0 auto;
       background: var(--bg);
       border: none;
@@ -1093,15 +1060,47 @@
         0 24px 60px rgba(0,0,0,0.65);
       box-sizing: border-box;
     }
+    /* 详情电脑轨已关；样式保留防旧 class */
     .phone.is-pc {
-      /* 淘宝个人店 · 电脑端详情图宽 750；固定显示，不随浏览器变 */
       width: 750px;
       min-width: 750px;
       max-width: 750px;
       border-radius: 10px;
     }
+    /*
+     * 显示层：肉眼/切图只缩放 #detailScaleRoot（含设计壳+双胞胎），
+     * 叠字与图同一层，禁止再对正文反缩放。
+     */
+    .detail-view-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .detail-scale-root {
+      transform-origin: top left;
+      will-change: transform;
+    }
+    .phone:not(.is-pc) > .detail-design-clip {
+      width: var(--tb-detail-export-px, 1440px);
+      overflow: hidden;
+      position: relative;
+    }
+    .phone:not(.is-pc) > .detail-design-clip > .detail {
+      width: var(--tb-detail-author-px, 360px);
+      transform: scale(var(--tb-detail-author-boost, 4));
+      transform-origin: top left;
+    }
     .stage {
       overflow-x: auto;
+    }
+    /* 切图模式：左栏放开，避免 1440 双胞胎被挤成窄缝 */
+    body.detail-fit-cut .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    body.detail-fit-cut .detail-with-rail,
+    body.detail-fit-cut .detail-twin-pair {
+      justify-content: flex-start;
     }
     .view-toggle {
       display: flex;
@@ -1277,9 +1276,9 @@
     .main-bake-preview .mbp-src .lab,
     .main-bake-preview .mbp-twin .main-bake > .lab {
       margin: 0 0 6px;
-      font-size: 10px;
-      letter-spacing: 0.06em;
-      color: rgba(203,184,146,0.82);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: rgba(203,184,146,0.9);
     }
     .main-bake-preview .mbp-grid .main-bake,
     .main-bake-preview .mbp-src .main-view {
@@ -1412,6 +1411,36 @@
       font-family: ui-monospace, Consolas, monospace;
       font-size: 10px;
       color: rgba(203,184,146,0.85);
+    }
+    .main-bake-slot .mbk-size {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: rgba(160,200,150,0.95);
+      letter-spacing: 0.04em;
+    }
+    .main-bake-slot .mbk-size:empty {
+      display: none;
+    }
+    /* 已烤：角标常显真实像素（贴左上，免滚到底才看见） */
+    .main-bake-slot .mbk-size-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      z-index: 2;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      background: rgba(8,7,6,0.82);
+      color: rgba(170,210,155,0.98);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    }
+    .main-bake-slot:not(.is-ready) .mbk-size-badge,
+    .main-bake-slot .mbk-size-badge:empty {
+      display: none;
     }
     .main-bake-actions {
       display: flex;
@@ -2135,7 +2164,8 @@
     }
     .ov-slot {
       aspect-ratio: 1;
-      min-height: 280px;
+      /* 有图：与烤图同高比，勿再用 280 撑高；空槽编辑才留可点高度 */
+      min-height: 0;
       position: relative;
       overflow: hidden;
       border-radius: 0;
@@ -2146,6 +2176,9 @@
       background:
         radial-gradient(ellipse 70% 55% at 40% 35%, rgba(120,80,50,0.28), transparent 70%),
         linear-gradient(165deg, #2a1810, #0a0705 75%);
+    }
+    .ov-slot:not(.has-img) {
+      min-height: 280px;
     }
     .ov-slot .fg {
       position: absolute;
@@ -2626,12 +2659,18 @@
       margin-bottom: 4px;
       letter-spacing: 0.14em;
     }
+    /* 图说：买家可见盒与预览/烤图同（14×20）；编辑虚框改用 inset 影，不占布局像素 */
     .annot {
-      margin: 0 0 8px;
-      border: 1px dashed rgba(203,184,146,0.35);
-      border-radius: 4px;
-      padding: 8px 10px;
-      background: rgba(0,0,0,0.35);
+      margin: 14px 0 4px;
+      border: 0;
+      border-radius: 0;
+      padding: 14px 20px 4px;
+      background: transparent;
+      box-sizing: border-box;
+    }
+    body:not(.preview-detail) .annot {
+      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.35);
+      background: rgba(0,0,0,0.2);
     }
     .annot label {
       display: block;
@@ -2738,22 +2777,67 @@
     }
     .dyn-list { display: grid; gap: 10px; margin-top: 4px; }
     /*
-      详情区图：编辑态也左右贴手机边（与预览同宽），否则同「可见高 px」
-      会因槽更窄而裁切不同 → 拖高所见非所得。
-      图外控件（说明/排序/按钮）仍收回 block 内边距对齐。
-      约画电脑端 block 左右 22px，须对冲到 -22，否则两侧露宽白纸边。
+      ========== 买家可见排版唯一口径（编辑 = 预览 = 烤图）==========
+      手机轨 #detailFrame / .phone:not(.is-pc) .detail：内边距、满宽、图说盒
+      与烤图截取时同一套；禁止再在 body.preview-detail 另开一套宽。
+      编辑壳（虚框/拖柄）只用 inset 影或 overlay，不得改内容盒。
     */
-    .block.visual .dyn-list {
-      margin-left: -16px;
-      margin-right: -16px;
-      width: calc(100% + 32px);
+    .phone:not(.is-pc) .detail {
+      padding: 0;
+    }
+    .phone:not(.is-pc) .detail > .block {
+      margin: 0;
+      padding: 12px 20px 14px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .phone:not(.is-pc) .detail > .block.visual {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .phone:not(.is-pc) .detail > .block.important {
+      padding: 12px 20px 14px;
+    }
+    .phone:not(.is-pc) .detail > .block.visual > h3,
+    .phone:not(.is-pc) .detail > .block.visual > p,
+    .phone:not(.is-pc) .detail > .block.visual > .annot,
+    .phone:not(.is-pc) .detail > .block.visual > .dyn-hint,
+    .phone:not(.is-pc) .detail > .block.visual > .ov-bridge,
+    .phone:not(.is-pc) .detail > .block.visual > .region-foot {
+      padding-left: 20px;
+      padding-right: 20px;
+      box-sizing: border-box;
+    }
+    .phone:not(.is-pc) .detail .dyn-pic > .annot,
+    .phone:not(.is-pc) .detail .dyn-pic .annot {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+    .phone:not(.is-pc) .detail .block.visual .dyn-list {
+      margin-left: 0;
+      margin-right: 0;
+      width: 100%;
       overflow: visible;
     }
+    .phone:not(.is-pc) .detail .dyn-pic {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      margin: 0 0 10px;
+    }
+    .phone:not(.is-pc) .detail .ov-bridge {
+      margin: 18px 0 8px;
+      padding: 0 20px;
+    }
+    /* 约画电脑端：块左右 22；图列表对冲铺满（勿动手机唯一口径） */
     body.product-custom .phone.is-pc .block.visual .dyn-list,
     body.product-customDep .phone.is-pc .block.visual .dyn-list {
       margin-left: -22px;
       margin-right: -22px;
       width: calc(100% + 44px);
+      overflow: visible;
     }
     /*
       约画电脑端作品图：画面 80% 居中缩小（身份开场 / 精选 / 更多作品）；
@@ -2820,19 +2904,28 @@
     }
     .dyn-pic {
       position: relative;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-left: 0;
-      border-right: 0;
+      border: 0;
       border-radius: 0;
-      padding: 8px 0;
-      background: #080806;
+      padding: 0;
+      background: transparent;
+      margin: 0 0 10px;
     }
+    /* 编辑壳：排序/操作条仍可点；图说左右 20 与买家口径一致 */
     .dyn-pic .dyn-sort,
-    .dyn-pic .annot,
     .dyn-pic .dyn-acts {
-      padding-left: 16px;
-      padding-right: 16px;
+      padding-left: 20px;
+      padding-right: 20px;
       box-sizing: border-box;
+    }
+    .dyn-pic .annot {
+      padding-left: 20px;
+      padding-right: 20px;
+      box-sizing: border-box;
+    }
+    body:not(.preview-detail) .dyn-pic {
+      /* 编辑可辨槽位，不占布局宽高 */
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+      background: #080806;
     }
     .dyn-pic .pic-slot {
       width: 100%;
@@ -2849,14 +2942,14 @@
       width: calc(100% - 0px);
       box-sizing: border-box;
     }
-    /* 插入/添加钮仍对齐图外文案边距（列表已左右外扩） */
+    /* 插入/添加钮对齐图外文案 20 边距（与买家口径一致） */
     .block.visual > .btn-add-pic {
       width: 100%;
     }
     .block.visual .dyn-list .btn-insert-pic {
-      margin-left: 16px;
-      margin-right: 16px;
-      width: calc(100% - 32px);
+      margin-left: 20px;
+      margin-right: 20px;
+      width: calc(100% - 40px);
     }
     .dyn-pic .h-handle {
       height: 14px;
@@ -2892,14 +2985,14 @@
       color: rgba(180, 170, 150, 0.62);
       line-height: 1.5;
     }
-    /* 总览 → 场景功能：安静过桥，不用破折号长句 */
+    /* 总览 → 场景功能：安静过桥；边距与买家口径一致（手机轨再由 phone 规则钉死） */
     .ov-bridge {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 12px;
-      margin: 22px 0 10px;
-      padding: 0 8px;
+      margin: 18px 0 8px;
+      padding: 0 20px;
     }
     .ov-bridge::before,
     .ov-bridge::after {
@@ -3486,14 +3579,21 @@
       叠在图上的字（.ov-slot / .main-slot）仍可走 Inter，因会烤进图。
     */
     .detail {
-      padding: 0 0 18px;
+      padding: 0;
       font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", sans-serif;
       color: var(--copy-on-black);
       -webkit-font-smoothing: antialiased;
     }
+    /* 默认即烤图口径；手机轨由 .phone:not(.is-pc) .detail > .block 再钉死 */
     .block {
-      border-top: 1px solid rgba(255,255,255,0.06);
-      padding: 16px 16px 14px;
+      margin: 0;
+      border: 0;
+      padding: 12px 20px 14px;
+      background: transparent;
+    }
+    .block.visual {
+      padding-left: 0;
+      padding-right: 0;
     }
     .block .bh {
       font-size: 12px;
@@ -3723,14 +3823,24 @@
     }
     body.product-custom .detail > .block,
     body.product-customDep .detail > .block {
-      border-top-color: rgba(0, 0, 0, 0.06);
-      /* 手机默认略紧；电脑仅约画两品放宽（勿动其它品） */
-      padding: 16px 14px 14px;
+      /* 手机：与通用买家口径同为左右 20（旧 14 会导致编辑≠预览） */
+      padding: 12px 20px 14px;
       background: transparent;
+      border: 0;
+    }
+    body.product-custom .phone:not(.is-pc) .detail > .block.visual,
+    body.product-customDep .phone:not(.is-pc) .detail > .block.visual {
+      padding-left: 0;
+      padding-right: 0;
     }
     body.product-custom .phone.is-pc .detail > .block,
     body.product-customDep .phone.is-pc .detail > .block {
       padding: 22px 22px 20px;
+    }
+    body.product-custom .phone.is-pc .detail > .block.visual,
+    body.product-customDep .phone.is-pc .detail > .block.visual {
+      padding-left: 0;
+      padding-right: 0;
     }
     body.product-custom .block .bh,
     body.product-customDep .block .bh {
@@ -6871,13 +6981,15 @@
     <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
       <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="品类"></div>
       <div class="top-gap" aria-hidden="true"></div>
-      <div class="top-views float-dock-left" id="floatDockView" aria-label="详情宽度">
-        <button type="button" data-view="phone" class="on" title="手机端详情宽度预览（固定 360）">手机</button>
-        <button type="button" data-view="pc" title="电脑端详情宽度预览（淘宝个人店固定 750）">电脑</button>
-    </div>
+      <div class="top-views float-dock-left" id="floatDockView" aria-label="详情视图" hidden>
+        <button type="button" data-view="phone" class="on" hidden aria-hidden="true">手机</button>
+        <button type="button" data-view="pc" hidden aria-hidden="true">电脑</button>
+      </div>
       <div class="top-ops float-dock-right" id="floatDock" aria-label="常用操作">
+        <button type="button" id="btnEditDetail" class="on" title="编辑详情：肉眼模式，可改图文">编辑</button>
         <button type="button" id="btnSaveDraft" title="只写入本地磁盘最新稿 drafts/tb-product-detail-slots.json（需 18080；不再写浏览器库）">保存草稿</button>
-        <button type="button" id="btnPreviewDetail" title="只看宝贝详情里会出现的图和字">预览</button>
+        <button type="button" id="btnPreviewDetail" title="预览：肉眼模式看买家可见图文与切图对照">预览</button>
+        <button type="button" id="btnFitSize" title="在预览里切换实际设计尺寸与肉眼缩小">显示实际尺寸</button>
       </div>
     </div>
     <div class="toolbar">
@@ -13126,16 +13238,16 @@
     function collageDisplayMaxSide(collage) {
       let slotW = 0;
       try {
-        const phone = document.getElementById('detailFrame');
-        if (phone) slotW = phone.getBoundingClientRect().width || 0;
+        slotW = (typeof detailView !== 'undefined' && detailView === 'pc')
+          ? TB_DETAIL_PC_PX
+          : TB_DETAIL_EXPORT_PX;
       } catch (_eW) { /* ignore */ }
-      if (!(slotW > 0)) slotW = (typeof detailView !== 'undefined' && detailView === 'pc') ? 750 : 360;
+      if (!(slotW > 0)) slotW = TB_DETAIL_EXPORT_PX;
       const dpr = Math.min(2.5, Math.max(1, Number(window.devicePixelRatio) || 1));
-      /* 至少按电脑壳 750 预留：手机态先合成再切电脑时，仍够清晰。
-       * 预览态用户贴脸看长图，倍率与底线再抬一档，避免 JPEG 拼图发糊。 */
+      /* 按官方导出宽合成；预览态倍率再抬一档，避免 JPEG 拼图发糊。 */
       const previewBoost = (typeof previewDetail !== 'undefined' && previewDetail) ? 1.35 : 1.2;
       const floorSide = (typeof previewDetail !== 'undefined' && previewDetail) ? 1800 : 1400;
-      const targetW = Math.max(slotW, 750);
+      const targetW = Math.max(slotW, TB_DETAIL_EXPORT_PX);
       const needW = Math.ceil(targetW * dpr * previewBoost);
       const ratio = Math.max(0.04, collageOutputRatio(collage || {}));
       /* ratio=W/H：横图 long=W；竖图 long=H=needW/ratio */
@@ -13302,12 +13414,13 @@
       } catch (_eRatio) { /* ignore */ }
       let slotW = 0;
       try {
-        const phone = document.getElementById('detailFrame');
-        if (phone) slotW = phone.getBoundingClientRect().width || 0;
+        slotW = (typeof detailView !== 'undefined' && detailView === 'pc')
+          ? TB_DETAIL_PC_PX
+          : TB_DETAIL_EXPORT_PX;
       } catch (_eW) { /* ignore */ }
-      if (!(slotW > 0)) slotW = (typeof detailView !== 'undefined' && detailView === 'pc') ? 750 : 360;
+      if (!(slotW > 0)) slotW = TB_DETAIL_EXPORT_PX;
       const dpr = Math.min(2.5, Math.max(1, Number(window.devicePixelRatio) || 1));
-      const needW = Math.ceil(Math.max(slotW, 360) * dpr * 1.05);
+      const needW = Math.ceil(Math.max(slotW, TB_DETAIL_EXPORT_PX) * dpr * 1.05);
       return nw >= needW * 0.9;
     }
     async function resolveSlotDisplaySrc(data, _retried) {
@@ -13412,9 +13525,31 @@
     const TB_MAIN34_EXPORT_H = 1920;
     /** 确认页固定显示边长（CSS 像素）；不随浏览器宽度变化 */
     const TB_MAIN_VIEW_PX = 560;
-    /** 详情预览固定宽：手机壳 360；电脑端按淘宝个人店详情图 750 */
-    const TB_DETAIL_PHONE_PX = 360;
+    /**
+     * 详情手机：
+     * - 导出/设计画布宽 = 1440（官方）
+     * - 作者栅格仍 360（历史版式）；固定 ×boost 落到 1440 画布（叠字随画布等比）
+     * - 显示：eye=肉眼缩小 | cut=切图实际尺寸；只缩放显示层，不对正文反缩放
+     * TB_DETAIL_PHONE_PX 保留为作者栅格宽，供既有 viewH/槽位计算。
+     */
+    const TB_DETAIL_AUTHOR_PX = 360;
+    const TB_DETAIL_EXPORT_PX = 1440;
+    const TB_DETAIL_AUTHOR_BOOST = TB_DETAIL_EXPORT_PX / TB_DETAIL_AUTHOR_PX;
+    /**
+     * 肉眼显示宽：贴近当今主流手机内容逻辑宽（412；旧壳 360 偏窄）。
+     * 只影响显示缩放，不改 1440 设计/导出画布。
+     */
+    const TB_DETAIL_EYE_PX = 412;
+    const TB_DETAIL_PHONE_PX = TB_DETAIL_AUTHOR_PX;
     const TB_DETAIL_PC_PX = 750;
+    /** eye | cut；默认肉眼（编辑/预览日常） */
+    let detailFitMode = 'eye';
+    function detailDisplayScale() {
+      return detailFitMode === 'cut' ? 1 : (TB_DETAIL_EYE_PX / TB_DETAIL_EXPORT_PX);
+    }
+    function detailViewPx() {
+      return detailFitMode === 'cut' ? TB_DETAIL_EXPORT_PX : TB_DETAIL_EYE_PX;
+    }
     function applyMainViewScale() {
       const viewPx = TB_MAIN_VIEW_PX;
       const exportPx = TB_MAIN_EXPORT_PX;
@@ -13439,6 +13574,107 @@
         view.style.width = viewPx + 'px';
         view.style.height = (is34 ? viewH34 : viewPx) + 'px';
       });
+    }
+    /**
+     * 详情显示层：肉眼/切图只缩放 #detailScaleRoot。
+     * 设计层（作者×boost→1440）不变；叠字跟图同一缩放，禁止第二层反缩放正文。
+     */
+    function applyDetailDisplayScale() {
+      /* 真截临时裁窗期间禁止回写 clip 高度，否则拆段 a 会被定时 sync 冲回整页高 */
+      if (window.__tbBakeCropLock) return;
+      const exportPx = TB_DETAIL_EXPORT_PX;
+      const authorPx = TB_DETAIL_AUTHOR_PX;
+      const boost = TB_DETAIL_AUTHOR_BOOST;
+      const fit = detailFitMode === 'cut' ? 'cut' : 'eye';
+      const viewScale = fit === 'cut' ? 1 : (TB_DETAIL_EYE_PX / exportPx);
+      const viewPx = fit === 'cut' ? exportPx : TB_DETAIL_EYE_PX;
+      document.documentElement.style.setProperty('--tb-detail-export-px', exportPx + 'px');
+      document.documentElement.style.setProperty('--tb-detail-eye-px', TB_DETAIL_EYE_PX + 'px');
+      document.documentElement.style.setProperty('--tb-detail-author-px', authorPx + 'px');
+      document.documentElement.style.setProperty('--tb-detail-author-boost', String(boost));
+      document.documentElement.style.setProperty('--tb-detail-fit-scale', String(viewScale));
+      document.body.classList.toggle('detail-fit-eye', fit === 'eye');
+      document.body.classList.toggle('detail-fit-cut', fit === 'cut');
+      const fitBtn = document.getElementById('btnFitSize');
+      if (fitBtn) {
+        fitBtn.textContent = fit === 'cut' ? '返回肉眼模式' : '显示实际尺寸';
+        fitBtn.classList.toggle('on', fit === 'cut');
+        fitBtn.title = fit === 'cut'
+          ? '回到肉眼观感（均匀缩小，叠字跟图同比例）'
+          : '按实际设计尺寸显示（可横滑；切图对照同宽）';
+      }
+
+      const phone = document.getElementById('detailFrame');
+      if (!phone || phone.classList.contains('is-pc')) return;
+
+      let wrap = document.getElementById('detailViewWrap') || phone.closest('.detail-view-wrap');
+      let scaleRoot = document.getElementById('detailScaleRoot');
+      if (!scaleRoot && wrap) {
+        scaleRoot = wrap.querySelector('.detail-scale-root');
+      }
+      /* 结构异常时尽量自愈：保证 phone 在 scaleRoot 内 */
+      if (wrap && !scaleRoot) {
+        scaleRoot = document.createElement('div');
+        scaleRoot.id = 'detailScaleRoot';
+        scaleRoot.className = 'detail-scale-root';
+        while (wrap.firstChild) scaleRoot.appendChild(wrap.firstChild);
+        wrap.appendChild(scaleRoot);
+      }
+
+      const clip = phone.querySelector(':scope > .detail-design-clip');
+      const detail = clip && clip.querySelector(':scope > .detail');
+      const head = phone.querySelector(':scope > .phone-h');
+      const authorH = detail
+        ? Math.max(1, Math.round(detail.scrollHeight || detail.offsetHeight || 0))
+        : 0;
+      const clipH = Math.round(authorH * boost);
+      if (clip) {
+        clip.style.width = exportPx + 'px';
+        clip.style.height = clipH + 'px';
+      }
+      const headH = head ? Math.round(head.offsetHeight || 0) : 0;
+      const phoneH = headH + clipH;
+      phone.style.width = exportPx + 'px';
+      phone.style.minWidth = exportPx + 'px';
+      phone.style.maxWidth = exportPx + 'px';
+      phone.style.height = phoneH + 'px';
+      phone.style.transform = 'none';
+
+      const twin = document.getElementById('bakeTwinPhone');
+      if (twin && !twin.classList.contains('is-pc')) {
+        twin.style.width = exportPx + 'px';
+        twin.style.minWidth = exportPx + 'px';
+        twin.style.maxWidth = exportPx + 'px';
+      }
+
+      /* 缩放根：设计壳 + 双胞胎一起缩，比例锁死 */
+      const pair = scaleRoot && scaleRoot.querySelector('.detail-twin-pair');
+      const pairW = pair
+        ? Math.max(exportPx, Math.round(pair.scrollWidth || pair.offsetWidth || exportPx))
+        : exportPx;
+      const pairH = pair
+        ? Math.max(phoneH, Math.round(pair.scrollHeight || pair.offsetHeight || phoneH))
+        : phoneH;
+      if (scaleRoot) {
+        scaleRoot.style.width = pairW + 'px';
+        scaleRoot.style.height = pairH + 'px';
+        scaleRoot.style.transformOrigin = 'top left';
+        scaleRoot.style.transform = viewScale === 1 ? 'none' : ('scale(' + viewScale + ')');
+      }
+      if (wrap) {
+        wrap.style.width = Math.round(pairW * viewScale) + 'px';
+        wrap.style.height = Math.round(pairH * viewScale) + 'px';
+      }
+      if (fit === 'cut') {
+        try {
+          const stage = document.getElementById('stage');
+          if (stage && wrap) {
+            const wr = wrap.getBoundingClientRect();
+            const sr = stage.getBoundingClientRect();
+            if (wr.left < sr.left + 4) stage.scrollLeft += wr.left - sr.left - 8;
+          }
+        } catch (_eScr) { /* ignore */ }
+      }
     }
     /** 主图/总览格：主图逻辑钉死 1440 方图；总览有拼图则跟拼图画布比例 */
     function applyHostCollageAspect(el, data, kind) {
@@ -15048,17 +15284,66 @@
       </div>`;
     }
 
+    function mainBakeExpectedSizeText(kind) {
+      if (String(kind) === 'main34') {
+        return TB_MAIN34_EXPORT_W + ' × ' + TB_MAIN34_EXPORT_H;
+      }
+      return TB_MAIN_EXPORT_PX + ' × ' + TB_MAIN_EXPORT_PX;
+    }
+
+    function mainBakeSizeHint(kind, imgEl) {
+      if (imgEl && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+        return imgEl.naturalWidth + ' × ' + imgEl.naturalHeight;
+      }
+      return '预计 ' + mainBakeExpectedSizeText(kind);
+    }
+
+    function mainBakeRefreshSlotSize(slot, kind) {
+      if (!slot) return;
+      const kindAttr = String(kind || slot.getAttribute('data-main-bake-kind') || 'main');
+      const img = slot.querySelector('img');
+      const sizeEl = slot.querySelector('.mbk-size');
+      let badge = slot.querySelector('.mbk-size-badge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.className = 'mbk-size-badge';
+        slot.appendChild(badge);
+      }
+      const apply = () => {
+        const live =
+          img && img.naturalWidth > 0
+            ? img.naturalWidth + ' × ' + img.naturalHeight
+            : '';
+        const hint = live || mainBakeSizeHint(kindAttr, null);
+        if (sizeEl) sizeEl.textContent = hint;
+        badge.textContent = live || '';
+        const lab =
+          slot.closest('.main-bake') && slot.closest('.main-bake').querySelector('.lab');
+        const id = slot.getAttribute('data-main-bake-id') || '';
+        if (lab) {
+          const sz = live || mainBakeExpectedSizeText(kindAttr);
+          lab.textContent = '烤图 ' + sz + ' · ' + id + ' · 含叠字';
+        }
+      };
+      if (img && !(img.complete && img.naturalWidth)) {
+        img.addEventListener('load', apply, { once: true });
+      }
+      apply();
+    }
+
     function mainBakeSlotHtml(pid, i, kind) {
       const is34 = kind === 'main34';
       const kindAttr = is34 ? 'main34' : 'main';
       const id = String(pid) + (is34 ? '-m34-' : '-m1-') + String(i);
-      const sizeLab = is34 ? '烤图 1440×1920' : '烤图 1440';
+      const expectSz = mainBakeExpectedSizeText(kindAttr);
+      const sizeLab = '烤图 ' + expectSz;
       const cached = !!(window.__mainBakeCache && window.__mainBakeCache[id]);
       const ready = cached ? ' is-ready' : '';
       const genLabel = cached ? '重新生成' : '生成切图';
       const img = cached
         ? ('<img alt="" src="' + window.__mainBakeCache[id] + '" />')
         : '';
+      const sizeHint = mainBakeSizeHint(kindAttr, null);
       return (
         '<div class="main-bake" data-main-bake="' +
         esc(String(i)) +
@@ -15080,9 +15365,13 @@
         esc(id) +
         '">' +
         img +
+        '<div class="mbk-size-badge"></div>' +
         '<div class="mbk-ph">' +
         '<div class="mbk-id">' +
         esc(id) +
+        '</div>' +
+        '<div class="mbk-size">' +
+        esc(sizeHint) +
         '</div>' +
         '<div class="main-bake-actions">' +
         '<button type="button" data-main-bake-one="' +
@@ -18103,45 +18392,45 @@
       });
     }
     function applyDetailView() {
+      /* 详情只留手机轨 */
+      detailView = 'phone';
       const phone = document.getElementById('detailFrame');
-      if (phone) phone.classList.toggle('is-pc', detailView === 'pc');
-      /* 预览壳与编辑壳同步加宽，避免只改一端 */
+      if (phone) phone.classList.remove('is-pc');
       try { syncPreviewPhoneShell(); } catch (_eShell) { /* ignore */ }
       const layout = document.querySelector('.layout');
-      if (layout) layout.classList.toggle('is-detail-pc', detailView === 'pc');
+      if (layout) layout.classList.remove('is-detail-pc');
       const wrap = document.querySelector('.wrap');
-      if (wrap) wrap.classList.toggle('is-detail-pc', detailView === 'pc');
-      document.body.classList.toggle('detail-view-pc', detailView === 'pc');
+      if (wrap) wrap.classList.remove('is-detail-pc');
+      document.body.classList.remove('detail-view-pc');
       document.querySelectorAll('#floatDockView [data-view]').forEach((b) => {
-        b.classList.toggle('on', b.getAttribute('data-view') === detailView);
+        b.classList.toggle('on', b.getAttribute('data-view') === 'phone');
       });
       const hint = document.getElementById('detailViewHint');
       if (hint) {
-        hint.textContent = detailView === 'pc'
-          ? '电脑端 · 图高/叠字框位/换行只记电脑；字句两端共用'
-          : '手机端 · 图高/叠字框位/换行只记手机；字句两端共用';
+        if (previewDetail) {
+          hint.textContent = detailFitMode === 'cut'
+            ? ('预览 · 实际尺寸 ' + TB_DETAIL_EXPORT_PX + 'px（含切图对照）')
+            : ('预览 · 肉眼显示 ' + TB_DETAIL_EYE_PX + 'px · 设计/导出 ' + TB_DETAIL_EXPORT_PX + 'px');
+        } else {
+          hint.textContent =
+            '编辑 · 肉眼显示 ' + TB_DETAIL_EYE_PX + 'px · 设计/导出 ' + TB_DETAIL_EXPORT_PX + 'px';
+        }
       }
       applyRegionViewHeights();
-      /* 先写入分端换行并建 ov-lh-line，再套版式；旧顺序 layouts→nlTexts(textContent) 会拆掉刚建好的分行 */
       applyOvNlTexts();
       applyOvCopyLayouts();
       applyYueCloseOvLayouts();
       applyYueSpecCapLayouts();
-      /* 切手机/电脑后槽宽变了：重绘拼图预览，吃到更高边长缓存 */
       requestAnimationFrame(() => {
+        try { applyDetailDisplayScale(); } catch (_eFit) { /* ignore */ }
         try { paintStageSlots(); } catch (_ePaint) { /* ignore */ }
+        requestAnimationFrame(() => {
+          try { applyDetailDisplayScale(); } catch (_eFit2) { /* ignore */ }
+          try {
+            if (previewDetail && currentId === 'geo') bakeSyncTwinLayout({ skipRemeasure: false });
+          } catch (_eTw) { /* ignore */ }
+        });
       });
-      /* 预览切图双胞胎：壳宽随手机/电脑同步，并重算切带 */
-      try {
-        const twin = document.getElementById('bakeTwinPhone');
-        if (twin) {
-          twin.classList.toggle('is-pc', detailView === 'pc');
-          const tw = detailView === 'pc' ? TB_DETAIL_PC_PX : TB_DETAIL_PHONE_PX;
-          twin.style.width = tw + 'px';
-          twin.style.minWidth = tw + 'px';
-          twin.style.maxWidth = tw + 'px';
-        }
-      } catch (_eTwinW) { /* ignore */ }
       if (previewDetail && currentId === 'geo') {
         requestAnimationFrame(() => {
           setTimeout(() => {
@@ -19707,10 +19996,14 @@
           <span class="hint" id="detailViewHint"></span>
         </div>
         <div class="detail-with-rail">
+          <div class="detail-view-wrap" id="detailViewWrap">
+          <div class="detail-scale-root" id="detailScaleRoot">
           <div class="detail-twin-pair">
             <div class="phone${detailView === 'pc' ? ' is-pc' : ''}" id="detailFrame">
               <div class="phone-h">详情设计 · ${esc(p.name)}</div>
+              <div class="detail-design-clip">
               <div class="detail">${commonBlocks(p)}</div>
+              </div>
             </div>
             ${p.id === 'geo' ? `
             <div class="phone bake-twin-phone${detailView === 'pc' ? ' is-pc' : ''}" id="bakeTwinPhone" aria-label="切图双胞胎对照">
@@ -19725,6 +20018,8 @@
                 <p class="bake-twin-status" id="bakeTwinStatus"></p>
               </div>
             </div>` : ''}
+          </div>
+          </div>
           </div>
           <aside class="more-thumb-rail editor-only" id="moreThumbRail" hidden aria-label="更多作品缩略图排序">
             <p class="mtr-head">更多作品</p>
@@ -23552,30 +23847,36 @@
     }
     function syncPreviewUi() {
       document.body.classList.toggle('preview-detail', !!previewDetail);
-      const btn = document.getElementById('btnPreviewDetail');
-      if (btn) {
-        btn.textContent = previewDetail ? '退出预览' : '预览详情';
-        btn.classList.toggle('is-preview-on', !!previewDetail);
-        btn.title = previewDetail
-          ? '返回编辑：显示工具条、主图设计稿与说明'
-          : '预览：主图烤图对照 + 详情（买家可见图文）；隐藏编辑控件'
+      const btnEdit = document.getElementById('btnEditDetail');
+      const btnPv = document.getElementById('btnPreviewDetail');
+      if (btnEdit) {
+        btnEdit.classList.toggle('on', !previewDetail);
+        btnEdit.classList.toggle('is-preview-on', false);
+      }
+      if (btnPv) {
+        btnPv.textContent = '预览';
+        btnPv.classList.toggle('on', !!previewDetail);
+        btnPv.classList.toggle('is-preview-on', !!previewDetail);
+        btnPv.title = previewDetail
+          ? '当前为预览（肉眼默认；可用「显示实际尺寸」切换）'
+          : '预览：肉眼模式看买家可见图文与切图对照';
       }
       if (previewDetail) clearOvLayoutSelection();
       fitPreviewCaptions(!!previewDetail);
       try { paintMoreThumbRail(); } catch (_eMtrPv) { /* ignore */ }
+      try { applyDetailDisplayScale(); } catch (_eFitPvUi) { /* ignore */ }
       /* 进预览：不要清缓存、不要整页强制重烤拼图（几十张高清 canvas 会卡死/闪退）。
        * 轻量走一遍 paint：够清晰的槽只刷新样式；明显偏糊的才补合成。 */
       if (previewDetail) {
         try { paintStageSlots(); } catch (_ePaint) { /* ignore */ }
         try { applyMainViewScale(); } catch (_eScale) { /* ignore */ }
         try { if (typeof mainBakePaintAll === 'function') mainBakePaintAll(); } catch (_eMbPv) { /* ignore */ }
-        /* 预览左列设计稿可见后贴标题/角标，避免沿用离屏假宽 */
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             try { fitAllMainTitles(); } catch (_eFitPv) { /* ignore */ }
+            try { applyDetailDisplayScale(); } catch (_eFit2) { /* ignore */ }
           });
         });
-        /* geo 切图双胞胎只在预览态：等预览样式落地后再分区对齐 */
         if (currentId === 'geo') {
           requestAnimationFrame(() => {
             setTimeout(() => {
@@ -23585,28 +23886,63 @@
         }
       } else {
         try { bakeInvalidateDetailSnap(); } catch (_eBakeOut) { /* ignore */ }
-        /* 退出预览：主图区重新显示后再贴一次标题/角标（防进预览时假宽算坏残留） */
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             try { fitAllMainTitles(); } catch (_eFitOut) { /* ignore */ }
+            try { applyDetailDisplayScale(); } catch (_eFit3) { /* ignore */ }
           });
         });
       }
     }
-    document.getElementById('btnPreviewDetail').addEventListener('click', () => {
-      /* 先记下当前编辑/视口块，再切预览（预览会藏主图区，高度大变） */
+    function enterEditMode(opts) {
+      const silent = !!(opts && opts.silent);
       closeGapPlusMenus();
       const scrollAnchor = captureDetailViewScrollAnchor();
-      previewDetail = !previewDetail;
+      const wasPreview = !!previewDetail;
+      previewDetail = false;
+      detailFitMode = 'eye';
       syncPreviewUi();
-      if (previewDetail) {
-        requestAnimationFrame(() => fitPreviewCaptions(true));
-        scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
-        setSaveHint('预览中：已定位到刚才编辑处');
-      } else {
-        scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
-        setSaveHint('已退出预览');
+      try { applyDetailView(); } catch (_e) {
+        try { applyDetailDisplayScale(); } catch (_e2) { /* ignore */ }
       }
+      if (wasPreview) {
+        scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
+      }
+      if (!silent) setSaveHint('编辑 · 肉眼显示 ' + TB_DETAIL_EYE_PX + 'px');
+    }
+    function enterPreviewMode(opts) {
+      const silent = !!(opts && opts.silent);
+      closeGapPlusMenus();
+      const scrollAnchor = captureDetailViewScrollAnchor();
+      previewDetail = true;
+      detailFitMode = 'eye';
+      syncPreviewUi();
+      try { applyDetailView(); } catch (_e) {
+        try { applyDetailDisplayScale(); } catch (_e2) { /* ignore */ }
+      }
+      requestAnimationFrame(() => fitPreviewCaptions(true));
+      scheduleRestoreDetailViewScrollAnchor(scrollAnchor, { extraPreviewReflow: true });
+      if (!silent) {
+        setSaveHint('预览 · 肉眼显示 ' + TB_DETAIL_EYE_PX + 'px（可点「显示实际尺寸」）');
+      }
+    }
+    document.getElementById('btnEditDetail').addEventListener('click', () => {
+      enterEditMode();
+    });
+    document.getElementById('btnPreviewDetail').addEventListener('click', () => {
+      enterPreviewMode();
+    });
+    document.getElementById('btnFitSize').addEventListener('click', () => {
+      if (!previewDetail) {
+        enterPreviewMode({ silent: true });
+      }
+      detailFitMode = detailFitMode === 'cut' ? 'eye' : 'cut';
+      try { applyDetailView(); } catch (_eFit) {
+        try { applyDetailDisplayScale(); } catch (_e2) { /* ignore */ }
+      }
+      setSaveHint(detailFitMode === 'cut'
+        ? ('预览 · 实际尺寸 ' + TB_DETAIL_EXPORT_PX + 'px')
+        : ('预览 · 肉眼模式'));
     });
     document.addEventListener('pointerdown', (e) => {
       try {
@@ -23643,41 +23979,8 @@
     }, true);
     document.querySelectorAll('#floatDockView [data-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const next = btn.getAttribute('data-view') === 'pc' ? 'pc' : 'phone';
-        if (next === detailView) {
-          setSaveHint(detailView === 'pc'
-            ? ('已是电脑详情宽 ' + TB_DETAIL_PC_PX + '（看下方详情壳，不是上方主图）')
-            : ('已是手机详情宽 ' + TB_DETAIL_PHONE_PX + '（看下方详情壳，不是上方主图）'));
-          return;
-        }
-        /* 先把当前端叠字冲进内存（不立刻 stringify），再切另一端；冲刷失败也不挡切换 */
-        try { flushLiveCopyFields(); } catch (_eFlush) { /* ignore */ }
-        let scrollAnchor = null;
-        try { scrollAnchor = captureDetailViewScrollAnchor(); } catch (_eCap) { scrollAnchor = null; }
-        detailView = next;
-        try {
-          applyDetailView();
-        } catch (_eApply) {
-          /* 版式重算失败时仍保证壳宽已切 */
-          const phone = document.getElementById('detailFrame');
-          if (phone) phone.classList.toggle('is-pc', detailView === 'pc');
-          try { syncPreviewPhoneShell(); } catch (_e2) { /* ignore */ }
-        }
-        try { clearOvLayoutSelection(); } catch (_eClr) { /* ignore */ }
-        /* 高度/叠字布局重算后再滚回大概同一块（延后多拍，避开图高切换） */
-        scheduleRestoreDetailViewScrollAnchor(scrollAnchor);
-        /* 若当前视口还停在主图区，把详情壳滚进视野，避免「点了电脑却像没变」 */
-        try {
-          const frame = document.getElementById('detailFrame');
-          if (frame) {
-            const fr = frame.getBoundingClientRect();
-            const inView = fr.top < window.innerHeight * 0.85 && fr.bottom > 120;
-            if (!inView) frame.scrollIntoView({ block: 'start', behavior: 'smooth' });
-          }
-        } catch (_eScr) { /* ignore */ }
-        setSaveHint(detailView === 'pc'
-          ? ('电脑详情：固定 ' + TB_DETAIL_PC_PX + ' 宽（淘宝个人店）· 看下方详情壳变宽')
-          : ('手机详情：固定 ' + TB_DETAIL_PHONE_PX + ' 宽 · 看下方详情壳变窄'));
+        detailView = 'phone';
+        try { applyDetailView(); } catch (_e) { /* ignore */ }
       });
     });
     const btnSaveDraft = document.getElementById('btnSaveDraft');
@@ -24095,7 +24398,6 @@
       const pid = currentId;
       const id = mainBakeId(pid, key, kindAttr);
       const cached = MAIN_BAKE_CACHE[id];
-      const sizeLab = kindAttr === 'main34' ? '烤图 1440×1920' : '烤图 1440';
       slot.classList.toggle('is-ready', !!cached);
       slot.setAttribute('data-main-bake-id', id);
       let img = slot.querySelector('img');
@@ -24128,10 +24430,11 @@
       } else if (!cached && dl) {
         dl.remove();
       }
-      const lab = slot.closest('.main-bake') && slot.closest('.main-bake').querySelector('.lab');
-      if (lab) lab.textContent = sizeLab + ' · ' + id + ' · 含叠字';
       const idEl = slot.querySelector('.mbk-id');
       if (idEl) idEl.textContent = id;
+      try {
+        mainBakeRefreshSlotSize(slot, kindAttr);
+      } catch (_eSz) { /* ignore */ }
     }
 
     async function mainBakePaintAll() {
@@ -24617,12 +24920,18 @@
 
     /* ========== geo 详情切图双胞胎（同尺寸并排对照；文默认烤图） ========== */
     const BAKE_PREVIEW_CACHE = Object.create(null);
-    /* 官方建议详情图宽 ≥1440；html2canvas 路径按此目标缩放（真截路径用 dpr=4） */
-    const BAKE_EXPORT_W = 1440;
-    /** 低于此高度的切带并入下方（末条并入上方），避免「细条」单独成图 */
-    const BAKE_MIN_BAND_H = 56;
-    /** 单区过高则按此上限拆成 a/b/c…，避免单图过高加载慢 */
-    const BAKE_MAX_BAND_H = 1200;
+    /* 官方建议详情图宽 ≥1440；切带坐标已在设计画布（1440）空间 */
+    const BAKE_EXPORT_W = TB_DETAIL_EXPORT_PX;
+    /**
+     * 过矮合并阈值（设计画布 px）：旧作者栅格 56@360 → 等比到 1440。
+     * 细条（标题/短说明）并入下方；末条并入上方。
+     */
+    const BAKE_MIN_BAND_H = Math.round(56 * (BAKE_EXPORT_W / TB_DETAIL_AUTHOR_PX));
+    /**
+     * 过高拆分上限（设计画布 px）：官方宝贝详情图【高/宽 ≤ 2】，超出将被裁剪。
+     * 宽=1440 → 单区最高 2880；超出拆成 a/b/c…（废号不复用）。
+     */
+    const BAKE_MAX_BAND_H = Math.floor(BAKE_EXPORT_W * 2);
     let _bakeZonesCache = [];
     let _bakeBusy = false;
     let _bakeSyncTimer = 0;
@@ -24685,7 +24994,7 @@
       bakeInvalidateDetailSnap();
     }
 
-    /** 壳宽/端：切手机↔电脑才换；不因单块文案改动清全页 */
+    /** 壳宽/端 + 切带布局版：布局规则变了整页清缓存；不因单块文案改动清全页 */
     function bakeShellFingerprint(pid) {
       const frame = document.getElementById('detailFrame');
       const detail = frame && frame.querySelector('.detail');
@@ -24693,8 +25002,37 @@
       return [
         String(pid || currentId || ''),
         detailView === 'pc' ? 'pc' : 'phone',
+        'layout-v2-1440',
+        String(BAKE_EXPORT_W),
+        String(BAKE_MAX_BAND_H),
+        String(BAKE_MIN_BAND_H),
         Math.round(detail.offsetWidth || 0)
       ].join('::');
+    }
+
+    /** 烤图像素须贴近切带：宽≈导出宽、高≈bandH；旧 360 轨/错裁一律拒 */
+    function bakeNatFitsBand(natW, natH, bandH) {
+      const w = Math.round(Number(natW) || 0);
+      const h = Math.round(Number(natH) || 0);
+      const wantW = BAKE_EXPORT_W;
+      const wantH = Math.max(1, Math.round(Number(bandH) || 0));
+      if (!(w > 0 && h > 0 && wantH > 0)) return false;
+      if (Math.abs(w - wantW) > Math.max(48, wantW * 0.06)) return false;
+      if (Math.abs(h - wantH) > Math.max(96, wantH * 0.1)) return false;
+      return true;
+    }
+
+    function bakeProbeImageSize(url) {
+      return new Promise((resolve) => {
+        if (!url) {
+          resolve(null);
+          return;
+        }
+        const im = new Image();
+        im.onload = () => resolve({ w: im.naturalWidth || 0, h: im.naturalHeight || 0 });
+        im.onerror = () => resolve(null);
+        im.src = url;
+      });
     }
 
     /** 单区内容指纹：区内图源+尺寸+文案摘要+切带高 */
@@ -24928,18 +25266,20 @@
      */
     function bakeNormalizeBands(rawZones, detail) {
       if (!detail || !rawZones.length) return rawZones || [];
+      /* getBoundingClientRect 含显示层 scale；除回后落到设计画布坐标（与双胞胎 CSS 一致） */
+      const fitScale = Math.max(detailDisplayScale(), 0.0001);
       const detailRect = detail.getBoundingClientRect();
       const detailH = Math.max(
-        detail.offsetHeight,
-        detail.scrollHeight,
-        Math.round(detailRect.height)
+        Math.round((detail.offsetHeight || 0) * TB_DETAIL_AUTHOR_BOOST),
+        Math.round((detail.scrollHeight || 0) * TB_DETAIL_AUTHOR_BOOST),
+        Math.round(detailRect.height / fitScale)
       );
 
       const list = rawZones
         .map((z) => {
           const r = z.el.getBoundingClientRect();
-          const top = Math.round(r.top - detailRect.top);
-          const h = Math.max(1, Math.round(r.height));
+          const top = Math.round((r.top - detailRect.top) / fitScale);
+          const h = Math.max(1, Math.round(r.height / fitScale));
           return {
             id: z.id,
             key: z.key,
@@ -25023,8 +25363,14 @@
         let remain = z.bandH;
         while (remain > 0) {
           let h = Math.min(remain, BAKE_MAX_BAND_H);
-          /* 余下若成细条，并入本段，避免末片过矮 */
-          if (remain > h && remain - h < BAKE_MIN_BAND_H) h = remain;
+          /* 余下若成细条，优先并入本段；但不得突破官方高/宽≤2（MAX） */
+          if (
+            remain > h &&
+            remain - h < BAKE_MIN_BAND_H &&
+            remain <= BAKE_MAX_BAND_H
+          ) {
+            h = remain;
+          }
           chunks.push({ top: top, h: h });
           top += h;
           remain -= h;
@@ -25048,30 +25394,68 @@
       return out;
     }
 
+    function bakeSlotSizeHint(z, imgEl) {
+      if (imgEl && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+        return imgEl.naturalWidth + ' × ' + imgEl.naturalHeight;
+      }
+      const h = Math.round(Number(z && z.bandH) || 0);
+      if (h > 0) return '预计 ' + BAKE_EXPORT_W + ' × ' + h;
+      return '';
+    }
+
     function bakeSlotHtml(z) {
       const cached = BAKE_PREVIEW_CACHE[z.id];
       const ready = cached ? ' is-ready' : '';
       const genLabel = cached ? '重新生成' : '生成切图';
       const img = cached ? ('<img alt="" src="' + cached + '" />') : '';
+      const sizeHint = bakeSlotSizeHint(z, null);
       return (
         '<div class="bake-twin-slot' + ready + '" data-bake-slot="' + esc(z.id) + '">' +
           img +
           '<div class="bt-placeholder">' +
-            '<div class="bt-id">' + esc(z.id) + '</div>' +
-            '<div class="bt-label">' + esc(z.label) + '</div>' +
-            '<div class="bt-actions">' +
-              '<button type="button" data-bake-one="' + esc(z.id) + '">' + genLabel + '</button>' +
-              (cached ? ('<button type="button" data-bake-dl="' + esc(z.id) + '">下载</button>') : '') +
+            '<div class="bt-chrome">' +
+              '<div class="bt-id">' + esc(z.id) + '</div>' +
+              '<div class="bt-label">' + esc(z.label) + '</div>' +
+              '<div class="bt-size">' + esc(sizeHint) + '</div>' +
+              '<div class="bt-actions">' +
+                '<button type="button" data-bake-one="' + esc(z.id) + '">' + genLabel + '</button>' +
+                (cached ? ('<button type="button" data-bake-dl="' + esc(z.id) + '">下载</button>') : '') +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>'
       );
     }
 
+    function bakeRefreshSlotSizeEl(slot) {
+      if (!slot) return;
+      const sizeEl = slot.querySelector('.bt-size');
+      if (!sizeEl) return;
+      const zid = slot.getAttribute('data-bake-slot') || '';
+      const z =
+        (_bakeZonesCache || []).find((x) => x && x.id === zid) || {
+          id: zid,
+          bandH: parseFloat(slot.style.height) || 0
+        };
+      const img = slot.querySelector('img');
+      const apply = () => {
+        sizeEl.textContent = bakeSlotSizeHint(z, img);
+      };
+      if (img && !(img.complete && img.naturalWidth)) {
+        img.addEventListener('load', apply, { once: true });
+      }
+      apply();
+    }
+
     function bakeBuildTwinSlots(zones) {
       const col = document.getElementById('bakeTwinCol');
       if (!col) return;
       col.innerHTML = zones.map(bakeSlotHtml).join('');
+      col.querySelectorAll('.bake-twin-slot').forEach((slot) => {
+        try {
+          bakeRefreshSlotSizeEl(slot);
+        } catch (_eSz) { /* ignore */ }
+      });
     }
 
     /**
@@ -25128,19 +25512,25 @@
         try { bakeRemeasureBands(currentId); } catch (_eRm) { /* ignore */ }
       }
 
-      /* 双胞胎壳与设计壳同宽（用约定像素，避免切端瞬间 offsetWidth 仍是旧值） */
+      /* 双胞胎与设计壳同为导出宽，再由 #detailScaleRoot 统一缩放 */
       const isPc = frame.classList.contains('is-pc') || detailView === 'pc';
-      const tw = isPc ? TB_DETAIL_PC_PX : TB_DETAIL_PHONE_PX;
+      const tw = isPc ? TB_DETAIL_PC_PX : TB_DETAIL_EXPORT_PX;
       twinPhone.classList.toggle('is-pc', isPc);
       twinPhone.style.width = tw + 'px';
       twinPhone.style.minWidth = tw + 'px';
       twinPhone.style.maxWidth = tw + 'px';
 
+      const fitScale = Math.max(detailDisplayScale(), 0.0001);
       const detailRect = detail.getBoundingClientRect();
-      const detailH = Math.max(detail.offsetHeight, detail.scrollHeight, Math.round(detailRect.height));
+      const detailH = Math.max(
+        Math.round((detail.offsetHeight || 0) * TB_DETAIL_AUTHOR_BOOST),
+        Math.round((detail.scrollHeight || 0) * TB_DETAIL_AUTHOR_BOOST),
+        Math.round(detailRect.height / fitScale)
+      );
       col.style.minHeight = detailH + 'px';
       col.style.height = detailH + 'px';
       col.style.width = '100%';
+      try { applyDetailDisplayScale(); } catch (_eDs) { /* ignore */ }
 
       _bakeZonesCache.forEach((z) => {
         const slot = col.querySelector('[data-bake-slot="' + z.id + '"]');
@@ -25172,6 +25562,43 @@
       next.style.top = slot.style.top;
       next.style.height = slot.style.height;
       slot.replaceWith(next);
+      try {
+        bakeRefreshSlotSizeEl(next);
+      } catch (_eSz0) { /* ignore */ }
+      /* 已烤图若像素与切带不符（旧错图），立刻卸掉，避免左右「不配对」 */
+      const img = next.querySelector('img');
+      if (img && BAKE_PREVIEW_CACHE[zoneId]) {
+        const check = () => {
+          const bandH = z.bandH != null ? z.bandH : parseFloat(next.style.height) || 0;
+          if (bakeNatFitsBand(img.naturalWidth, img.naturalHeight, bandH)) {
+            try {
+              bakeRefreshSlotSizeEl(next);
+            } catch (_eSz1) { /* ignore */ }
+            return;
+          }
+          delete BAKE_PREVIEW_CACHE[zoneId];
+          try {
+            delete _bakeZoneFp[zoneId];
+          } catch (_eFp) { /* ignore */ }
+          const empty = bakeSlotHtml({
+            id: z.id,
+            label: z.label || z.id,
+            key: z.key
+          });
+          const wrap = document.createElement('div');
+          wrap.innerHTML = empty;
+          const blank = wrap.firstElementChild;
+          if (!blank) return;
+          blank.style.top = next.style.top;
+          blank.style.height = next.style.height;
+          next.replaceWith(blank);
+          try {
+            bakeRefreshSlotSizeEl(blank);
+          } catch (_eSz2) { /* ignore */ }
+        };
+        if (img.complete && img.naturalWidth) check();
+        else img.addEventListener('load', check, { once: true });
+      }
     }
 
     function bakeScrollRoots() {
@@ -25198,9 +25625,10 @@
 
     function bakeDetailWidthPx() {
       const frame = document.getElementById('detailFrame');
+      /* 切带/烤图均在设计画布坐标：手机=官方导出宽 1440，勿回落到作者栅格 360 */
       if (frame && frame.classList.contains('is-pc')) return TB_DETAIL_PC_PX;
       if (detailView === 'pc') return TB_DETAIL_PC_PX;
-      return TB_DETAIL_PHONE_PX;
+      return TB_DETAIL_EXPORT_PX;
     }
 
     function bakeParseObjectPosition(cs, scaledW, scaledH, dispW, dispH) {
@@ -25549,7 +25977,8 @@
         product: pid,
         kind: 'detail',
         pageUrl: bakeWysiwygPageUrl(),
-        dpr: 4
+        /* 设计画布已是 1440：dpr=1 原大截；禁止再 ×4（会出 5760 错图塞进切带） */
+        dpr: 1
       };
       if (zoneIds && zoneIds.length) body.zoneIds = zoneIds.map(String);
       const res = await fetch(DETAIL_WYSIWYG_API, {
@@ -25564,15 +25993,28 @@
       }
       const meta = bakeDiskMetaBag(pid);
       let n = 0;
-      (data.zones || []).forEach((row) => {
-        if (!row || !row.id || !row.url || row.ok === false) return;
+      for (let i = 0; i < (data.zones || []).length; i++) {
+        const row = data.zones[i];
+        if (!row || !row.id || !row.url || row.ok === false) continue;
         /* 主图走 mains 路径；这里只收详情区 */
-        if (/-m1-\d+$/.test(row.id) || /-m34-\d+$/.test(row.id)) return;
+        if (/-m1-\d+$/.test(row.id) || /-m34-\d+$/.test(row.id)) continue;
         const z = (_bakeZonesCache || []).find((x) => x.id === row.id);
+        const url =
+          row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+        let sz = null;
+        try {
+          sz = await bakeProbeImageSize(url);
+        } catch (_eSz) {
+          sz = null;
+        }
+        const bandH = z && z.bandH != null ? z.bandH : 0;
+        if (!sz || !bakeNatFitsBand(sz.w, sz.h, bandH || sz.h)) {
+          console.warn('[bake-wysiwyg] reject size', row.id, sz, 'bandH', bandH);
+          continue;
+        }
         const fp = z ? bakeZoneContentFingerprint(z) : (_bakeZoneFp[row.id] || '');
         if (fp) _bakeZoneFp[row.id] = fp;
-        BAKE_PREVIEW_CACHE[row.id] =
-          row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+        BAKE_PREVIEW_CACHE[row.id] = url;
         meta[row.id] = {
           fp: fp,
           key: z && z.key,
@@ -25580,11 +26022,13 @@
           file: row.fileName || row.id + '.jpg',
           url: row.url,
           exportedAt: new Date().toISOString(),
-          via: 'wysiwyg-shot'
+          via: 'wysiwyg-shot',
+          w: sz.w,
+          h: sz.h
         };
         bakePaintSlot(row.id);
         n += 1;
-      });
+      }
       try { saveStore(); } catch (_eSave) { /* ignore */ }
       bakeSyncTwinLayout({ skipRemeasure: true });
       return { ok: true, applied: n, data: data };
@@ -25713,6 +26157,7 @@
       }
       const meta = bakeDiskMetaBag(id);
       let loaded = 0;
+      let rejected = 0;
       for (let i = 0; i < list.length; i++) {
         const row = list[i];
         if (!row || !row.id || !row.url) continue;
@@ -25722,15 +26167,36 @@
         if (!z) continue;
         const liveFp = bakeZoneContentFingerprint(z);
         const diskFp = meta[row.id] && meta[row.id].fp ? String(meta[row.id].fp) : '';
-        /* 内容指纹与落盘不一致 → 视为过期，不自动灌回（等用户重烤覆盖） */
-        if (liveFp && diskFp && liveFp !== diskFp) continue;
-        BAKE_PREVIEW_CACHE[row.id] =
+        const probeUrl =
           row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Math.round(row.mtimeMs || Date.now());
-        if (liveFp) _bakeZoneFp[row.id] = liveFp;
-        else if (diskFp) _bakeZoneFp[row.id] = diskFp;
+        let sz = null;
+        try {
+          sz = await bakeProbeImageSize(probeUrl);
+        } catch (_eSz) {
+          sz = null;
+        }
+        /*
+         * 以像素是否贴合当前切带为准（宽≈1440、高≈bandH）。
+         * 旧 dpr×4 / 错裁会被拒；指纹过期但尺寸仍对 → 可恢复并刷新指纹。
+         */
+        if (!sz || !bakeNatFitsBand(sz.w, sz.h, z.bandH)) {
+          rejected += 1;
+          continue;
+        }
+        BAKE_PREVIEW_CACHE[row.id] = probeUrl;
+        if (liveFp) {
+          _bakeZoneFp[row.id] = liveFp;
+          if (diskFp && liveFp !== diskFp) {
+            try {
+              meta[row.id] = Object.assign({}, meta[row.id] || {}, { fp: liveFp });
+            } catch (_eMeta) { /* ignore */ }
+          }
+        } else if (diskFp) {
+          _bakeZoneFp[row.id] = diskFp;
+        }
         loaded += 1;
       }
-      return { ok: true, loaded: loaded, total: list.length };
+      return { ok: true, loaded: loaded, rejected: rejected, total: list.length };
     }
 
     function bakeDownload(zoneId) {
@@ -26004,9 +26470,11 @@
       _bakeZonesCache = bakeCollectZones(id);
       bakeMaybeInvalidateByContent(id);
       let hydrated = 0;
+      let rejected = 0;
       try {
         const hy = await bakeHydrateFromDisk(id);
         hydrated = (hy && hy.loaded) || 0;
+        rejected = (hy && hy.rejected) || 0;
       } catch (_eHy) { /* ignore */ }
       bakeBuildTwinSlots(_bakeZonesCache);
       bakeSyncTwinLayout({ skipRemeasure: true });
@@ -26021,6 +26489,7 @@
           (tallSplit ? '·过高已拆段' : '') +
           (readyN ? '·已烤 ' + readyN : '') +
           (hydrated ? '·磁盘恢复 ' + hydrated : '') +
+          (rejected ? '·拒收旧错图 ' + rejected : '') +
           '）· 生成后自动保存 · 改一块点该区重新生成 · 发品强制手机'
       );
       /* 图加载/电脑端回流后再测两拍，避免旧坐标 */
@@ -26085,6 +26554,9 @@
         version: 3,
         mainExportPx: TB_MAIN_EXPORT_PX,
         bakeExportW: BAKE_EXPORT_W,
+        bakeMaxBandH: BAKE_MAX_BAND_H,
+        bakeMinBandH: BAKE_MIN_BAND_H,
+        bakeDetailWidthPx: bakeDetailWidthPx,
         prepareMainBakeHost: prepareMainBakeHost,
         teardownMainBakeHost: teardownMainBakeHost,
         listMainBakeKeys: listMainBakeKeys,

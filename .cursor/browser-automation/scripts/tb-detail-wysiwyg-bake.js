@@ -106,10 +106,10 @@ async function bakeDetailWysiwyg(opts) {
     return Math.min(hi, v);
   };
   /*
-   * 详情手机壳 CSS 宽 360 → 默认 dpr=4 → 出图宽 1440（对齐官方建议 ≥1440）。
+   * 详情设计画布 1440 → 默认 dpr=1（切图模式原大截；禁止再 ×4 硬拉）。
    * 主图宿主已是 1440 逻辑像素，默认 1×。
    */
-  const dprDetail = clampDpr(opts.dpr, 4, 5);
+  const dprDetail = clampDpr(opts.dpr, 1, 3);
   const dprMains = kind === 'mains' ? clampDpr(opts.dpr, 1, 3) : clampDpr(opts.dprMains, 1, 3);
   const pageUrl = String(
     opts.pageUrl || defaultPageUrl(opts.port || 18080, product, opts.slot)
@@ -136,8 +136,11 @@ async function bakeDetailWysiwyg(opts) {
    */
   async function openConfirmPage(deviceScaleFactor, mode) {
     const context = await browser.newContext({
-      /* 切带最高 1200，视口要够高才能整带 clip */
-      viewport: { width: 1100, height: 1680 },
+      /*
+       * 详情画布 1440；单区最高官方高/宽≤2 → 2880。
+       * 视口须同时盖住宽与最高切带（否则 band-clip 出界，只能落到不准的 per-el）。
+       */
+      viewport: { width: 1600, height: 4000 },
       deviceScaleFactor
     });
     const page = await context.newPage();
@@ -161,16 +164,9 @@ async function bakeDetailWysiwyg(opts) {
     }, product);
     await page.waitForTimeout(1000);
 
-    const phoneBtn = page.getByRole('button', { name: '手机', exact: true }).first();
-    if (await phoneBtn.count()) {
-      await phoneBtn.click();
-      await page.waitForTimeout(400);
-    }
-
+    /* 烤图：先预览，再切到实际尺寸，保证截到 1440 画布 */
     if (mode === 'detail') {
-      const previewBtn = page.locator(
-        'button:has-text("预览详情"), #btnPreviewDetail'
-      );
+      const previewBtn = page.locator('#btnPreviewDetail');
       if ((await previewBtn.count()) > 0) {
         const already = await page.evaluate(() =>
           document.body.classList.contains('preview-detail')
@@ -184,6 +180,23 @@ async function bakeDetailWysiwyg(opts) {
         () => document.body.classList.contains('preview-detail'),
         { timeout: 60000 }
       );
+      await page.evaluate(() => {
+        try {
+          detailFitMode = 'cut';
+          detailView = 'phone';
+          if (typeof applyDetailView === 'function') applyDetailView();
+          else if (typeof applyDetailDisplayScale === 'function') applyDetailDisplayScale();
+        } catch (_e) { /* ignore */ }
+      });
+      await page.waitForTimeout(500);
+      const fitBtn = page.locator('#btnFitSize');
+      if (await fitBtn.count()) {
+        const label = await fitBtn.first().innerText();
+        if (/实际尺寸/.test(String(label || ''))) {
+          await fitBtn.first().click();
+          await page.waitForTimeout(400);
+        }
+      }
 
       await page.waitForFunction(
         () =>
@@ -207,10 +220,18 @@ async function bakeDetailWysiwyg(opts) {
        *（首页壳需要放松 overflow，详情不能照搬）。
        */
       await page.evaluate(() => {
+        try {
+          if (typeof detailFitMode !== 'undefined') detailFitMode = 'cut';
+          if (typeof applyDetailDisplayScale === 'function') applyDetailDisplayScale();
+        } catch (_eFit) { /* ignore */ }
         const twin = document.getElementById('bakeTwinPhone');
         if (twin) twin.style.visibility = 'hidden';
         document.querySelectorAll('.edit-hit,.mb-chrome,.mb-add,.draft-badge').forEach((el) => {
           el.style.visibility = 'hidden';
+        });
+        /* 选中描边勿进发品切图 */
+        document.querySelectorAll('.is-sel,.is-selected,.dyn-pic.is-on').forEach((el) => {
+          el.classList.remove('is-sel', 'is-selected', 'is-on');
         });
       });
     } else {
@@ -219,13 +240,18 @@ async function bakeDetailWysiwyg(opts) {
         document.body.classList.contains('preview-detail')
       );
       if (inPreview) {
-        const exitBtn = page.getByRole('button', { name: /退出预览/ }).first();
-        if (await exitBtn.count()) {
-          await exitBtn.click();
+        const editBtn = page.locator('#btnEditDetail');
+        if (await editBtn.count()) {
+          await editBtn.click();
           await page.waitForTimeout(800);
         } else {
           await page.evaluate(() => {
-            document.body.classList.remove('preview-detail');
+            try {
+              if (typeof enterEditMode === 'function') enterEditMode({ silent: true });
+              else document.body.classList.remove('preview-detail');
+            } catch (_e) {
+              document.body.classList.remove('preview-detail');
+            }
           });
           await page.waitForTimeout(400);
         }
@@ -244,12 +270,21 @@ async function bakeDetailWysiwyg(opts) {
     return { context, page };
   }
 
-  /** 把详情切带滚进视口，返回 page.screenshot 可用的 clip（CSS 像素） */
+  /**
+   * 把详情切带滚进视口，返回 page.screenshot 可用的 clip（CSS 像素）。
+   * 过高拆段（a/b/c）带顶可达数万 px：禁止再用「detail.top+bandTop 心算滚动」
+   *（嵌套滚动易欠/过滚 → 中间段跳号）。改在 design-clip 内插绝对定位标记，
+   * scrollIntoView 后再读标记矩形。
+   */
   async function clipDetailBand(page, product, zid) {
     return page.evaluate(
       ({ pid, id }) => {
-        const detail = document.querySelector('#detailFrame .detail');
-        if (!detail) return { ok: false, error: 'no-detail' };
+        const phone = document.getElementById('detailFrame');
+        const detail = phone && phone.querySelector('.detail');
+        const clipEl =
+          (phone && phone.querySelector(':scope > .detail-design-clip')) ||
+          (detail && detail.parentElement);
+        if (!detail || !clipEl) return { ok: false, error: 'no-detail' };
         const list =
           (window.__tbConfirmExport &&
             window.__tbConfirmExport.listDetailZones &&
@@ -260,14 +295,43 @@ async function bakeDetailWysiwyg(opts) {
         const bandTop = Math.max(0, Math.round(Number(z.bandTop) || 0));
         const bandH = Math.max(1, Math.round(Number(z.bandH) || 1));
 
-        const scrollDeltaTo = (targetTop) => {
-          const dr = detail.getBoundingClientRect();
-          const want = dr.top + bandTop;
-          const delta = want - targetTop;
+        document.querySelectorAll('[data-bake-band-marker]').forEach((n) => {
+          try {
+            n.remove();
+          } catch (_e) { /* ignore */ }
+        });
+
+        const marker = document.createElement('div');
+        marker.setAttribute('data-bake-band-marker', id);
+        marker.style.cssText = [
+          'position:absolute',
+          'left:0',
+          'top:' + bandTop + 'px',
+          'width:1px',
+          'height:' + bandH + 'px',
+          'pointer-events:none',
+          'opacity:0',
+          'z-index:0',
+          'margin:0',
+          'padding:0',
+          'border:0'
+        ].join(';');
+        const cs = window.getComputedStyle(clipEl);
+        if (cs.position === 'static') clipEl.style.position = 'relative';
+        clipEl.appendChild(marker);
+
+        try {
+          marker.scrollIntoView({ block: 'start', inline: 'nearest' });
+        } catch (_eScr) { /* ignore */ }
+        /* 顶留白，避免被顶栏挡住；再校正一次 */
+        const pad = 64;
+        const nudge = () => {
+          const mr = marker.getBoundingClientRect();
+          const delta = mr.top - pad;
           if (Math.abs(delta) < 1) return;
-          let el = detail.parentElement;
+          let el = marker.parentElement;
           let scrolled = false;
-          while (el && el !== document.body) {
+          while (el && el !== document.documentElement) {
             const st = window.getComputedStyle(el);
             const oy = st.overflowY || st.overflow;
             if (
@@ -286,21 +350,21 @@ async function bakeDetailWysiwyg(opts) {
             } catch (_e) { /* ignore */ }
           }
         };
+        nudge();
+        nudge();
 
-        /* 带顶贴近视口上方留白，保证整带落在视口内 */
-        const pad = 72;
-        scrollDeltaTo(pad);
-        /* 再校正一次（嵌套滚动常见） */
-        scrollDeltaTo(pad);
-
-        const dr2 = detail.getBoundingClientRect();
-        const x = Math.round(dr2.left);
-        const y = Math.round(dr2.top + bandTop);
-        const width = Math.max(1, Math.round(dr2.width));
-        const height = bandH;
+        const dr = detail.getBoundingClientRect();
+        const mr2 = marker.getBoundingClientRect();
+        const x = Math.round(dr.left);
+        const y = Math.round(mr2.top);
+        const width = Math.max(1, Math.round(dr.width));
+        const height = Math.max(1, Math.round(mr2.height || bandH));
         const vh = window.innerHeight || 800;
         const vw = window.innerWidth || 1100;
         if (y < 0 || y + height > vh + 2 || x < 0 || x + width > vw + 2) {
+          try {
+            marker.remove();
+          } catch (_eRm) { /* ignore */ }
           return {
             ok: false,
             error: 'clip-out-of-viewport',
@@ -309,13 +373,36 @@ async function bakeDetailWysiwyg(opts) {
             width,
             height,
             vh,
-            vw
+            vw,
+            bandTop,
+            bandH
           };
         }
-        return { ok: true, x, y, width, height, bandTop, bandH };
+        return {
+          ok: true,
+          x,
+          y,
+          width,
+          height,
+          bandTop,
+          bandH,
+          via: 'band-marker'
+        };
       },
       { pid: product, id: zid }
     );
+  }
+
+  async function clearBakeBandMarker(page) {
+    try {
+      await page.evaluate(() => {
+        document.querySelectorAll('[data-bake-band-marker]').forEach((n) => {
+          try {
+            n.remove();
+          } catch (_e) { /* ignore */ }
+        });
+      });
+    } catch (_e) { /* ignore */ }
   }
 
   try {
@@ -331,6 +418,21 @@ async function bakeDetailWysiwyg(opts) {
             return list.map((z) => z.id).filter(Boolean);
           }, product);
         }
+
+        /* 开批只重测一次切带，整批共用同一套 bandTop（段间不回流） */
+        await page.evaluate((pid) => {
+          try {
+            if (typeof bakeRemeasureBands === 'function') bakeRemeasureBands(pid);
+            else if (typeof bakeCollectZones === 'function') {
+              if (typeof _bakeZonesCache !== 'undefined') {
+                _bakeZonesCache = bakeCollectZones(pid);
+              }
+            }
+          } catch (_e) { /* ignore */ }
+          try {
+            clearTimeout(window._bakeSyncTimer);
+          } catch (_e2) { /* ignore */ }
+        }, product);
 
         for (const zid of zoneIds) {
           await page.evaluate(async (id) => {
@@ -354,51 +456,188 @@ async function bakeDetailWysiwyg(opts) {
             );
           }, zid);
 
-          let clip = await clipDetailBand(page, product, zid);
-          if (!clip || !clip.ok) {
-            /* 回退：截区内 DOM（可能缺切带留白，但优于全黑） */
-            const sel =
-              '#detailFrame .detail [data-bake-id="' + zid + '"]';
-            const loc = page.locator(sel).first();
-            if (!(await loc.count())) {
-              out.push({
-                id: zid,
-                ok: false,
-                error: (clip && clip.error) || 'missing-dom'
-              });
-              continue;
+          /*
+           * 主路径：对 .detail-design-clip 做「元素相对」截取。
+           * clip.y = bandTop（设计画布坐标），不依赖视口滚动——过高拆段 a/b/c
+           * 用 page.screenshot+滚动时中间段易跳号。
+           */
+          /*
+           * 批内共用裁窗：只改 translateY/高度，段间不 restore（避免回流改坐标导致中间段跳号）。
+           * 切带坐标用开批时缓存；此处只按 id 读取。
+           */
+          const bandMeta = await page.evaluate(
+            ({ pid, id }) => {
+              const list =
+                (window.__tbConfirmExport &&
+                  window.__tbConfirmExport.listDetailZones &&
+                  window.__tbConfirmExport.listDetailZones(pid)) ||
+                [];
+              const z = list.find((x) => x && x.id === id);
+              if (!z) return { ok: false, error: 'no-zone-meta' };
+              const phone = document.getElementById('detailFrame');
+              const clipEl =
+                (phone && phone.querySelector('.detail-design-clip')) ||
+                document.querySelector('.detail-design-clip');
+              const detail =
+                (clipEl && clipEl.querySelector('.detail')) ||
+                document.querySelector('#detailFrame .detail');
+              if (!clipEl || !detail) return { ok: false, error: 'no-clip' };
+              const bandTop = Math.max(0, Math.round(Number(z.bandTop) || 0));
+              const bandH = Math.max(1, Math.round(Number(z.bandH) || 1));
+              const w = Math.max(
+                1,
+                Math.round(
+                  clipEl.getBoundingClientRect().width ||
+                    detail.getBoundingClientRect().width ||
+                    1440
+                )
+              );
+              return { ok: true, bandTop, bandH, w };
+            },
+            { pid: product, id: zid }
+          );
+
+          let buf = null;
+          let via = '';
+          let clipInfo = null;
+
+          if (bandMeta && bandMeta.ok) {
+            const clipLoc = page.locator('#detailFrame .detail-design-clip').first();
+            if (await clipLoc.count()) {
+              try {
+                const prepared = await page.evaluate(
+                  ({ top, h, boost }) => {
+                    const phone = document.getElementById('detailFrame');
+                    const clipEl =
+                      (phone && phone.querySelector('.detail-design-clip')) ||
+                      document.querySelector('.detail-design-clip');
+                    const detail = clipEl && clipEl.querySelector('.detail');
+                    if (!clipEl || !detail) return { ok: false, error: 'no-clip' };
+                    const b =
+                      Number(boost) > 0
+                        ? Number(boost)
+                        : Number(
+                            getComputedStyle(document.documentElement).getPropertyValue(
+                              '--tb-detail-author-boost'
+                            )
+                          ) || 4;
+                    window.__tbBakeCropLock = true;
+                    try {
+                      clearTimeout(window._bakeSyncTimer);
+                    } catch (_eT) { /* ignore */ }
+                    if (!window.__tbBakeCropRestore) {
+                      window.__tbBakeCropRestore = {
+                        clipHeight: clipEl.style.height,
+                        clipOverflow: clipEl.style.overflow,
+                        clipWidth: clipEl.style.width,
+                        detailTransform: detail.style.transform,
+                        detailWebkitTransform: detail.style.webkitTransform || ''
+                      };
+                    }
+                    clipEl.style.overflow = 'hidden';
+                    clipEl.style.height = Math.max(1, h) + 'px';
+                    if (!clipEl.style.width) {
+                      clipEl.style.width =
+                        Math.round(clipEl.getBoundingClientRect().width || 1440) + 'px';
+                    }
+                    detail.style.transform =
+                      'scale(' + b + ') translateY(' + -(Math.max(0, top) / b) + 'px)';
+                    detail.style.transformOrigin = 'top left';
+                    try {
+                      clipEl.scrollIntoView({ block: 'start', inline: 'nearest' });
+                    } catch (_e) { /* ignore */ }
+                    const br = clipEl.getBoundingClientRect();
+                    return {
+                      ok: true,
+                      w: Math.round(br.width),
+                      h: Math.round(br.height)
+                    };
+                  },
+                  {
+                    top: bandMeta.bandTop,
+                    h: bandMeta.bandH,
+                    boost: 4
+                  }
+                );
+                await page.waitForTimeout(50);
+                if (!prepared || !prepared.ok) {
+                  throw new Error((prepared && prepared.error) || 'crop-prepare-fail');
+                }
+                const liveH = await page.evaluate(() => {
+                  const phone = document.getElementById('detailFrame');
+                  const clipEl =
+                    (phone && phone.querySelector('.detail-design-clip')) ||
+                    document.querySelector('.detail-design-clip');
+                  return clipEl ? Math.round(clipEl.getBoundingClientRect().height) : 0;
+                });
+                if (Math.abs(liveH - bandMeta.bandH) > 4) {
+                  throw new Error(
+                    'crop-height-drift want=' + bandMeta.bandH + ' got=' + liveH
+                  );
+                }
+                buf = await clipLoc.screenshot(shotOpts());
+                via = 'clip-crop-window';
+                clipInfo = {
+                  w: prepared.w || bandMeta.w,
+                  h: prepared.h || bandMeta.bandH,
+                  bandTop: bandMeta.bandTop,
+                  bandH: bandMeta.bandH
+                };
+              } catch (eClip) {
+                console.warn('[bake] clip-crop-window fail', zid, eClip && eClip.message);
+                buf = null;
+              }
+              /* 注意：段间不 unlock/restore，批末统一恢复 */
             }
-            await loc.scrollIntoViewIfNeeded();
-            await page.waitForTimeout(120);
-            const bufFb = await loc.screenshot(shotOpts());
-            const writtenFb = writeJpeg(dir, zid, bufFb);
-            out.push({
-              id: zid,
-              kind: 'detail',
-              fileName: writtenFb.fileName,
-              url:
-                URL_PREFIX +
-                '/' +
-                encodeURIComponent(product) +
-                '/detail/' +
-                encodeURIComponent(writtenFb.fileName),
-              bytes: writtenFb.bytes,
-              via: 'per-el-fallback',
-              warn: clip && clip.error
-            });
-            continue;
           }
 
-          await page.waitForTimeout(80);
-          const buf = await page.screenshot({
-            ...shotOpts(),
-            clip: {
-              x: clip.x,
-              y: clip.y,
-              width: clip.width,
-              height: clip.height
+          if (!buf) {
+            let clip = await clipDetailBand(page, product, zid);
+            if (clip && clip.ok) {
+              try {
+                buf = await page.screenshot({
+                  ...shotOpts(),
+                  clip: {
+                    x: clip.x,
+                    y: clip.y,
+                    width: clip.width,
+                    height: clip.height
+                  }
+                });
+                via = 'band-clip-shot';
+                clipInfo = {
+                  w: clip.width,
+                  h: clip.height,
+                  bandTop: clip.bandTop,
+                  bandH: clip.bandH
+                };
+              } finally {
+                await clearBakeBandMarker(page);
+              }
+            } else {
+              /* 末退：截区内 DOM（拆段无独立节点时会失败） */
+              const sel =
+                '#detailFrame .detail [data-bake-id="' + zid + '"]';
+              const loc = page.locator(sel).first();
+              if (!(await loc.count())) {
+                out.push({
+                  id: zid,
+                  ok: false,
+                  error:
+                    (bandMeta && bandMeta.error) ||
+                    (clip && clip.error) ||
+                    'missing-dom'
+                });
+                continue;
+              }
+              await loc.scrollIntoViewIfNeeded();
+              await page.waitForTimeout(120);
+              buf = await loc.screenshot(shotOpts());
+              via = 'per-el-fallback';
+              clipInfo = null;
             }
-          });
+          }
+
           const written = writeJpeg(dir, zid, buf);
           const url =
             URL_PREFIX +
@@ -412,15 +651,39 @@ async function bakeDetailWysiwyg(opts) {
             fileName: written.fileName,
             url,
             bytes: written.bytes,
-            via: 'band-clip-shot',
-            clip: {
-              w: clip.width,
-              h: clip.height,
-              bandTop: clip.bandTop,
-              bandH: clip.bandH
-            }
+            via,
+            clip: clipInfo
           });
         }
+        try {
+          await page.evaluate(() => {
+            const phone = document.getElementById('detailFrame');
+            const clipEl =
+              (phone && phone.querySelector('.detail-design-clip')) ||
+              document.querySelector('.detail-design-clip');
+            const detail = clipEl && clipEl.querySelector('.detail');
+            const r = window.__tbBakeCropRestore;
+            window.__tbBakeCropLock = false;
+            if (clipEl && r) {
+              clipEl.style.height = r.clipHeight || '';
+              clipEl.style.overflow = r.clipOverflow || '';
+              if (r.clipWidth != null) clipEl.style.width = r.clipWidth;
+            }
+            if (detail && r) {
+              detail.style.transform = r.detailTransform || '';
+              if (r.detailWebkitTransform != null) {
+                detail.style.webkitTransform = r.detailWebkitTransform;
+              }
+            }
+            window.__tbBakeCropRestore = null;
+            try {
+              if (typeof applyDetailDisplayScale === 'function') {
+                applyDetailDisplayScale();
+              }
+            } catch (_e) { /* ignore */ }
+          });
+          await clearBakeBandMarker(page);
+        } catch (_eEnd) { /* ignore */ }
       } finally {
         await context.close();
       }
