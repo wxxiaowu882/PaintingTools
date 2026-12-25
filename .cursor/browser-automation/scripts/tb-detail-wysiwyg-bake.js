@@ -1,6 +1,6 @@
 /**
  * 详情确认页 · 真截（Playwright）落盘。
- * 允许 geo / port：详情区 + 主图 1:1 / 3:4。
+ * 允许 geo / port / jie：详情区 + 主图 1:1 / 3:4。
  * 对齐首页：逐块 locator.screenshot → PNG；勿 html2canvas。
  */
 'use strict';
@@ -24,7 +24,7 @@ const CONFIRM_REL =
   '自用工具文件_不部署/设计方案确认/淘宝宝贝_主图与详情_确认_2026-11-09.html';
 
 /** 试点品；展开前硬拦其它 pid */
-const ALLOWED = new Set(['geo', 'port']);
+const ALLOWED = new Set(['geo', 'port', 'jie']);
 
 function sanitizePid(raw) {
   return String(raw || '')
