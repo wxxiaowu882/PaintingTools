@@ -15394,7 +15394,7 @@
 
     function renderMains34(p) {
       /* B2：geo 试点；1:1 下方独立 3:4 五槽，默认同源再独立 */
-      if (p.id !== 'geo' || !(p.mainCards && p.mainCards.length)) return '';
+      if (!bakeDetailPilotEnabled(p.id) || !(p.mainCards && p.mainCards.length)) return '';
       try {
         const seeded = seedMains34FromM1(p.id, { force: false });
         if (seeded > 0) {
@@ -15453,7 +15453,7 @@
         })
         .join('');
       const m34Block =
-        p.id === 'geo'
+        bakeDetailPilotEnabled(p.id)
           ? `<div class="mbp-m34">
           <div class="mbp-head" style="border:0;padding:4px 0 8px;letter-spacing:0.16em">主图烤图对照 · 3:4 · 左设计 / 右烤图 · ${esc(p.name)}</div>
           <p class="mbp-m34-note">与 1:1 独立存稿。右侧生成 1440×1920（含叠字）；文件名 {品}-m34-{0..4}.jpg。</p>
@@ -15481,7 +15481,7 @@
           </div>
         </div>`
           : '';
-      const allLabel = p.id === 'geo' ? '全部生成主图烤图（1:1+3:4）' : '全部生成主图烤图';
+      const allLabel = bakeDetailPilotEnabled(p.id) ? '全部生成主图烤图（1:1+3:4）' : '全部生成主图烤图';
       return `<div class="main-bake-preview" id="mainBakePreviewPanel">
         <div class="mbp-head">主图烤图对照 · 1:1 · ${esc(p.name)} · 左设计稿 / 右烤图（与详情切图同页）</div>
         <div class="main-bake-toolbar" id="mainBakeToolbar">
@@ -18427,16 +18427,16 @@
         requestAnimationFrame(() => {
           try { applyDetailDisplayScale(); } catch (_eFit2) { /* ignore */ }
           try {
-            if (previewDetail && currentId === 'geo') bakeSyncTwinLayout({ skipRemeasure: false });
+            if (previewDetail && bakeDetailPilotEnabled(currentId)) bakeSyncTwinLayout({ skipRemeasure: false });
           } catch (_eTw) { /* ignore */ }
         });
       });
-      if (previewDetail && currentId === 'geo') {
+      if (previewDetail && bakeDetailPilotEnabled(currentId)) {
         requestAnimationFrame(() => {
           setTimeout(() => {
             try {
               bakeInvalidateDetailSnap();
-              bakeRefresh('geo');
+              bakeRefresh(currentId);
             } catch (_eBakeView) {
               console.warn('[bake-twin]', _eBakeView);
             }
@@ -19972,7 +19972,7 @@
         const mark = p.designOnly
           ? '设计页'
           : ((p.detailFull || p.detailModules)
-          ? (p.id === 'geo' ? '细稿样板' : '细稿中')
+          ? (bakeDetailPilotEnabled(p.id) ? '细稿样板' : '细稿中')
             : '骨架');
         leadCur.textContent = p.name + ' · ' + mark;
       }
@@ -20005,7 +20005,7 @@
               <div class="detail">${commonBlocks(p)}</div>
               </div>
             </div>
-            ${p.id === 'geo' ? `
+            ${bakeDetailPilotEnabled(p.id) ? `
             <div class="phone bake-twin-phone${detailView === 'pc' ? ' is-pc' : ''}" id="bakeTwinPhone" aria-label="切图双胞胎对照">
               <div class="bake-twin-col" id="bakeTwinCol"></div>
               <div class="bake-twin-foot">
@@ -20028,10 +20028,10 @@
           </aside>
         </div>
       `;
-      document.body.classList.toggle('has-bake-twin', p.id === 'geo');
+      document.body.classList.toggle('has-bake-twin', bakeDetailPilotEnabled(p.id));
       document.body.classList.remove('has-bake-rail');
       bindStageEditors();
-      if (p.id === 'geo') {
+      if (bakeDetailPilotEnabled(p.id)) {
         try { initBakeRail(p.id); } catch (_eBake) { console.warn('[bake-twin]', _eBake); }
       }
       try {
@@ -20040,13 +20040,13 @@
       const modular = !!(p.detailFull || p.detailModules);
       const isYuehua = !!(p.custom);
       document.getElementById('side').innerHTML = modular ? `
-        <h2>${esc(p.name)} <span class="status-pill">${p.id === 'geo' ? '细稿样板' : (isYuehua ? '约画细稿' : '细稿中')}</span></h2>
+        <h2>${esc(p.name)} <span class="status-pill">${bakeDetailPilotEnabled(p.id) ? '细稿样板' : (isYuehua ? '约画细稿' : '细稿中')}</span></h2>
         <p><b style="color:#cbb892;font-weight:400">本品草稿独立</b>：改图/改字/模块开关<strong style="font-weight:400;color:#f3f1ec">只影响当前标签</strong>，不会串到其它品。</p>
         <p><b style="color:#cbb892;font-weight:400">淘宝主图</b>：${isYuehua
           ? '作品图为主；上架默认不叠字，本页仍可加文本框；'
           : ('极短版大标题可点改；' + (mainAllowsBoxes(p.id)
           ? '可<strong style="font-weight:400;color:#f3f1ec">加独立文本框</strong>（拖位 / 字号 / 横竖排 / 字色），与 Pro 同款；'
-            : '（无副句文本框能力；）'))}中列同图缩小。<strong style="font-weight:400;color:#f3f1ec">主图烤图</strong>与详情切图一样，点<strong style="font-weight:400;color:#f3f1ec">预览详情</strong>验收（1:1 生成/下载${p.id === 'geo' ? '；3:4 设计稿同页对照' : ''}）。${p.id === 'geo' ? '编辑区其下另有<strong style="font-weight:400;color:#f3f1ec">3:4 主图</strong>（与 1:1 独立；可从 1:1 同步）。' : ''}</p>
+            : '（无副句文本框能力；）'))}中列同图缩小。<strong style="font-weight:400;color:#f3f1ec">主图烤图</strong>与详情切图一样，点<strong style="font-weight:400;color:#f3f1ec">预览详情</strong>验收（1:1 生成/下载${bakeDetailPilotEnabled(p.id) ? '；3:4 设计稿同页对照' : ''}）。${bakeDetailPilotEnabled(p.id) ? '编辑区其下另有<strong style="font-weight:400;color:#f3f1ec">3:4 主图</strong>（与 1:1 独立；可从 1:1 同步）。' : ''}</p>
         <p><b style="color:#cbb892;font-weight:400">详情模块</b>：上方「详情模块」条可<strong style="font-weight:400;color:#f3f1ec">上移/下移/隐藏/删除/添加</strong>；${isYuehua ? '约画无兑换总览五屏、无系列导航。' : '总览叠字可加字段、删字段、调字号。'}</p>
         <p><b style="color:#cbb892;font-weight:400">${isYuehua ? '口径' : '不印域名'}</b>：${isYuehua
           ? (p.id === 'customDep'
@@ -20057,7 +20057,7 @@
         <p>手机/电脑同一套叙事，可切换预览宽度。</p>
         <h3>淘宝高质量主图 · 本店对齐</h3>
         <ul class="check">
-          <li class="ok">比例 1:1 · 画布/导出 1440×1440（淘宝推荐）${p.id === 'geo' ? '；另备 3:4 · 1440×1920' : ''}</li>
+          <li class="ok">比例 1:1 · 画布/导出 1440×1440（淘宝推荐）${bakeDetailPilotEnabled(p.id) ? '；另备 3:4 · 1440×1920' : ''}</li>
           <li class="ok">第 1 张字少主体清；缩略图也要能认</li>
           <li class="ok">原图质量导出，避免二次压缩</li>
           <li class="ok">禁价格/联系方式/二维码/极限词/「永久」</li>
@@ -23877,10 +23877,10 @@
             try { applyDetailDisplayScale(); } catch (_eFit2) { /* ignore */ }
           });
         });
-        if (currentId === 'geo') {
+        if (bakeDetailPilotEnabled(currentId)) {
           requestAnimationFrame(() => {
             setTimeout(() => {
-              try { bakeRefresh('geo'); } catch (_eBakePv) { console.warn('[bake-twin]', _eBakePv); }
+              try { bakeRefresh(currentId); } catch (_eBakePv) { console.warn('[bake-twin]', _eBakePv); }
             }, 220);
           });
         }
@@ -24378,7 +24378,7 @@
       const id = pid || currentId;
       const p = PRODUCTS.find((x) => x.id === id);
       if (!p || !p.mainCards) return;
-      const kinds = id === 'geo' ? ['main', 'main34'] : ['main'];
+      const kinds = bakeDetailPilotEnabled(id) ? ['main', 'main34'] : ['main'];
       kinds.forEach((kind) => {
         for (let i = 0; i < p.mainCards.length; i++) {
           const bid = mainBakeId(id, i, kind);
@@ -24447,7 +24447,7 @@
       } catch (_eHy) { /* ignore */ }
       mainBakeMaybeInvalidate(currentId);
       for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i, 'main');
-      if (currentId === 'geo') {
+      if (bakeDetailPilotEnabled(currentId)) {
         for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i, 'main34');
       }
       const n1 = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m1-') === 0)
@@ -24455,7 +24455,7 @@
       const n34 = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m34-') === 0)
         .length;
       const hyNote = hydrated ? (' · 磁盘恢复 ' + hydrated) : '';
-      if (currentId === 'geo') {
+      if (bakeDetailPilotEnabled(currentId)) {
         mainBakeSetStatus(
           n1 || n34
             ? ('已烤 1:1 ' + n1 + '/' + p.mainCards.length + ' · 3:4 ' + n34 + '/' + p.mainCards.length + hyNote + ' · 改稿后请重生成')
@@ -24470,10 +24470,16 @@
       }
     }
 
-    /** geo 试点：主图/详情真截；其它品仍走 html2canvas */
+    /** 详情切图双胞胎 + Playwright 真截 + 3:4 主图双轨。geo 先试点；扩品加 id。 */
+    function bakeDetailPilotEnabled(pid) {
+      const id = String(pid || currentId || '');
+      return id === 'geo' || id === 'port';
+    }
+
+    /** 试点品：主图/详情真截；其它品仍走 html2canvas */
     const DETAIL_WYSIWYG_API = '/__api/tb-detail-wysiwyg-bake';
     function bakeWysiwygEnabled(pid) {
-      return String(pid || currentId || '') === 'geo';
+      return bakeDetailPilotEnabled(pid);
     }
 
     async function bakeWysiwygFlushDraft() {
@@ -24571,7 +24577,7 @@
       const keys = [];
       for (let i = 0; i < p.mainCards.length; i++) keys.push(String(i));
       const list = keys.map((k) => ({ kind: 'main', key: k }));
-      if (id === 'geo') {
+      if (bakeDetailPilotEnabled(id)) {
         keys.forEach((k) => list.push({ kind: 'main34', key: k }));
       }
       return list;
@@ -24758,7 +24764,7 @@
         return { ok: false, loaded: 0 };
       }
       const meta = bakeDiskMetaBag(id);
-      const kinds = id === 'geo' ? ['main', 'main34'] : ['main'];
+      const kinds = bakeDetailPilotEnabled(id) ? ['main', 'main34'] : ['main'];
       const want = Object.create(null);
       kinds.forEach((kind) => {
         for (let i = 0; i < p.mainCards.length; i++) {
@@ -24793,7 +24799,7 @@
       btns.forEach((b) => {
         b.disabled = true;
       });
-      const kinds = currentId === 'geo' ? ['main', 'main34'] : ['main'];
+      const kinds = bakeDetailPilotEnabled(currentId) ? ['main', 'main34'] : ['main'];
       let ok = 0;
       let fail = 0;
       let total = p.mainCards.length * kinds.length;
@@ -24838,7 +24844,7 @@
 
     function mainBakeClearCache() {
       const prefixes = [String(currentId) + '-m1-'];
-      if (currentId === 'geo') prefixes.push(String(currentId) + '-m34-');
+      if (bakeDetailPilotEnabled(currentId)) prefixes.push(String(currentId) + '-m34-');
       Object.keys(MAIN_BAKE_CACHE).forEach((k) => {
         if (prefixes.some((p) => k.indexOf(p) === 0)) delete MAIN_BAKE_CACHE[k];
       });
@@ -24855,7 +24861,7 @@
     }
     function syncMains34FromM1Ui(keyOrAll) {
       const pid = currentId;
-      if (pid !== 'geo') return;
+      if (!bakeDetailPilotEnabled(pid)) return;
       const forceAll = keyOrAll === 'all';
       const n = seedMains34FromM1(pid, forceAll ? { force: true } : { force: true, key: keyOrAll });
       try { markStoreDirty(); } catch (_e) { /* ignore */ }
@@ -25465,7 +25471,7 @@
     function bakeRemeasureBands(pid) {
       if (!document.body.classList.contains('preview-detail')) return false;
       const id = pid || currentId;
-      if (id !== 'geo') return false;
+      if (!bakeDetailPilotEnabled(id)) return false;
       const prev = _bakeZonesCache || [];
       const next = bakeCollectZones(id);
       const prevMap = Object.create(null);
@@ -26229,9 +26235,9 @@
     async function bakeExportChangedZones(opts) {
       const forceAll = !!(opts && opts.forceAll);
       const pid = currentId;
-      if (pid !== 'geo') {
-        bakeSetStatus('目前仅 geo 详情切图支持导出', true);
-        return { ok: false, reason: 'not-geo' };
+      if (!bakeDetailPilotEnabled(pid)) {
+        bakeSetStatus('当前品尚未开通详情切图导出', true);
+        return { ok: false, reason: 'not-pilot' };
       }
       let shipPhone = { restored: false };
       try {
@@ -26454,7 +26460,7 @@
 
     async function bakeRefresh(pid) {
       const twin = document.getElementById('bakeTwinPhone');
-      if (!twin || (pid || currentId) !== 'geo') return;
+      if (!twin || !bakeDetailPilotEnabled(pid || currentId)) return;
       /* 只在预览详情里建双胞胎；编辑态不打扰 */
       if (!document.body.classList.contains('preview-detail')) {
         bakeSetStatus('');
@@ -26500,7 +26506,7 @@
 
     function initBakeRail(pid) {
       const twin = document.getElementById('bakeTwinPhone');
-      if (!twin || pid !== 'geo') return;
+      if (!twin || !bakeDetailPilotEnabled(pid)) return;
       if (document.body.classList.contains('preview-detail')) bakeRefresh(pid);
 
       if (twin.dataset.bakeBound === '1') return;
