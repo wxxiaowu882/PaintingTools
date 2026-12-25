@@ -231,6 +231,60 @@ async function handleTbHomeWysiwygBakeApi(req, res) {
   }
 }
 
+async function handleTbDetailWysiwygBakeApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'POST only' }));
+    return;
+  }
+  try {
+    const raw = await readRawBody(req);
+    let body = {};
+    try {
+      body = raw && raw.length ? JSON.parse(raw.toString('utf8')) : {};
+    } catch (_e) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'bad json' }));
+      return;
+    }
+    const { bakeDetailWysiwyg } = require('./tb-detail-wysiwyg-bake');
+    const result = await bakeDetailWysiwyg({
+      product: body.product,
+      kind: body.kind,
+      zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
+      mainKeys: Array.isArray(body.mainKeys) ? body.mainKeys : undefined,
+      pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
+      dpr: body.dpr,
+      port,
+      slot: body.slot ? String(body.slot) : undefined,
+    });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(result));
+  } catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({
+        ok: false,
+        error: (e && e.message) || String(e),
+      })
+    );
+  }
+}
+
 async function handleTbBakeZoneApi(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') {
@@ -1699,6 +1753,10 @@ const server = http.createServer(async (req, res) => {
       await handleTbHomeWysiwygBakeApi(req, res);
       return;
     }
+    if (urlPath === '/__api/tb-detail-wysiwyg-bake') {
+      await handleTbDetailWysiwygBakeApi(req, res);
+      return;
+    }
     if (urlPath === '/__api/fs/list') {
       await handleFsListApi(req, res);
       return;
@@ -1788,5 +1846,6 @@ server.listen(port, () => {
   console.log(`TB product detail asset: POST http://localhost:${port}/__api/tb-product-detail-asset`);
   console.log(`TB bake zone: GET/POST/DELETE http://localhost:${port}/__api/tb-bake-zone`);
   console.log(`TB home wysiwyg bake: POST http://localhost:${port}/__api/tb-home-wysiwyg-bake`);
+  console.log(`TB detail wysiwyg bake: POST http://localhost:${port}/__api/tb-detail-wysiwyg-bake`);
   console.log(`FS list/read/write/delete: /__api/fs/*`);
 });

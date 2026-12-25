@@ -10621,6 +10621,8 @@
     const DISK_DRAFT_API = '/__api/tb-product-detail-draft';
     /* 贴图优先落磁盘 assets，草稿只记相对链接，避免 localStorage 被大图撑爆 */
     const DISK_ASSET_API = '/__api/tb-product-detail-asset';
+    /* 详情切图自动落盘：drafts/export/{pid}/detail/{zoneId}.jpg */
+    const BAKE_ZONE_API = '/__api/tb-bake-zone';
     function isTbAssetLink(src) {
       const s = String(src || '');
       return s.indexOf('/设计方案确认/drafts/assets/') >= 0 || s.indexOf('/drafts/assets/') >= 0;
@@ -19714,10 +19716,11 @@
             <div class="phone bake-twin-phone${detailView === 'pc' ? ' is-pc' : ''}" id="bakeTwinPhone" aria-label="切图双胞胎对照">
               <div class="bake-twin-col" id="bakeTwinCol"></div>
               <div class="bake-twin-foot">
-                <span class="bake-twin-foot-title">切图双胞胎</span>
+                <span class="bake-twin-foot-title">切图双胞胎 · 发品烤手机</span>
                 <span class="bake-twin-toolbar">
-                  <button type="button" data-bake-act="sync">对齐</button>
-                  <button type="button" data-bake-act="all">全部重新生成</button>
+                  <button type="button" data-bake-act="sync" title="重测切带对齐；未改动的区保留已烤图">对齐</button>
+                  <button type="button" data-bake-act="all" title="强制手机轨整页重烤；平时改一块请用单区重新生成">全部重新生成</button>
+                  <button type="button" data-bake-act="export-changed" title="只下载指纹有变的已烤区（文件名=稳定区 ID）；未变的不重复下">导出变更区</button>
                 </span>
                 <p class="bake-twin-status" id="bakeTwinStatus"></p>
               </div>
@@ -24131,9 +24134,14 @@
       if (idEl) idEl.textContent = id;
     }
 
-    function mainBakePaintAll() {
+    async function mainBakePaintAll() {
       const p = PRODUCTS.find((x) => x.id === currentId);
       if (!p || !p.mainCards) return;
+      let hydrated = 0;
+      try {
+        const hy = await mainBakeHydrateFromDisk(currentId);
+        hydrated = (hy && hy.loaded) || 0;
+      } catch (_eHy) { /* ignore */ }
       mainBakeMaybeInvalidate(currentId);
       for (let i = 0; i < p.mainCards.length; i++) mainBakePaintSlot(i, 'main');
       if (currentId === 'geo') {
@@ -24143,19 +24151,127 @@
         .length;
       const n34 = Object.keys(MAIN_BAKE_CACHE).filter((k) => k.indexOf(String(currentId) + '-m34-') === 0)
         .length;
+      const hyNote = hydrated ? (' · 磁盘恢复 ' + hydrated) : '';
       if (currentId === 'geo') {
         mainBakeSetStatus(
           n1 || n34
-            ? ('已烤 1:1 ' + n1 + '/' + p.mainCards.length + ' · 3:4 ' + n34 + '/' + p.mainCards.length + ' · 改稿后请重生成')
-            : '预览对照 · 1:1 烤 1440 · 3:4 烤 1440×1920'
+            ? ('已烤 1:1 ' + n1 + '/' + p.mainCards.length + ' · 3:4 ' + n34 + '/' + p.mainCards.length + hyNote + ' · 改稿后请重生成')
+            : '预览对照 · 1:1 烤 1440 · 3:4 烤 1440×1920 · 生成后自动保存'
         );
       } else {
         mainBakeSetStatus(
           n1
-            ? ('已烤 ' + n1 + '/' + p.mainCards.length + ' · 设计改过后点重新生成')
-            : '预览页对照 · 点生成把叠字烤进 1440 图'
+            ? ('已烤 ' + n1 + '/' + p.mainCards.length + hyNote + ' · 设计改过后点重新生成')
+            : '预览页对照 · 点生成把叠字烤进 1440 图 · 自动保存'
         );
       }
+    }
+
+    /** geo 试点：主图/详情真截；其它品仍走 html2canvas */
+    const DETAIL_WYSIWYG_API = '/__api/tb-detail-wysiwyg-bake';
+    function bakeWysiwygEnabled(pid) {
+      return String(pid || currentId || '') === 'geo';
+    }
+
+    async function bakeWysiwygFlushDraft() {
+      try {
+        saveStoreNow({ quiet: true });
+      } catch (_e) { /* ignore */ }
+      try {
+        if (typeof pushStoreToDisk === 'function') {
+          await pushStoreToDisk({ quiet: true });
+          return;
+        }
+      } catch (_e2) { /* ignore */ }
+      await new Promise((r) => setTimeout(r, 700));
+    }
+
+    function bakeWysiwygPageUrl() {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.set('p', String(currentId || 'geo'));
+        u.searchParams.set('v', 'wysiwyg-detail');
+        return u.toString();
+      } catch (_e) {
+        return location.href;
+      }
+    }
+
+    /**
+     * Playwright 截主图用：离屏铺满导出尺寸的宿主（不含 html2canvas）。
+     * 返回 { ok, hostId, bid, w, h }
+     */
+    function prepareMainBakeHost(key, kind) {
+      /* 预览详情会把 .main-board 离屏透明，克隆后截图缩成一角；须在编辑态真截 */
+      if (document.body.classList.contains('preview-detail')) {
+        return { ok: false, error: 'exit-preview-detail-first' };
+      }
+      const kindAttr = mainBakeNormKind(kind);
+      const liveCanvas = mainBakeFindLiveCanvas(key, kindAttr);
+      if (!liveCanvas) return { ok: false, error: 'no-main-canvas:' + kindAttr + ':' + key };
+      const liveSlot = liveCanvas.querySelector('.main-slot');
+      if (!liveSlot) return { ok: false, error: 'no-main-slot:' + kindAttr + ':' + key };
+      const sz = mainBakeExportSize(kindAttr);
+      try { fitAllMainTitles(); } catch (_eFit) { /* ignore */ }
+
+      const hostId = 'mh-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      const host = document.createElement('div');
+      host.setAttribute('data-bake-capture-host', '1');
+      host.setAttribute('data-wysiwyg-main-host', hostId);
+      /* 必须 opacity:1：半透明宿主在 Playwright 截图里会透出背后整页 UI */
+      host.style.cssText =
+        'position:fixed;left:0;top:0;width:' +
+        sz.w +
+        'px;height:' +
+        sz.h +
+        'px;overflow:hidden;background:#050505;z-index:2147483000;pointer-events:none;opacity:1;';
+      const clone = liveCanvas.cloneNode(true);
+      clone.style.cssText =
+        'position:relative;top:0;left:0;width:' +
+        sz.w +
+        'px;height:' +
+        sz.h +
+        'px;transform:none;transform-origin:top left;will-change:auto;';
+      clone.querySelectorAll('script').forEach((s) => s.remove());
+      clone.querySelectorAll('.edit-hit,.mb-chrome,.mb-add,.t-color,.draft-badge').forEach((el) => {
+        el.remove();
+      });
+      const noEl = clone.querySelector('.main-slot > .no');
+      if (noEl) noEl.remove();
+      bakePrepCloneFitImgs(liveCanvas, clone);
+      mainBakeCopyTextStyles(liveCanvas, clone);
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      return {
+        ok: true,
+        hostId: hostId,
+        bid: mainBakeId(currentId, key, kindAttr),
+        w: sz.w,
+        h: sz.h
+      };
+    }
+
+    function teardownMainBakeHost(hostId) {
+      const el = document.querySelector(
+        '[data-wysiwyg-main-host="' + String(hostId || '') + '"]'
+      );
+      if (el) {
+        try { el.remove(); } catch (_e) { /* ignore */ }
+      }
+    }
+
+    /** Playwright / 真截 API：当前品要烤的主图 key 列表（geo 含 3:4） */
+    function listMainBakeKeys(pid) {
+      const id = String(pid || currentId || '');
+      const p = PRODUCTS.find((x) => x.id === id);
+      if (!p || !p.mainCards || !p.mainCards.length) return [];
+      const keys = [];
+      for (let i = 0; i < p.mainCards.length; i++) keys.push(String(i));
+      const list = keys.map((k) => ({ kind: 'main', key: k }));
+      if (id === 'geo') {
+        keys.forEach((k) => list.push({ kind: 'main34', key: k }));
+      }
+      return list;
     }
 
     async function mainBakeCaptureOne(key, kind) {
@@ -24244,14 +24360,77 @@
       const bid = mainBakeId(pid, key, kindAttr);
       const slot = document.querySelector(mainBakeSlotSel(key, kindAttr));
       if (slot) slot.classList.add('is-busy');
-      mainBakeSetStatus('正在烤 ' + bid + ' …');
+      mainBakeSetStatus(
+        bakeWysiwygEnabled(pid) ? ('真截主图 ' + bid + ' …') : ('正在烤 ' + bid + ' …')
+      );
       try {
+        if (bakeWysiwygEnabled(pid)) {
+          await bakeWysiwygFlushDraft();
+          const res = await fetch(DETAIL_WYSIWYG_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              product: pid,
+              kind: 'mains',
+              mainKeys: [{ kind: kindAttr, key: String(key) }],
+              pageUrl: bakeWysiwygPageUrl(),
+              dpr: 1
+            })
+          });
+          let data = null;
+          try { data = await res.json(); } catch (_e) { data = null; }
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'wysiwyg-main-fail');
+          }
+          const row = (data.zones || []).find((z) => z && z.id === bid && z.url);
+          if (!row) throw new Error('wysiwyg-main-empty:' + bid);
+          const fp = mainBakeContentFp(pid, key, kindAttr);
+          MAIN_BAKE_CACHE[bid] =
+            row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+          _mainBakeFp[bid] = fp;
+          try {
+            const meta = bakeDiskMetaBag(pid);
+            meta[bid] = {
+              fp: fp,
+              kind: kindAttr,
+              key: String(key),
+              label: kindAttr === 'main34' ? '主图3:4' : '主图1:1',
+              file: bid + '.jpg',
+              url: row.url,
+              exportedAt: new Date().toISOString(),
+              via: 'wysiwyg-shot'
+            };
+            saveStore();
+          } catch (_eMeta) { /* ignore */ }
+          mainBakePaintSlot(key, kindAttr);
+          mainBakeSetStatus('已真截并保存 ' + bid);
+          return MAIN_BAKE_CACHE[bid];
+        }
+
         const dataUrl = await mainBakeCaptureOne(key, kindAttr);
         if (!dataUrl) throw new Error('empty');
+        const fp = mainBakeContentFp(pid, key, kindAttr);
         MAIN_BAKE_CACHE[bid] = dataUrl;
-        _mainBakeFp[bid] = mainBakeContentFp(pid, key, kindAttr);
+        _mainBakeFp[bid] = fp;
         mainBakePaintSlot(key, kindAttr);
-        mainBakeSetStatus('已生成 ' + bid);
+        /* 生成后自动落盘，刷新仍可恢复（与详情切图同一 API） */
+        try {
+          const saved = await bakePersistZoneToDisk(pid, bid, dataUrl, {
+            fp: fp,
+            kind: kindAttr,
+            key: String(key),
+            label: kindAttr === 'main34' ? '主图3:4' : '主图1:1'
+          });
+          if (saved && saved.url) {
+            MAIN_BAKE_CACHE[bid] =
+              saved.url + (saved.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+            mainBakePaintSlot(key, kindAttr);
+          }
+          mainBakeSetStatus('已生成并保存 ' + bid);
+        } catch (ePersist) {
+          console.warn('[main-bake-persist]', ePersist);
+          mainBakeSetStatus('已生成 ' + bid + ' · 落盘失败（本地 18080？）', true);
+        }
         return dataUrl;
       } catch (e) {
         console.warn('[main-bake]', e);
@@ -24260,6 +24439,43 @@
       } finally {
         if (slot) slot.classList.remove('is-busy');
       }
+    }
+
+    async function mainBakeHydrateFromDisk(pid) {
+      const id = String(pid || currentId || '');
+      if (!id) return { ok: false, loaded: 0 };
+      const p = PRODUCTS.find((x) => x.id === id);
+      if (!p || !p.mainCards) return { ok: false, loaded: 0 };
+      let list = [];
+      try {
+        const res = await fetch(BAKE_ZONE_API + '?pid=' + encodeURIComponent(id), { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data && data.ok && Array.isArray(data.zones)) list = data.zones;
+      } catch (_e) {
+        return { ok: false, loaded: 0 };
+      }
+      const meta = bakeDiskMetaBag(id);
+      const kinds = id === 'geo' ? ['main', 'main34'] : ['main'];
+      const want = Object.create(null);
+      kinds.forEach((kind) => {
+        for (let i = 0; i < p.mainCards.length; i++) {
+          want[mainBakeId(id, i, kind)] = { key: i, kind: kind };
+        }
+      });
+      let loaded = 0;
+      for (let i = 0; i < list.length; i++) {
+        const row = list[i];
+        if (!row || !row.id || !row.url || !want[row.id]) continue;
+        const liveFp = mainBakeContentFp(id, want[row.id].key, want[row.id].kind);
+        const diskFp = meta[row.id] && meta[row.id].fp ? String(meta[row.id].fp) : '';
+        if (liveFp && diskFp && liveFp !== diskFp) continue;
+        MAIN_BAKE_CACHE[row.id] =
+          row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Math.round(row.mtimeMs || Date.now());
+        if (liveFp) _mainBakeFp[row.id] = liveFp;
+        else if (diskFp) _mainBakeFp[row.id] = diskFp;
+        loaded += 1;
+      }
+      return { ok: true, loaded: loaded, total: list.length };
     }
 
     async function mainBakeRunAll() {
@@ -24401,7 +24617,8 @@
 
     /* ========== geo 详情切图双胞胎（同尺寸并排对照；文默认烤图） ========== */
     const BAKE_PREVIEW_CACHE = Object.create(null);
-    const BAKE_EXPORT_W = 750;
+    /* 官方建议详情图宽 ≥1440；html2canvas 路径按此目标缩放（真截路径用 dpr=4） */
+    const BAKE_EXPORT_W = 1440;
     /** 低于此高度的切带并入下方（末条并入上方），避免「细条」单独成图 */
     const BAKE_MIN_BAND_H = 56;
     /** 单区过高则按此上限拆成 a/b/c…，避免单图过高加载慢 */
@@ -24411,8 +24628,10 @@
     let _bakeSyncTimer = 0;
     /** 整页详情一次快照，再按切带裁切（保间距、保比例） */
     let _bakeDetailSnap = null;
-    /** 详情内容指纹：变了则废掉全部烤图缓存，保证更新后可重生成 */
-    let _bakeContentFp = '';
+    /** 各区内容指纹：只废掉变更区，未改动的区与文件名保留（增量更新） */
+    const _bakeZoneFp = Object.create(null);
+    /** 详情壳指纹（宽/端）：仅切手机↔电脑时整页对齐用，不作为「改一处清全页」依据 */
+    let _bakeShellFp = '';
 
     function bakeRegistryBag(pid) {
       const bag = productBag(pid);
@@ -24460,38 +24679,96 @@
       Object.keys(BAKE_PREVIEW_CACHE).forEach((k) => {
         delete BAKE_PREVIEW_CACHE[k];
       });
+      Object.keys(_bakeZoneFp).forEach((k) => {
+        delete _bakeZoneFp[k];
+      });
       bakeInvalidateDetailSnap();
     }
 
-    /** 详情结构/贴图指纹：高度、区键、长图尺寸变了就要重烤 */
-    function bakeContentFingerprint(pid) {
+    /** 壳宽/端：切手机↔电脑才换；不因单块文案改动清全页 */
+    function bakeShellFingerprint(pid) {
       const frame = document.getElementById('detailFrame');
       const detail = frame && frame.querySelector('.detail');
       if (!detail) return '';
-      const imgs = [...detail.querySelectorAll('img')]
-        .map((im) => {
-          const src = String(im.currentSrc || im.src || '').slice(-48);
-          return src + '@' + (im.naturalWidth || 0) + 'x' + (im.naturalHeight || 0);
-        })
-        .join('|');
-      const keys = (_bakeZonesCache || []).map((z) => z.id + ':' + z.key).join(',');
       return [
         String(pid || currentId || ''),
-        detailView,
-        Math.round(detail.scrollHeight || 0),
-        Math.round(detail.offsetWidth || 0),
-        keys,
-        imgs
+        detailView === 'pc' ? 'pc' : 'phone',
+        Math.round(detail.offsetWidth || 0)
       ].join('::');
     }
 
+    /** 单区内容指纹：区内图源+尺寸+文案摘要+切带高 */
+    function bakeZoneContentFingerprint(z) {
+      if (!z || !z.el) return '';
+      const el = z.el;
+      const imgs = [...el.querySelectorAll('img')]
+        .map((im) => {
+          const src = String(im.currentSrc || im.src || '').slice(-64);
+          return src + '@' + (im.naturalWidth || 0) + 'x' + (im.naturalHeight || 0);
+        })
+        .join('|');
+      const text = String(el.innerText || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 240);
+      return [
+        String(z.id || ''),
+        String(z.key || ''),
+        Math.round(z.bandH || el.offsetHeight || 0),
+        imgs,
+        text
+      ].join('::');
+    }
+
+    /**
+     * 增量失效：只清指纹变了的区；壳宽变了（切端）才整页清。
+     * 「全部重新生成」仍走 bakeClearPreviewCache。
+     */
     function bakeMaybeInvalidateByContent(pid) {
-      const fp = bakeContentFingerprint(pid);
-      if (_bakeContentFp && fp && fp !== _bakeContentFp) {
+      const shell = bakeShellFingerprint(pid);
+      if (_bakeShellFp && shell && shell !== _bakeShellFp) {
         bakeClearPreviewCache();
       }
-      _bakeContentFp = fp;
-      return fp;
+      _bakeShellFp = shell;
+      const zones = _bakeZonesCache || [];
+      const liveIds = Object.create(null);
+      zones.forEach((z) => {
+        if (!z || !z.id) return;
+        liveIds[z.id] = true;
+        const fp = bakeZoneContentFingerprint(z);
+        const prev = _bakeZoneFp[z.id];
+        if (prev && fp && prev !== fp && BAKE_PREVIEW_CACHE[z.id]) {
+          delete BAKE_PREVIEW_CACHE[z.id];
+          bakeInvalidateDetailSnap();
+        }
+        _bakeZoneFp[z.id] = fp;
+      });
+      /* 已删除的区：掉缓存，稳定 ID 仍留在 bakeRegistry（废号不复用） */
+      Object.keys(BAKE_PREVIEW_CACHE).forEach((id) => {
+        if (!liveIds[id]) delete BAKE_PREVIEW_CACHE[id];
+      });
+      Object.keys(_bakeZoneFp).forEach((id) => {
+        if (!liveIds[id]) delete _bakeZoneFp[id];
+      });
+      return shell;
+    }
+
+    /** 发品切图只烤手机：生成前若在电脑预览，临时切回手机，结束后可还原 */
+    async function bakeEnsureShipPhone() {
+      if (detailView !== 'pc') return { restored: false };
+      const prev = detailView;
+      try { flushLiveCopyFields(); } catch (_eFlush) { /* ignore */ }
+      detailView = 'phone';
+      try { applyDetailView(); } catch (_eApply) { /* ignore */ }
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await bakeWaitDetailImages(4000);
+      return {
+        restored: true,
+        restore() {
+          detailView = prev;
+          try { applyDetailView(); } catch (_e2) { /* ignore */ }
+        }
+      };
     }
 
     async function bakeWaitDetailImages(timeoutMs) {
@@ -25260,8 +25537,72 @@
       return canvas.toDataURL('image/jpeg', 0.92);
     }
 
+    /**
+     * geo 真截：调 Playwright API 落 PNG，再灌 BAKE_PREVIEW_CACHE。
+     * zoneIds 空 = 烤当前品全部详情区；单区重生成传 [id]。
+     */
+    async function bakeWysiwygApplyZones(zoneIds) {
+      const pid = currentId;
+      if (!bakeWysiwygEnabled(pid)) throw new Error('wysiwyg-not-enabled:' + pid);
+      await bakeWysiwygFlushDraft();
+      const body = {
+        product: pid,
+        kind: 'detail',
+        pageUrl: bakeWysiwygPageUrl(),
+        dpr: 4
+      };
+      if (zoneIds && zoneIds.length) body.zoneIds = zoneIds.map(String);
+      const res = await fetch(DETAIL_WYSIWYG_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_e) { data = null; }
+      if (!res.ok || !data || !data.ok) {
+        throw new Error((data && data.error) || 'wysiwyg-detail-fail');
+      }
+      const meta = bakeDiskMetaBag(pid);
+      let n = 0;
+      (data.zones || []).forEach((row) => {
+        if (!row || !row.id || !row.url || row.ok === false) return;
+        /* 主图走 mains 路径；这里只收详情区 */
+        if (/-m1-\d+$/.test(row.id) || /-m34-\d+$/.test(row.id)) return;
+        const z = (_bakeZonesCache || []).find((x) => x.id === row.id);
+        const fp = z ? bakeZoneContentFingerprint(z) : (_bakeZoneFp[row.id] || '');
+        if (fp) _bakeZoneFp[row.id] = fp;
+        BAKE_PREVIEW_CACHE[row.id] =
+          row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+        meta[row.id] = {
+          fp: fp,
+          key: z && z.key,
+          label: z && z.label,
+          file: row.fileName || row.id + '.jpg',
+          url: row.url,
+          exportedAt: new Date().toISOString(),
+          via: 'wysiwyg-shot'
+        };
+        bakePaintSlot(row.id);
+        n += 1;
+      });
+      try { saveStore(); } catch (_eSave) { /* ignore */ }
+      bakeSyncTwinLayout({ skipRemeasure: true });
+      return { ok: true, applied: n, data: data };
+    }
+
     async function bakeCaptureZone(zone) {
       if (!zone) throw new Error('no-zone');
+      const live = (_bakeZonesCache || []).find((z) => z.id === zone.id) || zone;
+
+      /* geo：真截 PNG；其它品仍 html2canvas → jpg */
+      if (bakeWysiwygEnabled(currentId)) {
+        const r = await bakeWysiwygApplyZones([live.id]);
+        if (!BAKE_PREVIEW_CACHE[live.id]) {
+          throw new Error('wysiwyg-empty:' + live.id + ' applied=' + (r && r.applied));
+        }
+        return BAKE_PREVIEW_CACHE[live.id];
+      }
+
       const frame = document.getElementById('detailFrame');
       const detail = frame && frame.querySelector('.detail');
       if (!detail) throw new Error('no-detail');
@@ -25277,11 +25618,10 @@
         await bakeWaitDetailImages(8000);
         try { bakeRemeasureBands(currentId); } catch (_eRm) { /* ignore */ }
 
-        const live = (_bakeZonesCache || []).find((z) => z.id === zone.id) || zone;
         const bandTop = live.bandTop != null ? live.bandTop : 0;
         const bandH = Math.max(1, live.bandH != null ? live.bandH : 1);
         const cssW = bakeDetailWidthPx();
-        const exportScale = Math.min(2.5, Math.max(1.5, BAKE_EXPORT_W / cssW));
+        const exportScale = Math.min(4, Math.max(1.5, BAKE_EXPORT_W / cssW));
 
         /*
          * 所见即所得：按分隔线截预览 DOM（含叠字/文案）。
@@ -25293,11 +25633,104 @@
         BAKE_PREVIEW_CACHE[live.id] = dataUrl;
         bakePaintSlot(live.id);
         bakeSyncTwinLayout({ skipRemeasure: true });
+        /* 生成后自动落盘，刷新/重开仍可恢复 */
+        try {
+          const fp = bakeZoneContentFingerprint(live);
+          _bakeZoneFp[live.id] = fp;
+          const saved = await bakePersistZoneToDisk(currentId, live.id, dataUrl, {
+            key: live.key,
+            label: live.label,
+            fp: fp
+          });
+          if (saved && saved.url) {
+            BAKE_PREVIEW_CACHE[live.id] = saved.url + (saved.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+            bakePaintSlot(live.id);
+          }
+        } catch (ePersist) {
+          console.warn('[bake-persist]', ePersist);
+        }
         return dataUrl;
       } finally {
         document.body.classList.remove('is-baking');
         bakeRestoreScroll(savedScroll);
       }
+    }
+
+    function bakeDataUrlToBlob(dataUrl) {
+      const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+      if (!m) return null;
+      const bin = atob(m[2]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: m[1] || 'image/jpeg' });
+    }
+
+    async function bakePersistZoneToDisk(pid, zoneId, dataUrl, extra) {
+      const blob = bakeDataUrlToBlob(dataUrl);
+      if (!blob) throw new Error('bad-data-url');
+      const res = await fetch(BAKE_ZONE_API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'X-Bake-Pid': encodeURIComponent(String(pid || '')),
+          'X-Bake-Zone-Id': encodeURIComponent(String(zoneId || ''))
+        },
+        body: blob
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_e) { data = null; }
+      if (!res.ok || !data || !data.ok || !data.url) {
+        throw new Error((data && data.error) || ('HTTP ' + res.status));
+      }
+      try {
+        const meta = bakeDiskMetaBag(pid);
+        meta[zoneId] = Object.assign(
+          {
+            fp: (extra && extra.fp) || '',
+            key: extra && extra.key,
+            label: extra && extra.label,
+            file: String(zoneId) + '.jpg',
+            url: data.url,
+            exportedAt: new Date().toISOString()
+          },
+          extra && typeof extra === 'object' ? extra : {}
+        );
+        saveStore();
+      } catch (_eMeta) { /* ignore */ }
+      return data;
+    }
+
+    async function bakeHydrateFromDisk(pid) {
+      const id = String(pid || currentId || '');
+      if (!id) return { ok: false, loaded: 0 };
+      let list = [];
+      try {
+        const res = await fetch(BAKE_ZONE_API + '?pid=' + encodeURIComponent(id), { cache: 'no-store' });
+        const data = await res.json();
+        if (res.ok && data && data.ok && Array.isArray(data.zones)) list = data.zones;
+      } catch (_e) {
+        return { ok: false, loaded: 0 };
+      }
+      const meta = bakeDiskMetaBag(id);
+      let loaded = 0;
+      for (let i = 0; i < list.length; i++) {
+        const row = list[i];
+        if (!row || !row.id || !row.url) continue;
+        /* 主图 m1/m34 由 mainBakeHydrateFromDisk 负责，这里只灌详情区 */
+        if (/-m1-\d+$/.test(row.id) || /-m34-\d+$/.test(row.id)) continue;
+        const z = (_bakeZonesCache || []).find((x) => x.id === row.id);
+        if (!z) continue;
+        const liveFp = bakeZoneContentFingerprint(z);
+        const diskFp = meta[row.id] && meta[row.id].fp ? String(meta[row.id].fp) : '';
+        /* 内容指纹与落盘不一致 → 视为过期，不自动灌回（等用户重烤覆盖） */
+        if (liveFp && diskFp && liveFp !== diskFp) continue;
+        BAKE_PREVIEW_CACHE[row.id] =
+          row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Math.round(row.mtimeMs || Date.now());
+        if (liveFp) _bakeZoneFp[row.id] = liveFp;
+        else if (diskFp) _bakeZoneFp[row.id] = diskFp;
+        loaded += 1;
+      }
+      return { ok: true, loaded: loaded, total: list.length };
     }
 
     function bakeDownload(zoneId) {
@@ -25312,13 +25745,132 @@
       a.click();
     }
 
-    async function bakeRunOne(zoneId) {
-      bakeSetStatus('正在生成 ' + zoneId + '…');
+    /** 草稿内记下「已导出到磁盘/本机」的区指纹，便于下次只导出变更 */
+    function bakeDiskMetaBag(pid) {
+      const reg = bakeRegistryBag(pid);
+      if (!reg.diskMeta || typeof reg.diskMeta !== 'object') reg.diskMeta = {};
+      return reg.diskMeta;
+    }
+
+    function bakeSleep(ms) {
+      return new Promise((r) => setTimeout(r, Math.max(0, Number(ms) || 0)));
+    }
+
+    /**
+     * 只导出指纹相对上次落盘有变的已烤区（稳定文件名 = 区 ID.jpg）。
+     * 未变的跳过；未烤的跳过并提示先生成。
+     */
+    async function bakeExportChangedZones(opts) {
+      const forceAll = !!(opts && opts.forceAll);
+      const pid = currentId;
+      if (pid !== 'geo') {
+        bakeSetStatus('目前仅 geo 详情切图支持导出', true);
+        return { ok: false, reason: 'not-geo' };
+      }
+      let shipPhone = { restored: false };
       try {
+        shipPhone = await bakeEnsureShipPhone();
+        bakeInvalidateDetailSnap();
+        _bakeZonesCache = bakeCollectZones(pid);
+        bakeMaybeInvalidateByContent(pid);
+        bakeSyncTwinLayout({ skipRemeasure: true });
+        const meta = bakeDiskMetaBag(pid);
+        const zones = _bakeZonesCache || [];
+        const changed = [];
+        const skipped = [];
+        const missing = [];
+        for (let i = 0; i < zones.length; i++) {
+          const z = zones[i];
+          if (!z || !z.id) continue;
+          const url = BAKE_PREVIEW_CACHE[z.id];
+          if (!url) {
+            missing.push(z.id);
+            continue;
+          }
+          const fp = bakeZoneContentFingerprint(z) || _bakeZoneFp[z.id] || '';
+          const prev = meta[z.id] && meta[z.id].fp;
+          if (!forceAll && prev && fp && prev === fp) {
+            skipped.push(z.id);
+            continue;
+          }
+          changed.push({ id: z.id, key: z.key, label: z.label, fp: fp, url: url });
+        }
+        if (!changed.length) {
+          bakeSetStatus(
+            missing.length
+              ? ('无变更可导出 · 尚有 ' + missing.length + ' 区未烤，请先单区或全部生成')
+              : ('无变更 · 已跳过 ' + skipped.length + ' 区（指纹未变）')
+          );
+          return { ok: true, changed: [], skipped, missing };
+        }
+        bakeSetStatus('导出变更 ' + changed.length + ' 区（跳过 ' + skipped.length + '）…');
+        for (let i = 0; i < changed.length; i++) {
+          const c = changed[i];
+          bakeSetStatus('导出 ' + (i + 1) + '/' + changed.length + ' · ' + c.id);
+          const a = document.createElement('a');
+          a.href = c.url;
+          a.download = c.id + '.jpg';
+          a.click();
+          meta[c.id] = {
+            fp: c.fp,
+            key: c.key,
+            label: c.label,
+            file: c.id + '.jpg',
+            exportedAt: new Date().toISOString()
+          };
+          await bakeSleep(280);
+        }
+        /* manifest 摘要一并下载，方便对照图片空间 */
+        const man = {
+          kind: 'tb-detail-zone-export',
+          version: 1,
+          pid: pid,
+          side: 'phone',
+          exportedAt: new Date().toISOString(),
+          note: '稳定区 ID 不改号；增量只替换变更文件。废号不复用。',
+          changed: changed.map((c) => ({ id: c.id, key: c.key, label: c.label, file: c.id + '.jpg' })),
+          skipped: skipped.slice(),
+          missing: missing.slice(),
+          registry: bakeRegistryBag(pid)
+        };
+        const manBlob = new Blob([JSON.stringify(man, null, 2)], { type: 'application/json' });
+        const manUrl = URL.createObjectURL(manBlob);
+        const ma = document.createElement('a');
+        ma.href = manUrl;
+        ma.download = pid + '-detail-zones-manifest.json';
+        ma.click();
+        setTimeout(() => URL.revokeObjectURL(manUrl), 2000);
+        try { saveStore(); } catch (_eSave) { /* ignore */ }
+        bakeSetStatus(
+          '已导出变更 ' +
+            changed.length +
+            ' 区 · 跳过 ' +
+            skipped.length +
+            (missing.length ? ' · 未烤 ' + missing.length : '') +
+            ' · 文件名=区 ID'
+        );
+        return { ok: true, changed: changed.map((c) => c.id), skipped, missing, manifest: man };
+      } catch (e) {
+        console.warn('[bake-export]', e);
+        bakeSetStatus('导出失败：' + (e && e.message ? e.message : e), true);
+        return { ok: false, error: String(e && e.message ? e.message : e) };
+      } finally {
+        if (shipPhone && shipPhone.restored && typeof shipPhone.restore === 'function') {
+          try { shipPhone.restore(); } catch (_eRest) { /* ignore */ }
+        }
+      }
+    }
+
+    async function bakeRunOne(zoneId) {
+      bakeSetStatus('正在生成 ' + zoneId + '（手机轨）…');
+      let shipPhone = { restored: false };
+      try {
+        shipPhone = await bakeEnsureShipPhone();
         await bakeEnsureLongRegionHeights(currentId);
         await bakeWaitDetailImages(6000);
         bakeInvalidateDetailSnap();
-        bakeSyncTwinLayout();
+        _bakeZonesCache = bakeCollectZones(currentId);
+        bakeSyncTwinLayout({ skipRemeasure: true });
         bakeMaybeInvalidateByContent(currentId);
         const zone = _bakeZonesCache.find((z) => z.id === zoneId);
         if (!zone) {
@@ -25326,18 +25878,26 @@
           return;
         }
         delete BAKE_PREVIEW_CACHE[zoneId];
+        delete _bakeZoneFp[zoneId];
         const slot = document.querySelector('[data-bake-slot="' + zoneId + '"]');
         if (slot) slot.classList.add('is-busy');
         await bakeCaptureZone(zone);
+        _bakeZoneFp[zoneId] = bakeZoneContentFingerprint(zone);
         bakeSyncTwinLayout({ skipRemeasure: true });
         bakeMaybeInvalidateByContent(currentId);
-        bakeSetStatus('已生成 ' + zoneId + ' · 请与左侧同高对照');
+        bakeSetStatus(
+          '已生成 ' + zoneId + ' · 手机发品图 · 其它区未动' +
+            (shipPhone.restored ? ' · 已从电脑预览切回手机再烤' : '')
+        );
       } catch (e) {
         console.warn('[bake]', e);
         bakeSetStatus('失败：' + (e && e.message ? e.message : e), true);
       } finally {
         const s2 = document.querySelector('[data-bake-slot="' + zoneId + '"]');
         if (s2) s2.classList.remove('is-busy');
+        if (shipPhone && shipPhone.restored && typeof shipPhone.restore === 'function') {
+          try { shipPhone.restore(); } catch (_eRest) { /* ignore */ }
+        }
       }
     }
 
@@ -25346,48 +25906,81 @@
       _bakeBusy = true;
       const btns = document.querySelectorAll('#bakeTwinPhone [data-bake-act]');
       btns.forEach((b) => { b.disabled = true; });
+      let shipPhone = { restored: false };
       try {
-        bakeSetStatus('准备中：整表高度 + 等图加载…');
+        bakeSetStatus('准备中：切到手机轨 + 整表高度…');
+        shipPhone = await bakeEnsureShipPhone();
         await bakeEnsureLongRegionHeights(currentId);
         await bakeWaitDetailImages(10000);
         bakeClearPreviewCache();
         bakeInvalidateDetailSnap();
         /* 高度可能已变：先重收集切带再开烤 */
         _bakeZonesCache = bakeCollectZones(currentId);
-        _bakeContentFp = bakeContentFingerprint(currentId);
+        bakeMaybeInvalidateByContent(currentId);
         bakeBuildTwinSlots(_bakeZonesCache);
         bakeSyncTwinLayout({ skipRemeasure: true });
-        bakeSetStatus('按切带逐区重新生成…');
         let failN = 0;
-        for (let i = 0; i < _bakeZonesCache.length; i++) {
-          const z = _bakeZonesCache[i];
-          bakeSetStatus('生成 ' + (i + 1) + '/' + _bakeZonesCache.length + ' · ' + z.id);
-          const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
-          if (slot) slot.classList.add('is-busy');
+        if (bakeWysiwygEnabled(currentId)) {
+          /* geo：一次真截全部区，避免每区开一轮浏览器 */
+          bakeSetStatus('真截全部详情区（手机）…');
+          _bakeZonesCache.forEach((z) => {
+            const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+            if (slot) slot.classList.add('is-busy');
+          });
           try {
-            await bakeCaptureZone(z);
-          } catch (eOne) {
-            failN += 1;
-            console.warn('[bake] zone fail', z.id, eOne);
+            await bakeWysiwygApplyZones(null);
+            _bakeZonesCache.forEach((z) => {
+              _bakeZoneFp[z.id] = bakeZoneContentFingerprint(z);
+              if (!BAKE_PREVIEW_CACHE[z.id]) failN += 1;
+            });
+          } catch (eAll) {
+            failN = _bakeZonesCache.length;
+            console.warn('[bake] wysiwyg-all fail', eAll);
+            throw eAll;
           } finally {
-            const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
-            if (s2) s2.classList.remove('is-busy');
+            _bakeZonesCache.forEach((z) => {
+              const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
+              if (s2) s2.classList.remove('is-busy');
+            });
+          }
+        } else {
+          bakeSetStatus('按切带逐区重新生成（手机发品）…');
+          for (let i = 0; i < _bakeZonesCache.length; i++) {
+            const z = _bakeZonesCache[i];
+            bakeSetStatus('生成 ' + (i + 1) + '/' + _bakeZonesCache.length + ' · ' + z.id);
+            const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+            if (slot) slot.classList.add('is-busy');
+            try {
+              await bakeCaptureZone(z);
+              _bakeZoneFp[z.id] = bakeZoneContentFingerprint(z);
+            } catch (eOne) {
+              failN += 1;
+              console.warn('[bake] zone fail', z.id, eOne);
+            } finally {
+              const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
+              if (s2) s2.classList.remove('is-busy');
+            }
           }
         }
         bakeSyncTwinLayout({ skipRemeasure: true });
-        _bakeContentFp = bakeContentFingerprint(currentId);
+        bakeMaybeInvalidateByContent(currentId);
         const readyN = _bakeZonesCache.filter((z) => BAKE_PREVIEW_CACHE[z.id]).length;
         bakeSetStatus(
           (failN ? '完成（失败 ' + failN + '）· ' : '全部完成 · ') +
             readyN +
             '/' +
             _bakeZonesCache.length +
-            ' 区已烤 · 详情改过后点「全部重新生成」可重烤',
+            ' 区已烤（手机' +
+            (bakeWysiwygEnabled(currentId) ? '·真截' : '') +
+            '）· 平时改一块只点该区「重新生成」',
           !!failN
         );
       } catch (e) {
         bakeSetStatus('中断：' + (e && e.message ? e.message : e), true);
       } finally {
+        if (shipPhone && shipPhone.restored && typeof shipPhone.restore === 'function') {
+          try { shipPhone.restore(); } catch (_eRest) { /* ignore */ }
+        }
         _bakeBusy = false;
         btns.forEach((b) => { b.disabled = false; });
       }
@@ -25410,6 +26003,11 @@
       bakeInvalidateDetailSnap();
       _bakeZonesCache = bakeCollectZones(id);
       bakeMaybeInvalidateByContent(id);
+      let hydrated = 0;
+      try {
+        const hy = await bakeHydrateFromDisk(id);
+        hydrated = (hy && hy.loaded) || 0;
+      } catch (_eHy) { /* ignore */ }
       bakeBuildTwinSlots(_bakeZonesCache);
       bakeSyncTwinLayout({ skipRemeasure: true });
       const thinMerged = _bakeZonesCache.some((z) => String(z.label || '').indexOf(' + ') >= 0);
@@ -25422,7 +26020,8 @@
           (thinMerged ? '·已并细条' : '') +
           (tallSplit ? '·过高已拆段' : '') +
           (readyN ? '·已烤 ' + readyN : '') +
-          '）· 点「全部重新生成」或单区生成'
+          (hydrated ? '·磁盘恢复 ' + hydrated : '') +
+          '）· 生成后自动保存 · 改一块点该区重新生成 · 发品强制手机'
       );
       /* 图加载/电脑端回流后再测两拍，避免旧坐标 */
       setTimeout(() => { try { bakeSyncTwinLayout(); } catch (_e1) { /* ignore */ } }, 400);
@@ -25447,6 +26046,10 @@
         }
         if (act === 'all') {
           bakeRunAll();
+          return;
+        }
+        if (act === 'export-changed') {
+          bakeExportChangedZones();
           return;
         }
         const one = t.getAttribute('data-bake-one');
@@ -25479,8 +26082,89 @@
      */
     try {
       window.__tbConfirmExport = {
-        version: 1,
+        version: 3,
         mainExportPx: TB_MAIN_EXPORT_PX,
+        bakeExportW: BAKE_EXPORT_W,
+        prepareMainBakeHost: prepareMainBakeHost,
+        teardownMainBakeHost: teardownMainBakeHost,
+        listMainBakeKeys: listMainBakeKeys,
+        refreshDetailBake: async function (pid) {
+          const id = String(pid || currentId || '');
+          if (typeof bakeRefresh === 'function') await bakeRefresh(id);
+          return { ok: true, zones: (window.__tbConfirmExport.listDetailZones(id) || []).length };
+        },
+        listDetailZones: function (pid) {
+          const id = String(pid || currentId || '');
+          const zones = id === currentId ? _bakeZonesCache || [] : [];
+          const meta = bakeDiskMetaBag(id);
+          return zones.map((z) => {
+            const fp = bakeZoneContentFingerprint(z) || _bakeZoneFp[z.id] || '';
+            const disk = meta[z.id] || null;
+            const onDisk = !!(disk && disk.fp);
+            return {
+              id: z.id,
+              key: z.key,
+              label: z.label,
+              hasBake: !!BAKE_PREVIEW_CACHE[z.id],
+              fp: fp,
+              diskFp: onDisk ? disk.fp : '',
+              changed: !!(
+                BAKE_PREVIEW_CACHE[z.id] && (!onDisk || !fp || disk.fp !== fp)
+              ),
+              bandTop: z.bandTop != null ? z.bandTop : 0,
+              bandH: z.bandH || 0
+            };
+          });
+        },
+        exportDetailZoneDataUrl: async function (pid, zoneId, opts) {
+          const id = String(pid || currentId || '');
+          if (id !== currentId) throw new Error('switch-product-first:' + id);
+          const zid = String(zoneId || '');
+          let ship = { restored: false };
+          try {
+            if (opts && opts.ensurePhone) ship = await bakeEnsureShipPhone();
+            if (opts && opts.regenerate) await bakeRunOne(zid);
+            const url = BAKE_PREVIEW_CACHE[zid];
+            if (!url) throw new Error('detail-bake-missing:' + zid);
+            const z = (_bakeZonesCache || []).find((x) => x.id === zid);
+            const fp = z ? bakeZoneContentFingerprint(z) : _bakeZoneFp[zid] || '';
+            /* 脚本落盘成功后由调用方再 mark；此处可选立刻记盘指纹 */
+            if (opts && opts.markDisk && fp) {
+              const meta = bakeDiskMetaBag(id);
+              meta[zid] = {
+                fp: fp,
+                key: z && z.key,
+                label: z && z.label,
+                file: zid + '.jpg',
+                exportedAt: new Date().toISOString()
+              };
+              try { saveStore(); } catch (_e) { /* ignore */ }
+            }
+            return { ok: true, kind: 'detail-zone', dataUrl: url, id: zid, fp: fp, side: 'phone' };
+          } finally {
+            if (ship && ship.restored && typeof ship.restore === 'function') {
+              try { ship.restore(); } catch (_e2) { /* ignore */ }
+            }
+          }
+        },
+        markDetailZoneDisk: function (pid, zoneId, fp, extra) {
+          const id = String(pid || currentId || '');
+          const zid = String(zoneId || '');
+          const meta = bakeDiskMetaBag(id);
+          meta[zid] = Object.assign(
+            {
+              fp: String(fp || ''),
+              file: zid + '.jpg',
+              exportedAt: new Date().toISOString()
+            },
+            extra && typeof extra === 'object' ? extra : {}
+          );
+          try { saveStore(); } catch (_e) { /* ignore */ }
+          return { ok: true };
+        },
+        exportChangedDetailZones: function (opts) {
+          return bakeExportChangedZones(opts || {});
+        },
         listMains: function (pid) {
           const id = String(pid || currentId || '');
           const bag = productBag(id);

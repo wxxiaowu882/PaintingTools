@@ -54,7 +54,14 @@ function defaultPageUrl(port) {
 async function bakeHomeWysiwyg(opts) {
   const side = opts.side === 'pc' ? 'pc' : 'phone';
   const pid = side === 'pc' ? 'home-p' : 'home-m';
-  const dpr = Math.max(2, Math.min(4, Number(opts.dpr) || 3));
+  /* 手机壳 340 / PC 壳 750；默认拉到出图宽 ≥1440（手机店铺装修图文类官方建议宽 1440） */
+  const shellCssW = side === 'pc' ? 750 : 340;
+  /* 向上取到 0.05，避免 340×(1440/340) 因亚像素落到 1432 */
+  const dprDefault = Math.ceil((1440 / shellCssW) * 20) / 20;
+  const dprRaw = Number(opts.dpr);
+  const dpr = Number.isFinite(dprRaw) && dprRaw >= 1
+    ? Math.min(5, Math.max(1, dprRaw))
+    : Math.min(5, Math.max(side === 'pc' ? 2 : 4, dprDefault));
   const pageUrl = String(opts.pageUrl || defaultPageUrl(opts.port || 18080));
   const shellSel = side === 'pc' ? '#desk' : '#phone';
   const modeLabel = side === 'pc' ? '电脑' : '手机';

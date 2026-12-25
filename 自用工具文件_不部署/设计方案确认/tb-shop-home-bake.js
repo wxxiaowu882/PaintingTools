@@ -772,7 +772,8 @@
       body: JSON.stringify({
         side: side(),
         pageUrl: bakePageUrl(),
-        dpr: 3,
+        /* 手机默认 ≈1440/340；PC 默认 ≈1440/750（服务端也会按端补默认） */
+        dpr: side() === 'pc' ? 1440 / 750 : 1440 / 340,
         zoneIds: zoneIds && zoneIds.length ? zoneIds : undefined
       })
     });
