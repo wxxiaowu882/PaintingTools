@@ -10,6 +10,12 @@ const path = require('path');
 
 require('./_playwright-browsers-path');
 const { chromium } = require('@playwright/test');
+const {
+  DETAIL,
+  encodeHighQualityJpegWithinLimit,
+  writeJpegFile,
+  formatBytes
+} = require('./tb-bake-limits');
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const EXPORT_ROOT = path.join(
@@ -69,29 +75,44 @@ function defaultPageUrl(port, product, slot) {
   return u;
 }
 
-/** 真截落盘：高质 JPG（体积远小于 PNG；删同 id 旧 png 避免 hydrate 捡糊/大图） */
-const BAKE_JPEG_QUALITY = 95;
-
-function writeJpeg(dir, id, buf) {
-  const fileName = id + '.jpg';
-  const abs = path.join(dir, fileName);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(abs, buf);
-  for (const legacy of [id + '.png', id + '.jpeg']) {
-    const p = path.join(dir, legacy);
-    try {
-      if (fs.existsSync(p)) fs.unlinkSync(p);
-    } catch (_e) { /* ignore */ }
-  }
-  return { fileName, abs, bytes: buf.length };
-}
-
+/** 真截先 PNG（无损），再经 tb-bake-limits 编高质量 JPG（先轻压质，仍超再标拆区） */
 function shotOpts() {
   return {
-    type: 'jpeg',
-    quality: BAKE_JPEG_QUALITY,
+    type: 'png',
     animations: 'disabled',
     caret: 'hide'
+  };
+}
+
+/**
+ * @param {string} dir
+ * @param {string} id
+ * @param {Buffer} pngBuf
+ * @param {{ surface?: string, maxBytes?: number, maxBandH?: number, splitOnOver?: boolean }} [opts]
+ */
+async function writeGuardedJpeg(dir, id, pngBuf, opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const surface = o.surface === 'home' ? 'home' : 'detail';
+  const encoded = await encodeHighQualityJpegWithinLimit(pngBuf, {
+    surface,
+    maxBytes: o.maxBytes,
+    maxBandH: o.maxBandH
+  });
+  const written = writeJpegFile(dir, id, encoded.buf);
+  const splitOnOver = o.splitOnOver !== false;
+  return {
+    fileName: written.fileName,
+    abs: written.abs,
+    bytes: encoded.bytes,
+    quality: encoded.quality,
+    width: encoded.width,
+    height: encoded.height,
+    overBytes: encoded.overBytes,
+    overHeight: encoded.overHeight,
+    needSplit: splitOnOver ? encoded.needSplit : false,
+    maxBytes: encoded.maxBytes,
+    maxBandH: encoded.maxBandH,
+    sizeLabel: formatBytes(encoded.bytes)
   };
 }
 
@@ -654,7 +675,11 @@ async function bakeDetailWysiwyg(opts) {
             }
           }
 
-          const written = writeJpeg(dir, zid, buf);
+          const written = await writeGuardedJpeg(dir, zid, buf, {
+            surface: 'detail',
+            maxBytes: DETAIL.maxBytes,
+            maxBandH: DETAIL.maxBandH
+          });
           const url =
             URL_PREFIX +
             '/' +
@@ -667,6 +692,14 @@ async function bakeDetailWysiwyg(opts) {
             fileName: written.fileName,
             url,
             bytes: written.bytes,
+            quality: written.quality,
+            width: written.width,
+            height: written.height,
+            overBytes: written.overBytes,
+            overHeight: written.overHeight,
+            needSplit: written.needSplit,
+            maxBytes: written.maxBytes,
+            sizeLabel: written.sizeLabel,
             via,
             clip: clipInfo
           });
@@ -759,7 +792,13 @@ async function bakeDetailWysiwyg(opts) {
           }, prepared.hostId);
 
           const bid = sanitizeZoneId(prepared.bid);
-          const written = writeJpeg(dir, bid, buf);
+          /* 主图官方 ≤20MB；高质量 JPG，不因主图体积提示拆详情区 */
+          const written = await writeGuardedJpeg(dir, bid, buf, {
+            surface: 'detail',
+            maxBytes: 20 * 1024 * 1024,
+            maxBandH: 100000,
+            splitOnOver: false
+          });
           const url =
             URL_PREFIX +
             '/' +
@@ -773,6 +812,14 @@ async function bakeDetailWysiwyg(opts) {
             fileName: written.fileName,
             url,
             bytes: written.bytes,
+            quality: written.quality,
+            width: written.width,
+            height: written.height,
+            overBytes: written.overBytes,
+            overHeight: false,
+            needSplit: false,
+            maxBytes: written.maxBytes,
+            sizeLabel: written.sizeLabel,
             via: 'main-host-shot',
             exportPx: { w: prepared.w, h: prepared.h }
           });

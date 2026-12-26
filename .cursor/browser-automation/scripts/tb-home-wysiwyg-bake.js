@@ -11,6 +11,12 @@ const path = require('path');
 
 require('./_playwright-browsers-path');
 const { chromium } = require('@playwright/test');
+const {
+  HOME,
+  encodeHighQualityJpegWithinLimit,
+  writeJpegFile,
+  formatBytes
+} = require('./tb-bake-limits');
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const EXPORT_ROOT = path.join(
@@ -96,8 +102,27 @@ async function bakeHomeWysiwyg(opts) {
       await page.waitForTimeout(500);
     }
 
-    await page.waitForSelector(shellSel, { timeout: 30000 });
-    await page.waitForTimeout(500);
+    /* #phone/#desk 在空壳 HTML 里就存在；须等内容与缩放函数就绪 */
+    await page.waitForSelector(shellSel + ' .pro-card, ' + shellSel + ' header', {
+      timeout: 60000
+    });
+    await page.waitForFunction(
+      () => typeof window.applyHomeFitScale === 'function',
+      { timeout: 30000 }
+    );
+    await page.waitForTimeout(400);
+
+    /* 烤图强制设计壳 1:1（勿带肉眼/实际预览 scale，否则 dpr 出图宽会偏） */
+    async function forceDesignScale() {
+      await page.evaluate(() => {
+        try {
+          window.__homeBakeForceDesign = true;
+          if (typeof window.applyHomeFitScale === 'function') window.applyHomeFitScale();
+        } catch (_e) { /* ignore */ }
+      });
+    }
+    await forceDesignScale();
+    await page.waitForTimeout(200);
 
     await page.evaluate(async (sel) => {
       const imgs = Array.from(document.querySelectorAll(sel + ' img'));
@@ -158,6 +183,9 @@ async function bakeHomeWysiwyg(opts) {
       return null;
     });
     await page.waitForTimeout(500);
+    /* refresh / 异步 render 后可能再套上肉眼 scale → 截前再钉一次 */
+    await forceDesignScale();
+    await page.waitForTimeout(120);
 
     const metrics = await page.evaluate((sel) => {
       const root = document.querySelector(sel);
@@ -234,33 +262,39 @@ async function bakeHomeWysiwyg(opts) {
       }, id);
       await page.waitForTimeout(120);
 
-      const buf = await loc.screenshot({
+      /* 先无损 PNG 真截，再编高质量 JPG（体积护栏：先轻压质，仍超标 needSplit） */
+      const pngBuf = await loc.screenshot({
         type: 'png',
         animations: 'disabled',
         caret: 'hide'
       });
-
-      const fileName = id + '.png';
-      const abs = path.join(dir, fileName);
-      fs.writeFileSync(abs, buf);
-      for (const legacy of [id + '.jpg', id + '.jpeg']) {
-        const p = path.join(dir, legacy);
-        try {
-          if (fs.existsSync(p)) fs.unlinkSync(p);
-        } catch (_e) { /* ignore */ }
-      }
+      const encoded = await encodeHighQualityJpegWithinLimit(pngBuf, {
+        surface: 'home',
+        maxBytes: HOME.maxBytes,
+        maxBandH: HOME.maxBandH
+      });
+      const written = writeJpegFile(dir, id, encoded.buf);
       const url =
         URL_PREFIX +
         '/' +
         encodeURIComponent(pid) +
         '/detail/' +
-        encodeURIComponent(fileName);
+        encodeURIComponent(written.fileName);
       out.push({
         id,
-        fileName,
+        fileName: written.fileName,
         url,
-        bytes: buf.length,
-        via: 'per-zone-shot'
+        bytes: encoded.bytes,
+        quality: encoded.quality,
+        width: encoded.width,
+        height: encoded.height,
+        overBytes: encoded.overBytes,
+        overHeight: encoded.overHeight,
+        needSplit: encoded.needSplit,
+        maxBytes: encoded.maxBytes,
+        maxBandH: encoded.maxBandH,
+        sizeLabel: formatBytes(encoded.bytes),
+        via: 'per-zone-shot-hq-jpg'
       });
     }
   } finally {

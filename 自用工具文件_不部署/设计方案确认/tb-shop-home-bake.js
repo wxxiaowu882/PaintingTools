@@ -6,15 +6,19 @@
   'use strict';
 
   var PREFIX = { phone: 'home-m', pc: 'home-p' };
-  /* 首页切图用 PNG（字/细线不被 JPEG 抽色弄糊）；scale 按 DPR 抬 */
-  var BAKE_MIME = 'image/png';
-  var BAKE_EXT = '.png';
+  /* 首页切图：高质量 JPG（真截 PNG→mozjpeg 4:4:4；体积超限先轻压质 95→88，仍超再标拆区） */
+  var BAKE_MIME = 'image/jpeg';
+  var BAKE_EXT = '.jpg';
   var BAKE_BG = '#050505';
+  /* 手机店铺装修图文/热区：高约 ≤2400、体积 ≤2MB（经验库口径） */
+  var HOME_MAX_BAND_H = 2400;
+  var HOME_MAX_BYTES = 2 * 1024 * 1024;
   var BAKE_ZONE_API = '/__api/tb-bake-zone';
   /* 真截左侧壳（Playwright）再裁楼层；勿再走 html2canvas 主路径 */
   var WYSIWYG_BAKE_API = '/__api/tb-home-wysiwyg-bake';
   var cache = Object.create(null);
   var zoneFp = Object.create(null);
+  var zoneGuard = Object.create(null);
   var busy = false;
   var syncTimer = 0;
 
@@ -107,7 +111,8 @@
       list.push({ key: key, label: label, el: sec });
     });
     var foot = root.querySelector('.foot');
-    if (foot) {
+    /* 页脚文案已撤；hidden / 空脚不再进切区（废号不复用，旧 z009 可留盘） */
+    if (foot && !foot.hidden && foot.getAttribute('aria-hidden') !== 'true') {
       if (!foot.getAttribute('data-home-bake-key')) foot.setAttribute('data-home-bake-key', 'foot');
       list.push({ key: 'foot', label: '页脚', el: foot });
     }
@@ -166,7 +171,7 @@
         'Content-Type': BAKE_MIME,
         'X-Bake-Pid': encodeURIComponent(pid),
         'X-Bake-Zone-Id': encodeURIComponent(zoneId),
-        'X-Bake-Ext': 'png'
+        'X-Bake-Ext': 'jpg'
       },
       body: blob
     });
@@ -217,6 +222,21 @@
       var liveFp = z ? fpOf(z) : '';
       var diskFp = meta[row.id] && meta[row.id].fp ? String(meta[row.id].fp) : '';
       if (liveFp && diskFp && liveFp !== diskFp) return;
+      var dm = meta[row.id] || {};
+      zoneGuard[row.id] = {
+        bytes: row.bytes || dm.bytes,
+        quality: dm.quality,
+        width: dm.width,
+        height: dm.height,
+        overBytes:
+          dm.overBytes === true ||
+          (Number(row.bytes || dm.bytes) > HOME_MAX_BYTES),
+        overHeight: dm.overHeight === true,
+        needSplit: dm.needSplit === true
+      };
+      if (zoneGuard[row.id].overBytes || zoneGuard[row.id].overHeight) {
+        zoneGuard[row.id].needSplit = true;
+      }
       cache[row.id] = row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Math.round(row.mtimeMs || Date.now());
       if (liveFp) zoneFp[row.id] = liveFp;
       else if (diskFp) zoneFp[row.id] = diskFp;
@@ -225,8 +245,63 @@
     return { loaded: loaded, total: (data.zones || []).length };
   }
 
+  function bakeDpr() {
+    return side() === 'pc' ? 1440 / 750 : 1440 / 340;
+  }
+
+  function formatMb(bytes) {
+    var b = Math.max(0, Number(bytes) || 0);
+    if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + 'MB';
+    if (b >= 1024) return Math.round(b / 1024) + 'KB';
+    return b ? b + 'B' : '';
+  }
+
+  function exportPxGuess(z, naturalW, naturalH) {
+    var dw = z && z.el ? Math.max(0, Math.round(z.el.offsetWidth || 0)) : 0;
+    var dh = z && z.el ? Math.max(0, Math.round(z.el.offsetHeight || 0)) : 0;
+    var dpr = bakeDpr();
+    var ew = naturalW > 0 ? Math.round(naturalW) : Math.round(dw * dpr);
+    var eh = naturalH > 0 ? Math.round(naturalH) : Math.round(dh * dpr);
+    return { ew: ew, eh: eh, dw: dw, dh: dh };
+  }
+
+  function guardOf(zoneId, z, naturalW, naturalH) {
+    var g = zoneGuard[zoneId] || {};
+    var px = exportPxGuess(z, naturalW || g.width || 0, naturalH || g.height || 0);
+    var overHeight =
+      g.overHeight === true || (px.eh > 0 && px.eh > HOME_MAX_BAND_H);
+    var overBytes = g.overBytes === true;
+    var needSplit = g.needSplit === true || overHeight || overBytes;
+    return {
+      overHeight: overHeight,
+      overBytes: overBytes,
+      needSplit: needSplit,
+      quality: g.quality,
+      bytes: g.bytes,
+      ew: px.ew,
+      eh: px.eh,
+      dw: px.dw,
+      dh: px.dh
+    };
+  }
+
+  /** 设计壳内尺寸 → 出图像素（与真截 dpr 对齐）+ 体积/高度护栏提示 */
+  function sizeCaption(z, naturalW, naturalH) {
+    var g = guardOf(z && z.id, z, naturalW, naturalH);
+    var parts = [];
+    if (g.ew > 0 && g.eh > 0) parts.push('出图 ' + g.ew + '×' + g.eh);
+    else if (g.dw > 0 && g.dh > 0) parts.push('壳内 ' + g.dw + '×' + g.dh);
+    if (g.bytes) parts.push(formatMb(g.bytes));
+    if (g.quality) parts.push('q' + g.quality);
+    if (g.overHeight) parts.push('超高>' + HOME_MAX_BAND_H + '需拆');
+    if (g.overBytes) parts.push('超2MB需拆');
+    return parts.join(' · ');
+  }
+
   function slotHtml(z) {
     var cached = !!cache[z.id];
+    var g = guardOf(z.id, z, 0, 0);
+    var warn = g.needSplit ? ' is-guard-warn' : '';
     var img = cached
       ? '<img src="' +
         String(cache[z.id]).replace(/"/g, '&quot;') +
@@ -234,13 +309,19 @@
         String(z.id).replace(/"/g, '') +
         '" />'
       : '';
+    var cap = sizeCaption(z, 0, 0);
+    var sizeHtml = cap
+      ? '<span class="hb-size" data-home-bake-size="' + z.id + '">' + cap + '</span>'
+      : '<span class="hb-size" data-home-bake-size="' + z.id + '" hidden></span>';
     return (
       '<div class="home-bake-slot' +
       (cached ? ' is-ready' : '') +
+      warn +
       '" data-home-bake-slot="' +
       z.id +
       '">' +
       img +
+      sizeHtml +
       '<div class="hb-placeholder">' +
       '<span class="hb-id">' +
       z.id +
@@ -257,6 +338,25 @@
       (cached ? '<button type="button" data-home-bake-dl="' + z.id + '">下载</button>' : '') +
       '</span></div></div>'
     );
+  }
+
+  function updateSlotSizeLabel(slot, z) {
+    if (!slot) return;
+    var el = slot.querySelector('[data-home-bake-size]');
+    if (!el) return;
+    var img = slot.querySelector('img');
+    var nw = img && img.naturalWidth ? img.naturalWidth : 0;
+    var nh = img && img.naturalHeight ? img.naturalHeight : 0;
+    var g = guardOf(z && z.id, z, nw, nh);
+    slot.classList.toggle('is-guard-warn', !!g.needSplit);
+    var cap = sizeCaption(z, nw, nh);
+    if (!cap) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    el.hidden = false;
+    el.textContent = cap;
   }
 
   function buildTwinSlots(zones) {
@@ -282,6 +382,14 @@
     next.style.height = slot.style.height;
     next.style.right = 'auto';
     slot.replaceWith(next);
+    updateSlotSizeLabel(next, z);
+    var img = next.querySelector('img');
+    if (img && !img._hbSizeBound) {
+      img._hbSizeBound = true;
+      img.addEventListener('load', function () {
+        updateSlotSizeLabel(next, z);
+      });
+    }
   }
 
   function syncTwinLayout() {
@@ -292,7 +400,8 @@
     if (!root || !twin || !col) return;
     var wrap = document.querySelector('.wrap');
     if (wrap) wrap.classList.add('has-home-bake-twin');
-    var tw = s === 'pc' ? 750 : 340;
+    /* 双胞胎宽跟左侧壳「肉眼/实际」显示宽走（getBoundingClientRect 含 scale） */
+    var tw = Math.max(8, Math.round(root.getBoundingClientRect().width) || (s === 'pc' ? 750 : 340));
     twin.style.width = tw + 'px';
     twin.style.minWidth = tw + 'px';
     twin.style.maxWidth = tw + 'px';
@@ -300,7 +409,7 @@
     /* 左列有「MOBILE/DESKTOP」标签，右列补同高标签 */
     var lab = twin.querySelector('.home-bake-twin-label');
     if (lab) {
-      lab.textContent = s === 'pc' ? '切图对照 · 750' : '切图对照 · 340';
+      lab.textContent = '切图对照 · ' + tw;
     }
     /*
      * 壳顶对齐（硬）：标签字数/行高差会让 #homeBakeCol 比 #desk/#phone 高或低一截，
@@ -365,6 +474,17 @@
       row.slot.style.width = row.ww + 'px';
       row.slot.style.height = hh + 'px';
       row.slot.style.right = 'auto';
+      var zMatch = zones.find(function (zz) {
+        return row.slot.getAttribute('data-home-bake-slot') === zz.id;
+      });
+      updateSlotSizeLabel(row.slot, zMatch);
+      var img = row.slot.querySelector('img');
+      if (img && !img._hbSizeBound) {
+        img._hbSizeBound = true;
+        img.addEventListener('load', function () {
+          updateSlotSizeLabel(row.slot, zMatch);
+        });
+      }
     });
   }
 
@@ -731,6 +851,19 @@
     }
   }
 
+  function summarizeGuards(rows) {
+    var overB = 0;
+    var overH = 0;
+    var need = 0;
+    (rows || []).forEach(function (row) {
+      if (!row) return;
+      if (row.overBytes) overB += 1;
+      if (row.overHeight) overH += 1;
+      if (row.needSplit) need += 1;
+    });
+    return { overBytes: overB, overHeight: overH, needSplit: need };
+  }
+
   function applyWysiwygZones(rows, zones) {
     var byId = Object.create(null);
     (zones || []).forEach(function (z) {
@@ -745,6 +878,15 @@
       var z = byId[row.id];
       var fp = z ? fpOf(z) : '';
       if (fp) zoneFp[row.id] = fp;
+      zoneGuard[row.id] = {
+        bytes: row.bytes,
+        quality: row.quality,
+        width: row.width,
+        height: row.height,
+        overBytes: !!row.overBytes,
+        overHeight: !!row.overHeight,
+        needSplit: !!row.needSplit
+      };
       cache[row.id] = row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
       if (bag && bag[s]) {
         bag[s].diskMeta[row.id] = {
@@ -754,7 +896,12 @@
           file: row.fileName || row.id + BAKE_EXT,
           url: row.url,
           exportedAt: new Date().toISOString(),
-          via: 'wysiwyg-shot'
+          via: 'wysiwyg-shot',
+          bytes: row.bytes,
+          quality: row.quality,
+          overBytes: !!row.overBytes,
+          overHeight: !!row.overHeight,
+          needSplit: !!row.needSplit
         };
       }
       paintSlot(row.id);
@@ -803,11 +950,27 @@
       setStatus('真截左侧壳并裁切 ' + zoneId + '…');
       var data = await callWysiwygBake([zoneId]);
       var n = applyWysiwygZones(data.zones, zones);
+      var g = zoneGuard[zoneId] || {};
+      var guardNote = '';
+      if (g.needSplit) {
+        guardNote =
+          ' · ⚠ 高质量 JPG 仍' +
+          (g.overBytes ? '超2MB' : '') +
+          (g.overBytes && g.overHeight ? '/' : '') +
+          (g.overHeight ? '超高' : '') +
+          '，需拆区';
+      } else if (g.quality && g.quality < 95) {
+        guardNote = ' · 已轻压至 q' + g.quality + '（高质量档）';
+      }
       setStatus(
         n
-          ? '已真截保存 ' + zoneId + ' · 其它楼层未动'
+          ? '已真截保存 ' +
+              zoneId +
+              (g.bytes ? ' · ' + formatMb(g.bytes) : '') +
+              guardNote +
+              ' · 其它楼层未动'
           : '真截完成但未写到本区（区 ID 对不上？）',
-        !n
+        !n || !!g.needSplit
       );
       return n ? cache[zoneId] : '';
     } catch (e) {
@@ -835,11 +998,30 @@
       });
       var data = await callWysiwygBake(null);
       var n = applyWysiwygZones(data.zones, zones);
+      var sg = summarizeGuards(data.zones);
+      var guardNote = '';
+      if (sg.needSplit) {
+        guardNote =
+          ' · ⚠ ' +
+          sg.needSplit +
+          ' 区高质量 JPG 仍超限需拆（体积 ' +
+          sg.overBytes +
+          ' · 超高 ' +
+          sg.overHeight +
+          '）';
+      }
       setStatus(
         n
-          ? '全部完成（真截所见即所得）· ' + n + '/' + zones.length + ' 区（' + side() + '）'
+          ? '全部完成（高质量 JPG）· ' +
+              n +
+              '/' +
+              zones.length +
+              ' 区（' +
+              side() +
+              '）' +
+              guardNote
           : '真截无产出（本地 18080 是否新版？）',
-        !n
+        !n || !!sg.needSplit
       );
     } catch (e) {
       setStatus('失败：' + (e && e.message ? e.message : e), true);

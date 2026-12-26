@@ -19,8 +19,8 @@
       /* 约画文案侧：取样工作室底图深褐（暖暗木/灯影均值） */
       --panel-custom: #441f0b;
       --panel-custom-rgb: 68, 31, 11;
-      /* 约画脚注爱心：低饱和暖褐，表达「订画是心意」 */
-      --heart: rgba(181, 122, 106, 0.72);
+      /* 约画脚注爱心：低饱和暖粉褐；实色（勿半透明）便于真截对称不糊边 */
+      --heart: #b57a6a;
       --heart-dash: rgba(181, 122, 106, 0.35);
     }
     * { box-sizing: border-box; }
@@ -32,10 +32,25 @@
       font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
       font-weight: 300;
     }
-    /* 手机 / 电脑分时预览（对齐详情确认页）；壳宽：手机 340 · PC 750（基础版右栏） */
+    /*
+     * 设计壳：手机 340 · PC 750（版式/取景仍按此编）。
+     * 显示：肉眼默认手机≈412（对齐详情）；实际尺寸按出图 1440 均匀放大预览。
+     * 烤图强制设计 1:1 + 高 dpr → 清晰度≈官方推荐宽 1440。
+     */
     .wrap { max-width: 900px; margin: 0 auto; padding: 28px 18px 120px; }
-    .wrap.is-home-phone { max-width: 420px; }
+    .wrap.is-home-phone { max-width: 480px; }
     .wrap.is-home-pc { max-width: 820px; }
+    .wrap.is-home-phone.home-fit-cut { max-width: min(100%, 1520px); }
+    .wrap.is-home-pc.home-fit-cut { max-width: min(100%, 1520px); }
+    .home-scale-host {
+      position: relative;
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    .home-scale-root {
+      transform-origin: top left;
+      will-change: transform;
+    }
     /* 双胞胎并排：壳宽不挤窄；stages 占满剩余视口，横/竖滚动条都贴在窗口底/侧（不必先竖滚到底） */
     .wrap.is-home-phone.has-home-bake-twin,
     .wrap.is-home-pc.has-home-bake-twin {
@@ -50,6 +65,11 @@
     }
     .wrap.is-home-phone.has-home-bake-twin { max-width: min(100%, 920px); }
     .wrap.is-home-pc.has-home-bake-twin { max-width: min(100%, 1680px); }
+    /* 实际尺寸 ≈1440 时双胞胎并排需更宽（否则被 920 夹扁） */
+    .wrap.is-home-phone.has-home-bake-twin.home-fit-cut,
+    .wrap.is-home-pc.has-home-bake-twin.home-fit-cut {
+      max-width: min(100%, 3000px);
+    }
     .wrap.has-home-bake-twin > .page-h,
     .wrap.has-home-bake-twin > .page-lead,
     .wrap.has-home-bake-twin > .page-note {
@@ -399,6 +419,15 @@
       box-shadow: inset 0 0 0 1px rgba(143,175,122,0.45), inset 2px 0 0 rgba(143,175,122,0.8);
     }
     .home-bake-slot.is-busy { opacity: 0.65; pointer-events: none; }
+    /* 体积/高度护栏：高质量 JPG 仍超限 → 需拆区 */
+    .home-bake-slot.is-guard-warn {
+      box-shadow: inset 0 0 0 1px rgba(196,137,90,0.75), inset 2px 0 0 rgba(196,137,90,0.95);
+    }
+    .home-bake-slot.is-guard-warn .hb-size {
+      color: #f0d2b4;
+      border-color: rgba(196,137,90,0.55);
+      opacity: 1;
+    }
     .home-bake-slot img {
       display: block;
       width: 100%;
@@ -438,6 +467,26 @@
       font-size: 11px;
       color: rgba(243,241,236,0.88);
     }
+    /* 切图尺寸：左下角常显（出图像素） */
+    .home-bake-slot .hb-size {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      z-index: 3;
+      pointer-events: none;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: rgba(243,241,236,0.92);
+      background: rgba(8,6,4,0.72);
+      border: 1px solid rgba(203,184,146,0.35);
+      border-radius: 3px;
+      padding: 2px 6px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .home-bake-slot:hover .hb-size { opacity: 1; }
+    .home-bake-slot .hb-size[hidden] { display: none !important; }
     .home-bake-slot .hb-actions {
       display: flex;
       flex-wrap: wrap;
@@ -740,7 +789,8 @@
       justify-content: center;
       padding: 16px 12px;
       background: #000;
-      border-right: 1px solid rgba(203,184,146,0.16);
+      /* 不要左右分界竖线：图文一体更干净 */
+      border-right: none;
     }
     .pro-card .pro-logo img {
       display: block;
@@ -915,27 +965,20 @@
       height: 1px;
       background: var(--heart-dash);
     }
+    /*
+     * 爱心：预渲染对称 PNG（assets/yue-heart-b57a6a.png）。
+     * 禁 CSS rotate/双圆；矢量在 360×4 / 首页高 dpr 真截+JPEG 易糊成不对称。
+     */
     .course-card.custom-card .course-heart {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      background: var(--heart);
-      transform: rotate(-45deg);
-      border-radius: 1px;
-      position: relative;
+      display: block;
+      /* PNG 框内心形有留白，要比旧 CSS 双圆视觉再放大一档 */
+      width: 20px;
+      height: 20px;
       flex: 0 0 auto;
+      object-fit: contain;
+      transform: translateZ(0);
+      image-rendering: -webkit-optimize-contrast;
     }
-    .course-card.custom-card .course-heart::before,
-    .course-card.custom-card .course-heart::after {
-      content: "";
-      position: absolute;
-      width: 9px;
-      height: 9px;
-      background: inherit;
-      border-radius: 50%;
-    }
-    .course-card.custom-card .course-heart::before { top: -4.5px; left: 0; }
-    .course-card.custom-card .course-heart::after { top: 0; left: 4.5px; }
     .course-card.custom-card .course-note-block .course-note {
       margin: 0;
     }
@@ -1301,16 +1344,9 @@
     .desk .course-card.custom-card .course-heart-mark { gap: 9px; }
     .desk .course-card.custom-card .course-heart-mark .dash { width: 16px; }
     .desk .course-card.custom-card .course-heart {
-      width: 11px;
-      height: 11px;
+      width: 26px;
+      height: 26px;
     }
-    .desk .course-card.custom-card .course-heart::before,
-    .desk .course-card.custom-card .course-heart::after {
-      width: 11px;
-      height: 11px;
-    }
-    .desk .course-card.custom-card .course-heart::before { top: -5.5px; }
-    .desk .course-card.custom-card .course-heart::after { left: 5.5px; }
     .desk .course-card.custom-card .course-cover::after {
       background: linear-gradient(
         270deg,
@@ -1360,16 +1396,9 @@
     .phone .course-card.custom-card .course-heart-mark { gap: 6px; }
     .phone .course-card.custom-card .course-heart-mark .dash { width: 10px; }
     .phone .course-card.custom-card .course-heart {
-      width: 7px;
-      height: 7px;
+      width: 18px;
+      height: 18px;
     }
-    .phone .course-card.custom-card .course-heart::before,
-    .phone .course-card.custom-card .course-heart::after {
-      width: 7px;
-      height: 7px;
-    }
-    .phone .course-card.custom-card .course-heart::before { top: -3.5px; }
-    .phone .course-card.custom-card .course-heart::after { left: 3.5px; }
     .phone .course-card.custom-card::before { height: 52%; }
     .phone .zone-studio { padding-top: 0; }
     .phone .strip .slot { height: 78px; }
@@ -1589,11 +1618,12 @@
 <body>
   <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
     <div class="top-views" id="homeViewToggle" role="group" aria-label="预览端">
-      <button type="button" data-view="phone" class="on" title="手机端首页预览（固定 340）">手机</button>
-      <button type="button" data-view="pc" title="电脑端首页预览（基础版右栏固定 750）">电脑</button>
+      <button type="button" data-view="phone" class="on" title="手机端首页预览">手机</button>
+      <button type="button" data-view="pc" title="电脑端首页预览（基础版右栏）">电脑</button>
     </div>
     <div class="top-gap" aria-hidden="true"></div>
     <div class="top-ops" aria-label="常用操作">
+      <button type="button" id="btnHomeFitSize" title="在肉眼观感与实际出图尺寸之间切换">显示实际尺寸</button>
       <button type="button" id="btnExport" title="导出当前参数 JSON">导出 JSON</button>
       <button type="button" id="btnSaveNow" title="立即写入仓库槽位状态文件">保存到仓库</button>
       <span class="save-status" id="saveStatus">保存状态：加载中…</span>
@@ -1612,7 +1642,7 @@
   <div class="wrap">
     <h1 class="page-h">深色画室 · 高规格首页 v2（可调图）</h1>
     <p class="page-lead">
-      手机 / 电脑分时预览：手机壳 <b>340</b>，电脑壳 <b>750</b>。图与文均可调；<b>文案内容两端共用</b>，字号 / 框宽 / 行距 / 位置<strong>分端独立</strong>（点字 → 底栏字±宽±行±；商品卡① / 标题 / 副文<strong>各自单独拖</strong>，互不连带；方向键微调，Shift 加大步长）。Enter 换行写入共用文案；自动折行随框宽分端变化。
+      手机 / 电脑分时预览：默认<strong>肉眼观感</strong>（手机约 412，电脑 750）；顶栏可切<strong>实际尺寸</strong>（按出图宽 1440 预览）。设计栅格仍为手机 340 / 电脑 750，烤图抬到约 1440 清晰度。图与文均可调；商品卡图上叠字的<strong>换行与空格分端独立</strong>；其它文案字句共用，字号 / 框宽 / 行距 / 位置<strong>分端独立</strong>。
       <strong>设置会写入仓库文件</strong>。
     </p>
     <div class="page-note">
@@ -1622,12 +1652,20 @@
 
     <div class="stages">
       <div class="stage-col stage-col-phone">
-        <div class="label">MOBILE · 固定 340</div>
-        <div class="phone" id="phone"></div>
+        <div class="label" id="homeShellLabelPhone">MOBILE · 肉眼</div>
+        <div class="home-scale-host" id="homeScaleHostPhone">
+          <div class="home-scale-root" id="homeScaleRootPhone">
+            <div class="phone" id="phone"></div>
+          </div>
+        </div>
       </div>
       <div class="stage-col stage-col-desk">
-        <div class="label">DESKTOP · 主设计 · 固定 750</div>
-        <div class="desk" id="desk"></div>
+        <div class="label" id="homeShellLabelDesk">DESKTOP · 肉眼</div>
+        <div class="home-scale-host" id="homeScaleHostDesk">
+          <div class="home-scale-root" id="homeScaleRootDesk">
+            <div class="desk" id="desk"></div>
+          </div>
+        </div>
         <p class="hint">素材：自用工具文件_不部署/淘宝店铺装修素材_2026-11/atelier-src/</p>
       </div>
     </div>
@@ -2146,7 +2184,7 @@
           <div class="course-note-block">
             <div class="course-heart-mark" aria-hidden="true" title="订画是一种爱心的表达">
               <i class="dash"></i>
-              <span class="course-heart"></span>
+              <img class="course-heart" src="assets/yue-heart-b57a6a.png" width="20" height="20" alt="" draggable="false" />
               <i class="dash"></i>
             </div>
             ${window.TbHomeCopy.markup('customNote', 'course-note')}
@@ -2216,9 +2254,7 @@
       <section class="zone zone-studio" data-home-bake-key="zoneAtelier">
         ${studioHtml()}
       </section>
-      <div class="foot" data-home-bake-key="foot">
-        <div class="old">历史教程素材</div>
-      </div>`;
+      <div class="foot" data-home-bake-key="foot" hidden aria-hidden="true"></div>`;
     }
 
     let carouselTimers = [];
@@ -2285,6 +2321,7 @@
       paintAll();
       bindCarousels();
       if (window.TbHomeCopy) window.TbHomeCopy.afterRender(document);
+      try { if (typeof applyHomeFitScale === 'function') applyHomeFitScale(); } catch (_eFit) { /* ignore */ }
       if (window.TbShopHomeBake) window.TbShopHomeBake.afterRender();
     }
 
@@ -2521,8 +2558,76 @@
     document.getElementById('btnSaveNow').addEventListener('click', () => { persistToDisk(); });
 
     const VIEW_STORE_KEY = 'tb-shop-home-view-v1';
+    const FIT_STORE_KEY = 'tb-shop-home-fit-v1';
+    /* 设计壳（编版）· 肉眼显示 · 出图目标宽（对齐详情思路） */
+    const HOME_PHONE_DESIGN_PX = 340;
+    const HOME_PC_DESIGN_PX = 750;
+    const HOME_PHONE_EYE_PX = 412;
+    const HOME_PC_EYE_PX = 750;
+    const HOME_EXPORT_PX = 1440;
     /* 2026-12-24：发品/切图节奏先手机；仍可切电脑预览 */
     let homeView = 'phone';
+    /** eye | cut；烤图时 __homeBakeForceDesign 强制设计 1:1 */
+    let homeFitMode = 'eye';
+
+    function homeDesignPx(side) {
+      return side === 'pc' ? HOME_PC_DESIGN_PX : HOME_PHONE_DESIGN_PX;
+    }
+    function homeEyePx(side) {
+      return side === 'pc' ? HOME_PC_EYE_PX : HOME_PHONE_EYE_PX;
+    }
+    function homeDisplayScale(side) {
+      if (window.__homeBakeForceDesign) return 1;
+      const design = homeDesignPx(side);
+      if (homeFitMode === 'cut') return HOME_EXPORT_PX / design;
+      return homeEyePx(side) / design;
+    }
+    function applyHomeFitScale() {
+      const wrap = document.querySelector('.wrap');
+      const fitBtn = document.getElementById('btnHomeFitSize');
+      const sides = [
+        { side: 'phone', shellId: 'phone', hostId: 'homeScaleHostPhone', rootId: 'homeScaleRootPhone', labId: 'homeShellLabelPhone' },
+        { side: 'pc', shellId: 'desk', hostId: 'homeScaleHostDesk', rootId: 'homeScaleRootDesk', labId: 'homeShellLabelDesk' }
+      ];
+      sides.forEach((row) => {
+        const shell = document.getElementById(row.shellId);
+        const host = document.getElementById(row.hostId);
+        const root = document.getElementById(row.rootId);
+        const lab = document.getElementById(row.labId);
+        if (!shell || !host || !root) return;
+        const design = homeDesignPx(row.side);
+        const scale = homeDisplayScale(row.side);
+        const designH = Math.max(1, Math.round(shell.offsetHeight || shell.scrollHeight || 0));
+        root.style.width = design + 'px';
+        root.style.transform = scale === 1 ? 'none' : ('scale(' + scale + ')');
+        root.style.transformOrigin = 'top left';
+        host.style.width = Math.round(design * scale) + 'px';
+        host.style.height = Math.round(designH * scale) + 'px';
+        if (lab) {
+          if (window.__homeBakeForceDesign) {
+            lab.textContent = (row.side === 'pc' ? 'DESKTOP' : 'MOBILE') + ' · 设计 ' + design + '（烤图）';
+          } else if (homeFitMode === 'cut') {
+            lab.textContent = (row.side === 'pc' ? 'DESKTOP' : 'MOBILE') + ' · 实际 ' + HOME_EXPORT_PX;
+          } else {
+            lab.textContent = (row.side === 'pc' ? 'DESKTOP' : 'MOBILE') + ' · 肉眼 ' + homeEyePx(row.side);
+          }
+        }
+      });
+      if (wrap) {
+        wrap.classList.toggle('home-fit-eye', homeFitMode === 'eye' && !window.__homeBakeForceDesign);
+        wrap.classList.toggle('home-fit-cut', homeFitMode === 'cut' && !window.__homeBakeForceDesign);
+      }
+      if (fitBtn) {
+        const cut = homeFitMode === 'cut';
+        fitBtn.textContent = cut ? '返回肉眼模式' : '显示实际尺寸';
+        fitBtn.classList.toggle('on', cut);
+        fitBtn.title = cut
+          ? '回到肉眼观感（手机约 412 / 电脑 750）'
+          : '按出图宽 1440 预览实际尺寸（可横滑）';
+      }
+    }
+    window.applyHomeFitScale = applyHomeFitScale;
+
     function applyHomeView(next) {
       homeView = next === 'phone' ? 'phone' : 'pc';
       const wrap = document.querySelector('.wrap');
@@ -2535,6 +2640,7 @@
       });
       try { localStorage.setItem(VIEW_STORE_KEY, homeView); } catch (_e) {}
       if (window.TbHomeCopy) window.TbHomeCopy.applyAll(document);
+      try { applyHomeFitScale(); } catch (_eFit) { /* ignore */ }
       if (window.TbShopHomeBake) window.TbShopHomeBake.afterRender();
     }
     document.querySelectorAll('#homeViewToggle [data-view]').forEach((btn) => {
@@ -2542,10 +2648,23 @@
         applyHomeView(btn.getAttribute('data-view') === 'phone' ? 'phone' : 'pc');
       });
     });
+    const fitBtnEl = document.getElementById('btnHomeFitSize');
+    if (fitBtnEl) {
+      fitBtnEl.addEventListener('click', () => {
+        homeFitMode = homeFitMode === 'cut' ? 'eye' : 'cut';
+        try { localStorage.setItem(FIT_STORE_KEY, homeFitMode); } catch (_e) {}
+        try { applyHomeFitScale(); } catch (_e2) { /* ignore */ }
+        if (window.TbShopHomeBake) window.TbShopHomeBake.afterRender();
+      });
+    }
     try {
       const saved = localStorage.getItem(VIEW_STORE_KEY);
       if (saved === 'phone' || saved === 'pc') homeView = saved;
     } catch (_e) {}
+    try {
+      const savedFit = localStorage.getItem(FIT_STORE_KEY);
+      if (savedFit === 'eye' || savedFit === 'cut') homeFitMode = savedFit;
+    } catch (_e2) {}
 
     if (window.TbHomeCopy) {
       window.TbHomeCopy.init({

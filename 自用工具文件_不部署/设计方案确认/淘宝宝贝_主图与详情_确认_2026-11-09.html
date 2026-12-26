@@ -136,6 +136,14 @@
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
     }
+    .float-dock-top .top-nav-home {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 4px;
+      flex: 0 0 auto;
+      margin-right: 2px;
+    }
     .float-dock-top .top-tabs {
       display: flex;
       flex-direction: row;
@@ -5759,43 +5767,28 @@
       align-items: center;
       gap: 6px;
     }
+    /* 爱心：预渲染对称 PNG（与首页同色 #b57a6a）；详情 360×4 真截用位图更稳 */
     body.product-customDep .yue-dep-home-heart-mark .dash {
       display: block;
       width: 10px;
       height: 1px;
-      background: rgba(203, 184, 146, 0.45);
+      background: rgba(181, 122, 106, 0.35);
     }
     body.product-customDep .yue-dep-home-heart {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      background: rgba(203, 184, 146, 0.7);
-      transform: rotate(-45deg);
-      border-radius: 1px;
-      position: relative;
+      display: block;
+      width: 11px;
+      height: 11px;
       flex: 0 0 auto;
+      object-fit: contain;
+      transform: translateZ(0);
+      image-rendering: -webkit-optimize-contrast;
     }
-    body.product-customDep .yue-dep-home-heart::before,
-    body.product-customDep .yue-dep-home-heart::after {
-      content: "";
-      position: absolute;
-      width: 7px;
-      height: 7px;
-      background: inherit;
-      border-radius: 50%;
-    }
-    body.product-customDep .yue-dep-home-heart::before { top: -3.5px; left: 0; }
-    body.product-customDep .yue-dep-home-heart::after { top: 0; left: 3.5px; }
     body.product-customDep .phone.is-pc .yue-dep-home-heart-mark { gap: 9px; }
     body.product-customDep .phone.is-pc .yue-dep-home-heart-mark .dash { width: 16px; }
-    body.product-customDep .phone.is-pc .yue-dep-home-heart,
-    body.product-customDep .phone.is-pc .yue-dep-home-heart::before,
-    body.product-customDep .phone.is-pc .yue-dep-home-heart::after {
-      width: 9px;
-      height: 9px;
+    body.product-customDep .phone.is-pc .yue-dep-home-heart {
+      width: 12px;
+      height: 12px;
     }
-    body.product-customDep .phone.is-pc .yue-dep-home-heart::before { top: -4.5px; }
-    body.product-customDep .phone.is-pc .yue-dep-home-heart::after { left: 4.5px; }
     body.product-customDep .yue-dep-home-note {
       margin: 0;
       font-size: 9.5px;
@@ -7071,6 +7064,9 @@
     </div>
 
     <div class="float-dock float-dock-top" id="floatDockTop" aria-label="顶栏">
+      <div class="top-nav-home" aria-label="跨页">
+        <button type="button" id="btnOpenHomeDesign" title="新标签打开店铺首页设计确认页">首页设计</button>
+      </div>
       <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="品类"></div>
       <div class="top-gap" aria-hidden="true"></div>
       <div class="top-views float-dock-left" id="floatDockView" aria-label="详情视图" hidden>
@@ -14638,7 +14634,7 @@
               <div class="yue-dep-home-note-block">
                 <div class="yue-dep-home-heart-mark" aria-hidden="true">
                   <i class="dash"></i>
-                  <span class="yue-dep-home-heart"></span>
+                  <img class="yue-dep-home-heart" src="assets/yue-heart-b57a6a.png" width="11" height="11" alt="" draggable="false" />
                   <i class="dash"></i>
                 </div>
                 ${edDetail('goto', 'note', note, { tag: 'div', extraClass: 'yue-dep-home-note' })}
@@ -24212,6 +24208,25 @@
     document.getElementById('btnPreviewDetail').addEventListener('click', () => {
       enterPreviewMode();
     });
+    (function bindOpenHomeDesign() {
+      const btn = document.getElementById('btnOpenHomeDesign');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        try {
+          const u = new URL(
+            '淘宝店铺装修_深色画室_高规格_2026-11-06.html',
+            location.href
+          );
+          window.open(u.href, '_blank', 'noopener,noreferrer');
+        } catch (_eHome) {
+          window.open(
+            './淘宝店铺装修_深色画室_高规格_2026-11-06.html',
+            '_blank',
+            'noopener,noreferrer'
+          );
+        }
+      });
+    })();
     document.getElementById('btnFitSize').addEventListener('click', () => {
       if (!previewDetail) {
         enterPreviewMode({ silent: true });
@@ -25315,7 +25330,7 @@
       return [
         String(pid || currentId || ''),
         detailView === 'pc' ? 'pc' : 'phone',
-        'layout-v5-band-no-white',
+        'layout-v6-mod-blocks',
         String(BAKE_EXPORT_W),
         String(BAKE_MAX_BAND_H),
         String(BAKE_MIN_BAND_H),
@@ -25578,6 +25593,28 @@
         });
         const foot = block.querySelector(':scope > .region-foot');
         if (foot) push('region:' + rid + ':foot', rid + '·脚注', foot);
+      });
+
+      /*
+       * 约画定金等：详情主体是 data-mod-id 文案/入口卡，没有 data-region-block。
+       * 旧逻辑只收 region → 切区恒为 0、双胞胎空列、「全部重新生成」空转。
+       * 整块收录（真文字也按区烤图）；已有 region 的块跳过，避免双计。
+       */
+      detail.querySelectorAll(':scope > .block[data-mod-id]').forEach((block) => {
+        if (block.hasAttribute('data-region-block')) return;
+        if (block.classList.contains('editor-only')) return;
+        const mid = String(block.getAttribute('data-mod-id') || '').trim();
+        if (!mid) return;
+        if (mid === 'series' || mid === 'shopNote') return;
+        if (!bakeElVisible(block)) return;
+        const h3 = block.querySelector(':scope > h3');
+        let label = mid;
+        try {
+          const t = h3 && String(h3.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t) label = t.slice(0, 24);
+        } catch (_eLab) { /* ignore */ }
+        if (block.classList.contains('yue-dep-home-card')) label = '约画入口';
+        push('mod:' + mid, label, block);
       });
 
       /* 必须 :scope > ：mod-bar 里也有 data-mod-id=series/shopNote 的零尺寸节点，会被 querySelector 先命中 */
@@ -26387,7 +26424,12 @@
           exportedAt: new Date().toISOString(),
           via: 'wysiwyg-shot',
           w: sz.w,
-          h: sz.h
+          h: sz.h,
+          bytes: row.bytes,
+          quality: row.quality,
+          overBytes: !!row.overBytes,
+          overHeight: !!row.overHeight,
+          needSplit: !!row.needSplit
         };
         bakePaintSlot(row.id);
         n += 1;
@@ -26395,7 +26437,21 @@
       try { saveStore(); } catch (_eSave) { /* ignore */ }
       bakeSyncTwinLayout({ skipRemeasure: true });
       try { if (typeof mainBakePaintAll === 'function') mainBakePaintAll(); } catch (_eMb) { /* ignore */ }
-      return { ok: true, applied: n, mains: nMain, data: data };
+      let guardNeed = 0;
+      let guardBytes = 0;
+      (data.zones || []).forEach(function (row) {
+        if (!row || row.ok === false) return;
+        if (row.needSplit) guardNeed += 1;
+        if (row.overBytes) guardBytes += 1;
+      });
+      return {
+        ok: true,
+        applied: n,
+        mains: nMain,
+        data: data,
+        guardNeed: guardNeed,
+        guardBytes: guardBytes
+      };
     }
 
     async function bakeCaptureZone(zone) {
@@ -26715,9 +26771,26 @@
         _bakeZoneFp[zoneId] = bakeZoneContentFingerprint(zone);
         bakeSyncTwinLayout({ skipRemeasure: true });
         bakeMaybeInvalidateByContent(currentId);
+        const metaRow = bakeDiskMetaBag(currentId)[zoneId] || {};
+        let guardNote = '';
+        if (metaRow.needSplit) {
+          guardNote =
+            ' · ⚠ 高质量 JPG 仍' +
+            (metaRow.overBytes ? '超5MB' : '') +
+            (metaRow.overBytes && metaRow.overHeight ? '/' : '') +
+            (metaRow.overHeight ? '超高' : '') +
+            '，需拆区';
+        } else if (metaRow.quality && metaRow.quality < 95) {
+          guardNote = ' · 已轻压至 q' + metaRow.quality + '（高质量档）';
+        }
         bakeSetStatus(
           '已生成 ' + zoneId + ' · 手机发品图 · 其它区未动' +
-            (shipPhone.restored ? ' · 已从电脑预览切回手机再烤' : '')
+            (metaRow.bytes ? ' · ' + (metaRow.bytes >= 1048576
+              ? (metaRow.bytes / 1048576).toFixed(2) + 'MB'
+              : Math.round(metaRow.bytes / 1024) + 'KB') : '') +
+            guardNote +
+            (shipPhone.restored ? ' · 已从电脑预览切回手机再烤' : ''),
+          !!metaRow.needSplit
         );
       } catch (e) {
         console.warn('[bake]', e);
@@ -26803,17 +26876,25 @@
             : bakeWysiwygEnabled(currentId)
               ? ' · 主图未产出（可点「全部生成主图烤图」）'
               : '';
+        let guardNeed = 0;
+        try {
+          const metaAll = bakeDiskMetaBag(currentId);
+          Object.keys(metaAll || {}).forEach(function (k) {
+            if (metaAll[k] && metaAll[k].needSplit) guardNeed += 1;
+          });
+        } catch (_eG) { /* ignore */ }
         bakeSetStatus(
           (failN ? '完成（失败 ' + failN + '）· ' : '全部完成 · ') +
             readyN +
             '/' +
             _bakeZonesCache.length +
             ' 区已烤（手机' +
-            (bakeWysiwygEnabled(currentId) ? '·真截' : '') +
+            (bakeWysiwygEnabled(currentId) ? '·真截·高质量JPG' : '') +
             '）' +
             mainNote +
+            (guardNeed ? ' · ⚠ ' + guardNeed + ' 区仍超限需拆' : '') +
             ' · 平时改一块只点该区「重新生成」',
-          !!failN
+          !!failN || !!guardNeed
         );
       } catch (e) {
         bakeSetStatus('中断：' + (e && e.message ? e.message : e), true);

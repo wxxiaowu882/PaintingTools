@@ -207,6 +207,9 @@ async function handleTbHomeWysiwygBakeApi(req, res) {
       res.end(JSON.stringify({ ok: false, error: 'bad json' }));
       return;
     }
+    /* 与详情烤图同：每次清 require 缓存，避免改 ALLOWED/强制 1:1 后仍跑旧模块 */
+    const bakeModPath = require.resolve('./tb-home-wysiwyg-bake');
+    try { delete require.cache[bakeModPath]; } catch (_eCache) { /* ignore */ }
     const { bakeHomeWysiwyg } = require('./tb-home-wysiwyg-bake');
     const result = await bakeHomeWysiwyg({
       side: body.side === 'pc' ? 'pc' : 'phone',
@@ -353,13 +356,15 @@ async function handleTbBakeZoneApi(req, res) {
           const id = fileName.replace(/\.(png|jpe?g)$/i, '');
           const ext = (fileName.match(/\.(png|jpe?g)$/i) || [])[1].toLowerCase();
           const prev = byId[id];
-          /* 同 id 同时有 png/jpg 时优先 png（首页新烤） */
-          if (prev && prev.ext === 'png' && ext !== 'png') return;
-          const paths = bakeZonePaths(pid, id, ext);
+          const nextExt = ext === 'jpeg' ? 'jpg' : ext;
+          /* 同 id 同时有 png/jpg：优先 jpg（首页/详情均高质量 JPG 主路径） */
+          if (prev && prev.ext === 'jpg' && nextExt !== 'jpg') return;
+          if (prev && prev.ext === nextExt && prev.mtimeMs >= st.mtimeMs) return;
+          const paths = bakeZonePaths(pid, id, nextExt);
           byId[id] = {
             id,
             fileName,
-            ext: ext === 'jpeg' ? 'jpg' : ext,
+            ext: nextExt,
             url: paths ? paths.url : '',
             bytes: st.size,
             mtimeMs: st.mtimeMs,
@@ -411,14 +416,19 @@ async function handleTbBakeZoneApi(req, res) {
       }
       fs.mkdirSync(paths.dir, { recursive: true });
       fs.writeFileSync(paths.abs, buf);
-      /* 新写 png 时顺手删同 id 旧 jpg，避免 hydrate 捡到旧糊图 */
+      /* 新写任一侧时删同 id 另一后缀，避免 hydrate 捡到旧图 */
       if (paths.ext === 'png') {
-        const legacyJpg = path.join(paths.dir, paths.zoneId + '.jpg');
-        const legacyJpeg = path.join(paths.dir, paths.zoneId + '.jpeg');
+        for (const legacy of ['.jpg', '.jpeg']) {
+          try {
+            const p = path.join(paths.dir, paths.zoneId + legacy);
+            if (fs.existsSync(p)) fs.unlinkSync(p);
+          } catch (_eDel) { /* ignore */ }
+        }
+      } else if (paths.ext === 'jpg') {
         try {
-          if (fs.existsSync(legacyJpg)) fs.unlinkSync(legacyJpg);
-          if (fs.existsSync(legacyJpeg)) fs.unlinkSync(legacyJpeg);
-        } catch (_eDel) { /* ignore */ }
+          const p = path.join(paths.dir, paths.zoneId + '.png');
+          if (fs.existsSync(p)) fs.unlinkSync(p);
+        } catch (_eDel2) { /* ignore */ }
       }
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
