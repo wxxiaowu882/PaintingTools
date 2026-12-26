@@ -21,6 +21,11 @@
       --pick: #8faf7a;
       --copy-on-black: rgba(214, 204, 184, 0.82);
       --title-on-black: rgba(228, 218, 198, 0.88);
+      /*
+       * 详情长图 · 正文到栏边左右气口（作者 360 栅格）。
+       * 烤图 ×4 → 1440 上约 24px；图顶满、字略缩。曾 20→14→10，站长以图边再核仍偏大 → 6。
+       */
+      --tb-detail-pad-x: 6px;
     }
     * { box-sizing: border-box; }
     body {
@@ -2666,12 +2671,12 @@
       margin-bottom: 4px;
       letter-spacing: 0.14em;
     }
-    /* 图说：买家可见盒与预览/烤图同（上下 14×左右 10）；编辑虚框改用 inset 影，不占布局像素 */
+    /* 图说：买家可见盒与预览/烤图同（上下 14 × 左右 var）；编辑虚框改用 inset 影，不占布局像素 */
     .annot {
       margin: 14px 0 4px;
       border: 0;
       border-radius: 0;
-      padding: 14px 10px 4px;
+      padding: 14px var(--tb-detail-pad-x, 6px) 4px;
       background: transparent;
       box-sizing: border-box;
     }
@@ -2794,7 +2799,7 @@
     }
     .phone:not(.is-pc) .detail > .block {
       margin: 0;
-      padding: 12px 10px 14px;
+      padding: 12px var(--tb-detail-pad-x, 6px) 14px;
       background: transparent;
       border: 0;
       border-radius: 0;
@@ -2805,7 +2810,7 @@
       padding-right: 0;
     }
     .phone:not(.is-pc) .detail > .block.important {
-      padding: 12px 10px 14px;
+      padding: 12px var(--tb-detail-pad-x, 6px) 14px;
     }
     .phone:not(.is-pc) .detail > .block.visual > h3,
     .phone:not(.is-pc) .detail > .block.visual > p,
@@ -2813,14 +2818,14 @@
     .phone:not(.is-pc) .detail > .block.visual > .dyn-hint,
     .phone:not(.is-pc) .detail > .block.visual > .ov-bridge,
     .phone:not(.is-pc) .detail > .block.visual > .region-foot {
-      padding-left: 10px;
-      padding-right: 10px;
+      padding-left: var(--tb-detail-pad-x, 6px);
+      padding-right: var(--tb-detail-pad-x, 6px);
       box-sizing: border-box;
     }
     .phone:not(.is-pc) .detail .dyn-pic > .annot,
     .phone:not(.is-pc) .detail .dyn-pic .annot {
-      padding-left: 10px;
-      padding-right: 10px;
+      padding-left: var(--tb-detail-pad-x, 6px);
+      padding-right: var(--tb-detail-pad-x, 6px);
     }
     .phone:not(.is-pc) .detail .block.visual .dyn-list {
       margin-left: 0;
@@ -2848,7 +2853,7 @@
     }
     .phone:not(.is-pc) .detail .ov-bridge {
       margin: 18px 0 8px;
-      padding: 0 10px;
+      padding: 0 var(--tb-detail-pad-x, 6px);
     }
     /* 约画电脑端：块左右 22；图列表对冲铺满（勿动手机唯一口径） */
     body.product-custom .phone.is-pc .block.visual .dyn-list,
@@ -2929,16 +2934,16 @@
       background: transparent;
       margin: 0 0 10px;
     }
-    /* 编辑壳：排序/操作条仍可点；图说左右 10 与买家口径一致 */
+    /* 编辑壳：排序/操作条仍可点；图说左右与买家口径一致 */
     .dyn-pic .dyn-sort,
     .dyn-pic .dyn-acts {
-      padding-left: 10px;
-      padding-right: 10px;
+      padding-left: var(--tb-detail-pad-x, 6px);
+      padding-right: var(--tb-detail-pad-x, 6px);
       box-sizing: border-box;
     }
     .dyn-pic .annot {
-      padding-left: 10px;
-      padding-right: 10px;
+      padding-left: var(--tb-detail-pad-x, 6px);
+      padding-right: var(--tb-detail-pad-x, 6px);
       box-sizing: border-box;
     }
     body:not(.preview-detail) .dyn-pic {
@@ -3011,7 +3016,7 @@
       justify-content: center;
       gap: 12px;
       margin: 18px 0 8px;
-      padding: 0 10px;
+      padding: 0 var(--tb-detail-pad-x, 6px);
     }
     .ov-bridge::before,
     .ov-bridge::after {
@@ -3607,7 +3612,7 @@
     .block {
       margin: 0;
       border: 0;
-      padding: 12px 10px 14px;
+      padding: 12px var(--tb-detail-pad-x, 6px) 14px;
       background: transparent;
     }
     .block.visual {
@@ -3842,8 +3847,8 @@
     }
     body.product-custom .detail > .block,
     body.product-customDep .detail > .block {
-      /* 手机：与通用买家口径同为左右 10（须全口径一致，禁编辑/预览各写一套） */
-      padding: 12px 10px 14px;
+      /* 手机：与通用买家口径同为左右 var（须全口径一致，禁编辑/预览各写一套） */
+      padding: 12px var(--tb-detail-pad-x, 6px) 14px;
       background: transparent;
       border: 0;
     }
@@ -24679,7 +24684,7 @@
     /** 详情切图双胞胎 + Playwright 真截 + 3:4 主图双轨。geo 先试点；扩品加 id。 */
     function bakeDetailPilotEnabled(pid) {
       const id = String(pid || currentId || '');
-      return id === 'geo' || id === 'port' || id === 'jie' || id === 'se' || id === 'mu' || id === 'vb';
+      return id === 'geo' || id === 'port' || id === 'jie' || id === 'se' || id === 'mu' || id === 'vb' || id === 'vp';
     }
 
     /** 试点品：主图/详情真截；其它品仍走 html2canvas */
