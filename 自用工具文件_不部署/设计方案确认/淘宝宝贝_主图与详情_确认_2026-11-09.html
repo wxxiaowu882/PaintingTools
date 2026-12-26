@@ -6021,6 +6021,74 @@
       background: rgba(120, 98, 62, 0.28);
     }
     /*
+      约画作品图说贴紧上方作品（仅 plain/hairline/gold 等「透底」图说）：
+      上边收紧，气口挪到下方。兼容中间夹着编辑态 .gap-plus。
+      硬排除 data-style=band：长方形深色条带本身已涂满（--divider-band-color），
+      若再叠透明 margin-bottom 会透出约画白纸 → 粗白条（2026-12-26 实踩，对齐 9db839a 白条口径）。
+    */
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])),
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) {
+      padding-top: 0;
+      padding-bottom: 12px;
+    }
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="identity"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="identity"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:not(:has(> .sec-divider[data-style="band"])) > .sec-divider {
+      margin-top: 2px;
+      margin-bottom: 26px;
+    }
+    /* band 条带：强制回零；深色作品后把 wrap 也涂深，防亚像素缝透白纸 */
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) {
+      padding: 0;
+      margin: 0;
+    }
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic.is-collage-dark + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]),
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic.is-collage-dark + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) {
+      background: #070706;
+    }
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-custom .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="more"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider,
+    body.product-customDep .dyn-list[data-dyn-list="featured"] > .dyn-pic + .gap-plus + .dyn-divider.sec-divider-wrap:has(> .sec-divider[data-style="band"]) > .sec-divider {
+      margin: 0;
+    }
+    /*
       约画预览图宽（2026-12-23）：
       预览态 .block.visual 左右 padding 已清零，图区须 width:100% 贴 360 壳。
       旧稿在此再套编辑态 -16/-22 负边距 → 槽宽出壳（约 392）→ object-fit:cover 贴顶裁底
@@ -15075,8 +15143,9 @@
           </div>
         </div>${boxesPart}`;
       }
+      /* 空标题勿显示「主标题」灰字：编辑态空白即可，烤图也不该暗示有文案 */
       const tAttr = editable
-        ? ' contenteditable="true" data-copy-field="title" data-placeholder="主标题" spellcheck="false"'
+        ? ' contenteditable="true" data-copy-field="title" spellcheck="false"'
         : ' data-copy-field="title"';
       return `
         <div class="copy">
@@ -24684,7 +24753,7 @@
     /** 详情切图双胞胎 + Playwright 真截 + 3:4 主图双轨。geo 先试点；扩品加 id。 */
     function bakeDetailPilotEnabled(pid) {
       const id = String(pid || currentId || '');
-      return id === 'geo' || id === 'port' || id === 'jie' || id === 'se' || id === 'mu' || id === 'vb' || id === 'vp';
+      return id === 'geo' || id === 'port' || id === 'jie' || id === 'se' || id === 'mu' || id === 'vb' || id === 'vp' || id === 'pro' || id === 'custom' || id === 'customDep';
     }
 
     /** 试点品：主图/详情真截；其它品仍走 html2canvas */
@@ -25160,10 +25229,17 @@
     /* 官方建议详情图宽 ≥1440；切带坐标已在设计画布（1440）空间 */
     const BAKE_EXPORT_W = TB_DETAIL_EXPORT_PX;
     /**
-     * 过矮合并阈值（设计画布 px）：旧作者栅格 56@360 → 等比到 1440。
-     * 细条（标题/短说明）并入下方；末条并入上方。
+     * 过矮合并阈值（设计画布 px）：旧作者栅格 64@360 → 等比到 1440。
+     * （原 56；约画图说贴紧后盒高约 58～66 屏像素，抬一点避免图说/区头掉出细条合并）
+     * 细条默认并入下方；末条并入上方。
+     * 例外：作品后短「分割」图说并入上方图（见 bakePreferMergeThinUp）。
      */
-    const BAKE_MIN_BAND_H = Math.round(56 * (BAKE_EXPORT_W / TB_DETAIL_AUTHOR_PX));
+    const BAKE_MIN_BAND_H = Math.round(64 * (BAKE_EXPORT_W / TB_DETAIL_AUTHOR_PX));
+    /**
+     * 作品后图说并入上限（设计画布 px）：旧作者栅格 160@360 → 640。
+     * 覆盖 plain 短句与约 120 屏像素的深色 band 条（约 480 设计 px），避免卡在边界拆成独立白缝区。
+     */
+    const BAKE_CAPTION_MERGE_H = Math.round(160 * (BAKE_EXPORT_W / TB_DETAIL_AUTHOR_PX));
     /**
      * 过高拆分上限（设计画布 px）：官方宝贝详情图【高/宽 ≤ 2】，超出将被裁剪。
      * 宽=1440 → 单区最高 2880；超出拆成 a/b/c…（废号不复用）。
@@ -25239,12 +25315,27 @@
       return [
         String(pid || currentId || ''),
         detailView === 'pc' ? 'pc' : 'phone',
-        'layout-v2-1440',
+        'layout-v5-band-no-white',
         String(BAKE_EXPORT_W),
         String(BAKE_MAX_BAND_H),
         String(BAKE_MIN_BAND_H),
+        String(BAKE_CAPTION_MERGE_H),
         Math.round(detail.offsetWidth || 0)
       ].join('::');
+    }
+
+    /**
+     * 作品图说（同区内、夹在图后的短分割条）并入上一张图，勿并进下一张；
+     * 禁止跨区（如 more 区头并进 process 末图）。
+     */
+    function bakePreferMergeThinUp(thin, prev) {
+      if (!thin || !prev) return false;
+      const k = String(thin.key || '');
+      const pk = String(prev.key || '');
+      if (!k.includes(':divider:') || !pk.includes(':item:')) return false;
+      const rm = /^region:([^:]+):/.exec(k);
+      const rpm = /^region:([^:]+):/.exec(pk);
+      return !!(rm && rpm && rm[1] === rpm[1]);
     }
 
     /** 烤图像素须贴近切带：宽≈导出宽、高≈bandH；旧 360 轨/错裁一律拒 */
@@ -25531,16 +25622,30 @@
         .filter((z) => z.contentH > 0)
         .sort((a, b) => a.contentTop - b.contentTop || a.contentH - b.contentH);
 
-      /* 细条并入下方；末条细条并入上方 */
+      /* 细条合并：作品后图说并入上方图；其它细条仍并入下方；末条并入上方 */
       let i = 0;
       while (i < list.length) {
-        if (list[i].contentH >= BAKE_MIN_BAND_H) {
+        const cur = list[i];
+        const prev = i > 0 ? list[i - 1] : null;
+        const next = i + 1 < list.length ? list[i + 1] : null;
+        /* 同区图说：可略高于细条阈值，仍并入上一张作品 */
+        if (
+          bakePreferMergeThinUp(cur, prev) &&
+          cur.contentH < BAKE_CAPTION_MERGE_H
+        ) {
+          prev.label = prev.label + ' + ' + cur.label;
+          prev.key = prev.key + '+' + cur.key;
+          prev.contentH =
+            Math.max(prev.contentTop + prev.contentH, cur.contentTop + cur.contentH) -
+            prev.contentTop;
+          list.splice(i, 1);
+          continue;
+        }
+        if (cur.contentH >= BAKE_MIN_BAND_H) {
           i += 1;
           continue;
         }
-        if (i + 1 < list.length) {
-          const cur = list[i];
-          const next = list[i + 1];
+        if (next) {
           next.label = cur.label + ' + ' + next.label;
           next.key = cur.key + '+' + next.key;
           next.contentTop = Math.min(cur.contentTop, next.contentTop);
@@ -25550,9 +25655,7 @@
           list.splice(i, 1);
           continue;
         }
-        if (i > 0) {
-          const cur = list[i];
-          const prev = list[i - 1];
+        if (prev) {
           prev.label = prev.label + ' + ' + cur.label;
           prev.key = prev.key + '+' + cur.key;
           prev.contentH =

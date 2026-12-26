@@ -1,6 +1,6 @@
 /**
  * 详情确认页 · 真截（Playwright）落盘。
- * 允许 geo / port / jie / se / mu / vb / vp：详情区 + 主图 1:1 / 3:4。
+ * 允许 geo / port / jie / se / mu / vb / vp / pro / custom / customDep：详情区 + 主图 1:1 / 3:4。
  * 对齐首页：逐块 locator.screenshot → PNG；勿 html2canvas。
  */
 'use strict';
@@ -23,15 +23,31 @@ const URL_PREFIX = '/自用工具文件_不部署/设计方案确认/drafts/expo
 const CONFIRM_REL =
   '自用工具文件_不部署/设计方案确认/淘宝宝贝_主图与详情_确认_2026-11-09.html';
 
-/** 试点品；展开前硬拦其它 pid */
-const ALLOWED = new Set(['geo', 'port', 'jie', 'se', 'mu', 'vb', 'vp']);
+/**
+ * 试点品 canonical id（确认页 PRODUCTS.id 原样）。
+ * sanitize 会先小写再映回：避免 customDep → customdep 导致白名单/Tab/?p= 全挂。
+ */
+const ALLOWED_CANON = {
+  geo: 'geo',
+  port: 'port',
+  jie: 'jie',
+  se: 'se',
+  mu: 'mu',
+  vb: 'vb',
+  vp: 'vp',
+  pro: 'pro',
+  custom: 'custom',
+  customdep: 'customDep'
+};
+const ALLOWED = new Set(Object.values(ALLOWED_CANON));
 
 function sanitizePid(raw) {
-  return String(raw || '')
+  const key = String(raw || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '')
     .slice(0, 48);
+  return ALLOWED_CANON[key] || key;
 }
 
 function sanitizeZoneId(raw) {
@@ -778,4 +794,4 @@ async function bakeDetailWysiwyg(opts) {
   };
 }
 
-module.exports = { bakeDetailWysiwyg, defaultPageUrl, ALLOWED };
+module.exports = { bakeDetailWysiwyg, defaultPageUrl, ALLOWED, sanitizePid };
