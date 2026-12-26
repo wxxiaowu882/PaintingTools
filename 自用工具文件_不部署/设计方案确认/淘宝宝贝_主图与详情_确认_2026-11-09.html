@@ -11513,15 +11513,18 @@
       document.querySelectorAll('.main-view.is-mb-editing').forEach((v) => v.classList.remove('is-mb-editing'));
       document.documentElement.classList.remove('is-mb-editing-doc');
     }
-    function readMainBoxes(pid, key) {
-      const over = (productBag(pid).mainCopy || {})[String(key)] || {};
+    function readMainBoxes(pid, key, kind) {
+      const bag = productBag(pid);
+      const over = (mainCopyBucket(bag, kind || 'main') || {})[String(key)] || {};
       const list = Array.isArray(over.boxes) ? over.boxes : [];
       return list.map(normalizeMainBox);
     }
     function writeMainBoxes(pid, key, boxes, opts) {
       const bag = productBag(pid);
-      if (!bag.mainCopy[String(key)]) bag.mainCopy[String(key)] = {};
-      bag.mainCopy[String(key)].boxes = (boxes || []).map(normalizeMainBox);
+      const kind = (opts && opts.kind) === 'main34' ? 'main34' : 'main';
+      const copyBag = mainCopyBucket(bag, kind);
+      if (!copyBag[String(key)]) copyBag[String(key)] = {};
+      copyBag[String(key)].boxes = (boxes || []).map(normalizeMainBox);
       /*
        * 文案/字号/拖位/取色：只改内存 + dirty；点「保存草稿」才 stringify 落盘。
        * 实踩：每键/每次 A± 调 saveStore 会卡死（草稿数 MB）。
@@ -11550,13 +11553,52 @@
       const titleColorRaw = Object.prototype.hasOwnProperty.call(over, 'titleColor')
         ? over.titleColor
         : (base.titleColor || '');
-      const allowBoxes = mainAllowsBoxes(p.id) && (kind || 'main') !== 'main34';
+      const allowBoxes = mainAllowsBoxes(p.id);
       return {
         title: String(pick('title') || ''),
         badge: String(pick('badge') || ''),
         titleColor: normalizeHexColor(titleColorRaw, '#ffffff'),
-        boxes: allowBoxes ? readMainBoxes(p.id, i) : []
+        boxes: allowBoxes ? readMainBoxes(p.id, i, kind || 'main') : []
       };
+    }
+    /**
+     * 仅补 3:4 缺的文本框：不改取景/贴图/大标题。
+     * 默认：3:4 未定义 boxes 才从 1:1 拷；fillEmpty 时连空数组也补（一次性迁移用）。
+     */
+    function ensureMainBoxes34FromM1(pid, opts) {
+      if (!mainAllowsBoxes(pid)) return 0;
+      const onlyKey = opts && opts.key != null ? String(opts.key) : null;
+      const forceBoxes = !!(opts && opts.forceBoxes);
+      const fillEmpty = !!(opts && opts.fillEmpty);
+      const bag = productBag(pid);
+      const p = PRODUCTS.find((x) => x.id === pid);
+      const nCards = (p && p.mainCards && p.mainCards.length) || 5;
+      let n = 0;
+      for (let i = 0; i < nCards; i++) {
+        const k = String(i);
+        if (onlyKey != null && k !== onlyKey) continue;
+        const copy1 = bag.mainCopy[k];
+        const boxes1 = copy1 && Array.isArray(copy1.boxes) ? copy1.boxes : null;
+        if (!boxes1 || !boxes1.length) continue;
+        if (!bag.mainCopy34[k] || typeof bag.mainCopy34[k] !== 'object') bag.mainCopy34[k] = {};
+        const c34 = bag.mainCopy34[k];
+        const has34Boxes = Object.prototype.hasOwnProperty.call(c34, 'boxes');
+        const empty34 = has34Boxes && Array.isArray(c34.boxes) && !c34.boxes.length;
+        if (!forceBoxes) {
+          if (has34Boxes && !(fillEmpty && empty34)) continue;
+        }
+        c34.boxes = (deepCloneJson(boxes1) || []).map(normalizeMainBox);
+        n += 1;
+      }
+      return n;
+    }
+    /** 一次性：把已同步 3:4 但漏掉的文本框从 1:1 补上（不盖取景） */
+    function migrateEnsureMainBoxes34(pid) {
+      const bag = productBag(pid);
+      if ((bag.mainBoxes34EnsureV | 0) >= 1) return 0;
+      const n = ensureMainBoxes34FromM1(pid, { fillEmpty: true });
+      bag.mainBoxes34EnsureV = 1;
+      return n;
     }
     /**
      * 3:4 主图：缺键时从 1:1 拷贴图+叠字作起点；键已存在（含已清空贴图）不覆盖，除非 force。
@@ -11595,6 +11637,9 @@
             bag.mainCopy34[k] = {};
             n += 1;
           }
+        } else if (!force) {
+          /* 取景已同步过、但文本框曾未进 3:4：只补 boxes，不盖手调 */
+          n += ensureMainBoxes34FromM1(pid, { key: k });
         }
       }
       return n;
@@ -15414,16 +15459,19 @@
     function renderMains34(p) {
       /* B2：geo 试点；1:1 下方独立 3:4 五槽，默认同源再独立 */
       if (!bakeDetailPilotEnabled(p.id) || !(p.mainCards && p.mainCards.length)) return '';
+      const allowBoxes = mainAllowsBoxes(p.id);
       try {
         const seeded = seedMains34FromM1(p.id, { force: false });
-        if (seeded > 0) {
+        const filled = migrateEnsureMainBoxes34(p.id);
+        if (seeded > 0 || filled > 0) {
           try { markStoreDirty(); } catch (_eD) { /* ignore */ }
         }
       } catch (_eSeed) { /* ignore */ }
       return `<div class="main-board main-board-m34" id="mainBoardM34">
-          <div class="phone-h">淘宝主图 · 3:4 · ${esc(p.name)} · 逻辑 1440×1920 · 与上方 1:1 独立存稿 · 缺槽时从 1:1 初始化 · 改一边不自动盖另一边</div>
+          <div class="phone-h">淘宝主图 · 3:4 · ${esc(p.name)} · 逻辑 1440×1920 · 与上方 1:1 独立存稿 · 缺槽时从 1:1 初始化 · 改一边不自动盖另一边${allowBoxes ? ' · 可加文本框（与 1:1 同能力）' : ''}</div>
           <div class="main-m34-toolbar" id="mainM34Toolbar">
             <button type="button" data-m34-sync-all="1" title="用当前 1:1 五槽覆盖 3:4（不可自动撤销）">全部从 1:1 同步</button>
+            ${allowBoxes ? '<button type="button" data-m34-sync-boxes="1" title="只把 1:1 文本框补到 3:4；不改取景与大标题">补同步文本框</button>' : ''}
             <span class="main-m34-status" id="mainM34Status">可单槽「从 1:1 同步」；手调取景与字位后两套互不影响</span>
           </div>
           ${p.mainCards.map((_base, i) => {
@@ -15432,11 +15480,11 @@
           <div class="main-block" data-m34-block="${i}">
             <div class="main-tip">
               <p class="mt-h"><span class="mt-role">3:4 主图 ${i + 1}/5</span> · 手淘竖版头图槽</p>
-              <p>与 1:1 第 ${i + 1} 张叙事对应；初始化同源，之后请按竖幅重新取景。禁价签/二维码/极限词同 1:1。</p>
+              <p>与 1:1 第 ${i + 1} 张叙事对应；初始化同源，之后请按竖幅重新取景。禁价签/二维码/极限词同 1:1。${allowBoxes ? '文本框可拖可调，与 1:1 独立。' : ''}</p>
             </div>
             <div class="main-row">
               <div class="main-view is-m34" data-main-view="1" data-main-ratio="34" title="显示固定宽；逻辑画布 1440×1920">
-                <div class="main-view-canvas is-m34">${mainSlotInner(c, i, { editable: true, allowBoxes: false, kind: 'main34' })}</div>
+                <div class="main-view-canvas is-m34">${mainSlotInner(c, i, { editable: true, allowBoxes: allowBoxes, kind: 'main34' })}</div>
               </div>
               <div class="main-sync" style="align-self:start;padding-top:8px">
                 <button type="button" data-m34-sync="${i}" style="font:inherit;font-size:11px;padding:6px 10px;border-radius:4px;border:1px solid rgba(203,184,146,0.35);background:rgba(40,34,26,0.95);color:#f3f1ec;cursor:pointer">从 1:1 同步本槽</button>
@@ -15490,7 +15538,7 @@
                   '/5</div>' +
                   '<div class="main-view is-m34" data-main-view="1" data-main-ratio="34" data-mbp-src="1" title="3:4 设计对照">' +
                   '<div class="main-view-canvas is-m34">' +
-                  mainSlotInner(c, i, { editable: false, allowBoxes: false, kind: 'main34', sync: true }) +
+                  mainSlotInner(c, i, { editable: false, allowBoxes: allowBoxes, kind: 'main34', sync: true }) +
                   '</div></div></div>' +
                   mainBakeSlotHtml(p.id, i, 'main34') +
                   '</div>'
@@ -16503,14 +16551,18 @@
       const view = box.closest('.main-view');
       if (view) view.classList.add('is-mb-editing');
     }
-    function syncMainBoxPeers(stage, key, box) {
+    function syncMainBoxPeers(stage, key, box, kind) {
       if (!box || !box.id || !stage) return;
       const keySafe = String(key).replace(/"/g, '');
       const idSafe = String(box.id).replace(/"/g, '');
+      const kindAttr = kind === 'main34' ? 'main34' : 'main';
       const text = String(box.text || '');
       const hasText = !!text.trim();
       /* 右列同步缩略：空文去掉节点；有文则更新或补建（新建框打字时 sync 端原先可能根本没节点） */
-      stage.querySelectorAll('.main-slot[data-sync="1"][data-key="' + keySafe + '"]').forEach((slot) => {
+      /* 必须带 data-kind，避免 1:1 改框误改 3:4 预览缩略（同 key） */
+      stage.querySelectorAll(
+        '.main-slot[data-sync="1"][data-kind="' + kindAttr + '"][data-key="' + keySafe + '"]'
+      ).forEach((slot) => {
         let layer = slot.querySelector('.mb-layer[data-mb-layer="1"]');
         let peerBox = slot.querySelector('.mb-box[data-mb-id="' + idSafe + '"]');
         if (!hasText) {
@@ -16539,10 +16591,12 @@
         }
       });
     }
-    /** 晓阶主图自由文本框：添加 / 删除 / 拖位 / A± / 横竖排 / 改字 */
+    /** 主图自由文本框：添加 / 删除 / 拖位 / A± / 横竖排 / 改字（1:1 与 3:4 分桶） */
     function bindMainBoxes(stage) {
       stage.querySelectorAll('.main-slot[data-copy-edit="1"][data-main-boxes="1"]').forEach((slot) => {
         const key = slot.getAttribute('data-key');
+        const kind = slot.getAttribute('data-kind') === 'main34' ? 'main34' : 'main';
+        const writeOpts = { kind: kind };
         const layer = slot.querySelector('.mb-layer[data-mb-layer="1"]');
         if (!layer) return;
 
@@ -16560,7 +16614,7 @@
             e.preventDefault();
             e.stopPropagation();
             if (previewDetail) return;
-            const boxes = readMainBoxes(currentId, key);
+            const boxes = readMainBoxes(currentId, key, kind);
             const n = boxes.length;
             const box = normalizeMainBox({
               text: '',
@@ -16570,12 +16624,12 @@
               orient: 'h'
             });
             boxes.push(box);
-            writeMainBoxes(currentId, key, boxes);
+            writeMainBoxes(currentId, key, boxes, writeOpts);
             render(currentId);
             setSaveHint('已加主图文本框：可拖动、调字号、切横/竖排');
             requestAnimationFrame(() => {
               const next = document.querySelector(
-                '.main-slot[data-copy-edit="1"][data-key="' + key + '"] .mb-box[data-mb-id="' + box.id + '"]'
+                '.main-slot[data-copy-edit="1"][data-kind="' + kind + '"][data-key="' + key + '"] .mb-box[data-mb-id="' + box.id + '"]'
               );
               if (next) {
                 selectMainBox(next);
@@ -16619,13 +16673,13 @@
               if (previewDetail) return;
               armMbScrollGuard(textEl);
               pulseMbScrollGuard();
-              const boxes = readMainBoxes(currentId, key);
+              const boxes = readMainBoxes(currentId, key, kind);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].text = readCopyFieldText(textEl);
-              writeMainBoxes(currentId, key, boxes);
+              writeMainBoxes(currentId, key, boxes, writeOpts);
               syncBlankClass(textEl);
-              syncMainBoxPeers(stage, key, boxes[idx]);
+              syncMainBoxPeers(stage, key, boxes[idx], kind);
             });
             textEl.addEventListener('keydown', () => {
               if (previewDetail) return;
@@ -16634,12 +16688,12 @@
             });
             textEl.addEventListener('blur', () => {
               textEl.classList.remove('is-editing');
-              const boxes = readMainBoxes(currentId, key);
+              const boxes = readMainBoxes(currentId, key, kind);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx >= 0) {
                 boxes[idx].text = readCopyFieldText(textEl);
-                writeMainBoxes(currentId, key, boxes);
-                syncMainBoxPeers(stage, key, boxes[idx]);
+                writeMainBoxes(currentId, key, boxes, writeOpts);
+                syncMainBoxPeers(stage, key, boxes[idx], kind);
               }
               syncBlankClass(textEl);
               disarmMbScrollGuard();
@@ -16653,8 +16707,8 @@
               e.stopPropagation();
               if (previewDetail) return;
               if (!confirm('删除这个主图文本框？')) return;
-              const boxes = readMainBoxes(currentId, key).filter((b) => b.id !== boxId);
-              writeMainBoxes(currentId, key, boxes);
+              const boxes = readMainBoxes(currentId, key, kind).filter((b) => b.id !== boxId);
+              writeMainBoxes(currentId, key, boxes, writeOpts);
               render(currentId);
               setSaveHint('已删除主图文本框');
             });
@@ -16665,14 +16719,14 @@
             const applyColor = (syncPeers) => {
               if (previewDetail) return;
               selectMainBox(boxEl);
-              const boxes = readMainBoxes(currentId, key);
+              const boxes = readMainBoxes(currentId, key, kind);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].color = normalizeHexColor(colorInp.value, '#ffffff');
-              writeMainBoxes(currentId, key, boxes);
+              writeMainBoxes(currentId, key, boxes, writeOpts);
               applyMainBoxStyle(boxEl, boxes[idx]);
               if (syncPeers) {
-              syncMainBoxPeers(stage, key, boxes[idx]);
+              syncMainBoxPeers(stage, key, boxes[idx], kind);
                 setSaveHint('文本框字色 ' + boxes[idx].color + ' · 未落盘');
               }
             };
@@ -16698,14 +16752,14 @@
               e.stopPropagation();
               if (previewDetail) return;
               selectMainBox(boxEl);
-              const boxes = readMainBoxes(currentId, key);
+              const boxes = readMainBoxes(currentId, key, kind);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               boxes[idx].orient = boxes[idx].orient === 'v' ? 'h' : 'v';
-              writeMainBoxes(currentId, key, boxes);
+              writeMainBoxes(currentId, key, boxes, writeOpts);
               applyMainBoxStyle(boxEl, boxes[idx]);
               orientBtn.textContent = boxes[idx].orient === 'v' ? '竖排' : '横排';
-              syncMainBoxPeers(stage, key, boxes[idx]);
+              syncMainBoxPeers(stage, key, boxes[idx], kind);
               setSaveHint(boxes[idx].orient === 'v' ? '已切竖排' : '已切横排');
             });
           }
@@ -16725,7 +16779,7 @@
               selectMainBox(boxEl);
               const dir = Number(btn.getAttribute('data-mb-fdir') || 0);
               if (!dir) return;
-              const boxes = readMainBoxes(currentId, key);
+              const boxes = readMainBoxes(currentId, key, kind);
               const idx = boxes.findIndex((b) => b.id === boxId);
               if (idx < 0) return;
               const bumped = bumpMainBoxScaleValue(boxes[idx].scale, dir);
@@ -16734,9 +16788,9 @@
                 return;
               }
               boxes[idx].scale = bumped.next;
-              writeMainBoxes(currentId, key, boxes);
+              writeMainBoxes(currentId, key, boxes, writeOpts);
               applyMainBoxStyle(boxEl, boxes[idx]);
-              syncMainBoxPeers(stage, key, boxes[idx]);
+              syncMainBoxPeers(stage, key, boxes[idx], kind);
               setSaveHint('文本框字号 ' + boxes[idx].scale.toFixed(2) + ' · 未落盘');
             };
             btn.addEventListener('pointerdown', (e) => {
@@ -16757,7 +16811,7 @@
               e.preventDefault();
               e.stopPropagation();
               selectMainBox(boxEl);
-              const boxes0 = readMainBoxes(currentId, key);
+              const boxes0 = readMainBoxes(currentId, key, kind);
               const idx0 = boxes0.findIndex((b) => b.id === boxId);
               if (idx0 < 0) return;
               const start = boxes0[idx0];
@@ -16783,7 +16837,7 @@
                 drag.removeEventListener('pointerup', onUp);
                 drag.removeEventListener('pointercancel', onUp);
                 const next = buildNext(ev);
-                const boxes = readMainBoxes(currentId, key);
+                const boxes = readMainBoxes(currentId, key, kind);
                 const idx = boxes.findIndex((b) => b.id === boxId);
                 if (idx >= 0) {
                   boxes[idx] = Object.assign({}, boxes[idx], {
@@ -16793,9 +16847,9 @@
                     orient: next.orient,
                     color: boxes[idx].color || next.color
                   });
-                  writeMainBoxes(currentId, key, boxes);
+                  writeMainBoxes(currentId, key, boxes, writeOpts);
                   applyMainBoxStyle(boxEl, boxes[idx]);
-                  syncMainBoxPeers(stage, key, boxes[idx]);
+                  syncMainBoxPeers(stage, key, boxes[idx], kind);
                 }
                 setSaveHint('文本框位置已改 · 未落盘');
               };
@@ -18841,7 +18895,7 @@
             host.innerHTML = mainCopyHtml(c, {
               editable: false,
               mirror: true,
-              allowBoxes: editing.kind === 'main' && mainAllowsBoxes(p.id)
+              allowBoxes: mainAllowsBoxes(p.id)
             });
           }
           host.setAttribute('aria-hidden', 'false');
@@ -25025,6 +25079,20 @@
           : ('已同步 3:4 槽 ' + String(Number(keyOrAll) + 1) + '（约 ' + n + ' 处写入）')
       );
     }
+    /** 只把 1:1 文本框盖到 3:4；不改取景 / 大标题 */
+    function syncMainBoxes34FromM1Ui() {
+      const pid = currentId;
+      if (!bakeDetailPilotEnabled(pid) || !mainAllowsBoxes(pid)) return;
+      const n = ensureMainBoxes34FromM1(pid, { forceBoxes: true });
+      try { markStoreDirty(); } catch (_e) { /* ignore */ }
+      try { saveStore(); } catch (_e2) { /* ignore */ }
+      render(currentId);
+      mainM34SetStatus(
+        n > 0
+          ? ('已把 1:1 文本框同步到 3:4（' + n + ' 槽）；取景未改')
+          : '1:1 没有可同步的文本框'
+      );
+    }
 
     document.addEventListener(
       'click',
@@ -25063,6 +25131,12 @@
           e.preventDefault();
           if (!window.confirm('用当前 1:1 五槽覆盖全部 3:4 稿？已手调的 3:4 取景/叠字会被盖掉。')) return;
           syncMains34FromM1Ui('all');
+          return;
+        }
+        if (t.closest('[data-m34-sync-boxes]')) {
+          e.preventDefault();
+          if (!window.confirm('只用 1:1 的文本框覆盖 3:4 文本框？取景和大标题不动。')) return;
+          syncMainBoxes34FromM1Ui();
           return;
         }
         const m34one = t.closest('[data-m34-sync]');

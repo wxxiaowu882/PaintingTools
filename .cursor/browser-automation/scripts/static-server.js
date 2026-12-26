@@ -258,6 +258,9 @@ async function handleTbDetailWysiwygBakeApi(req, res) {
       res.end(JSON.stringify({ ok: false, error: 'bad json' }));
       return;
     }
+    /* 每次清缓存再 require：扩 pilot 品后不必整进程重启才认 ALLOWED */
+    const bakeModPath = require.resolve('./tb-detail-wysiwyg-bake');
+    try { delete require.cache[bakeModPath]; } catch (_eCache) { /* ignore */ }
     const { bakeDetailWysiwyg } = require('./tb-detail-wysiwyg-bake');
     const result = await bakeDetailWysiwyg({
       product: body.product,
