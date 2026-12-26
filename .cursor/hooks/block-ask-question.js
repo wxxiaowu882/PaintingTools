@@ -1,33 +1,49 @@
 #!/usr/bin/env node
 /**
- * preToolUse: 硬拦截 AskQuestion 弹框（产品口径 2026-11-20 / 2026-11-21 再强调）。
- * 意见、候选、取舍一律写在对话正文；禁止 Questions UI。
+ * preToolUse: 硬拦截 AskQuestion 弹框。
+ * 口径：2026-11-20 / 11-21 / 12-26（用户看不到框内容；再犯=事故）。
+ * matcher 已限定 AskQuestion → 本脚本默认一律 deny（含解析失败）。
  */
 'use strict';
 
 const fs = require('fs');
 
-function readStdin() {
-  try {
-    return fs.readFileSync(0, 'utf8');
-  } catch {
-    return '';
-  }
+function deny(extra) {
+  const msg =
+    '已拦截 AskQuestion：本仓库永远禁止 Questions 弹框（用户看不到选项）。意见/候选写在聊天正文。';
+  process.stdout.write(
+    JSON.stringify({
+      permission: 'deny',
+      user_message: msg,
+      agent_message:
+        msg +
+        (extra ? ' ' + extra : '') +
+        ' 禁止再调用 AskQuestion；业务取舍只用正文编号选项。'
+    })
+  );
 }
 
 function main() {
+  const raw = (() => {
+    try {
+      return fs.readFileSync(0, 'utf8');
+    } catch {
+      return '';
+    }
+  })();
+
+  /* matcher=AskQuestion：进到本脚本就应拦；解析失败也不得放行 */
   let input = {};
-  const raw = readStdin();
   try {
     input = raw ? JSON.parse(raw) : {};
   } catch {
-    // fail-open only for unreadable payload; matcher 已限定 AskQuestion
-    process.stdout.write(JSON.stringify({ permission: 'allow' }));
+    deny('（payload 解析失败仍 deny）');
     return;
   }
 
-  const toolName = String(input.tool_name || input.tool || input.name || '');
+  const toolName = String(input.tool_name || input.tool || input.name || 'AskQuestion');
   const isAsk =
+    !toolName ||
     /^AskQuestion$/i.test(toolName) ||
     /askquestion/i.test(toolName) ||
     /ask[_-]?question/i.test(toolName);
@@ -37,17 +53,7 @@ function main() {
     return;
   }
 
-  const msg =
-    '已拦截 AskQuestion：本仓库禁止 Questions 弹框。请把意见/候选/利弊写在对话正文，等用户一句话拍板（如「用 B」）。';
-  process.stdout.write(
-    JSON.stringify({
-      permission: 'deny',
-      user_message: msg,
-      agent_message:
-        msg +
-        ' 禁止先弹框再藏正文。业务取舍只用聊天编号选项；低级确认一律自己做。'
-    })
-  );
+  deny();
 }
 
 main();

@@ -468,10 +468,16 @@
     body.preview-detail .overview-card {
       margin: 0 !important;
     }
-    body.preview-detail .overview-stack {
-      gap: 0;
+    /*
+      预览/烤图会藏 .phone-h，编辑态靠顶栏撑开的屏间空会消失；
+      屏间黑缝 35px（作者栅格；非图内边距），对齐站长观感。
+    */
+    body.preview-detail .overview-stack,
+    body.is-baking .overview-stack {
+      gap: 35px;
     }
-    body.preview-detail .overview-card + .overview-card {
+    body.preview-detail .overview-card + .overview-card,
+    body.is-baking .overview-card + .overview-card {
       border-top: 0;
       padding-top: 0;
       margin-top: 0;
@@ -612,30 +618,64 @@
       flex: 0 0 auto;
       position: relative;
     }
-    /* 工具条放切图列下方，避免顶栏占高导致与左侧预览错位 */
-    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot {
+    /*
+      切图总控条：挂 body 视口底栏（#bakeTwinDock），不进 #detailScaleRoot，
+      避免 transform 弄坏 fixed、也不必滚到切图列最底。
+    */
+    .bake-twin-dock {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10050;
+      box-sizing: border-box;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: rgba(8, 7, 6, 0.96);
+      border-top: 1px solid rgba(203, 184, 146, 0.28);
+      box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    body.preview-detail.has-bake-twin .bake-twin-dock:not([hidden]) {
+      display: block;
+      pointer-events: auto;
+    }
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-foot {
       display: flex !important;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      padding: 8px 4px 4px;
+      gap: 8px 10px;
+      width: 100%;
+      margin: 0;
+      padding: 0;
       visibility: visible !important;
     }
-    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot-title {
-      font-size: 11px;
-      color: rgba(203,184,146,0.85);
-      letter-spacing: 0.08em;
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-foot-title {
+      font-size: 12px;
+      color: rgba(203,184,146,0.88);
+      letter-spacing: 0.06em;
     }
-    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-toolbar {
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-toolbar {
       display: flex !important;
+      flex-wrap: wrap;
+      gap: 8px;
       visibility: visible !important;
     }
-    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-status {
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-toolbar button {
+      font-size: 13px;
+      padding: 7px 14px;
+      line-height: 1.25;
+    }
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-status {
       display: block !important;
       visibility: visible !important;
       flex: 1 1 100%;
       margin: 0;
-      padding: 0;
+      padding: 2px 0 0;
+      font-size: 12px;
+      min-height: 1.2em;
     }
     body.preview-detail.has-bake-twin #bakeTwinPhone .bt-placeholder,
     body.preview-detail.has-bake-twin #bakeTwinPhone .bt-actions {
@@ -855,7 +895,8 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       background: #070605;
-      padding: 8px 10px 10px;
+      /* 底栏固定条约高，避免末区被挡住 */
+      padding: 8px 10px 96px;
       box-sizing: border-box;
     }
     body.preview-detail.has-bake-twin .detail-with-rail {
@@ -875,45 +916,6 @@
     body.preview-detail.has-bake-twin #bakeTwinPhone {
       margin: 0;
       flex: 0 0 auto;
-    }
-    /* 切图工具条贴在 .stage 可视区底 */
-    body.preview-detail.has-bake-twin #bakeTwinPhone .bake-twin-foot {
-      position: sticky;
-      bottom: 0;
-      z-index: 6;
-      background: rgba(8, 7, 6, 0.94);
-      backdrop-filter: blur(6px);
-      border-top: 1px solid rgba(203, 184, 146, 0.22);
-    }
-    /*
-     * 肉眼：整壳 #detailScaleRoot 会缩小，底部对齐/重生成/导出钮一并变蚊子。
-     * 按 1/fit-scale 放大字与内边距，缩完后仍约可读；切图实际尺寸 fit=1 不变。
-     */
-    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-foot {
-      gap: calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      padding: calc(12px / max(0.01, var(--tb-detail-fit-scale, 1)))
-        calc(8px / max(0.01, var(--tb-detail-fit-scale, 1)))
-        calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
-    }
-    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-foot-title {
-      font-size: calc(13px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      letter-spacing: 0.04em;
-    }
-    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-toolbar {
-      gap: calc(10px / max(0.01, var(--tb-detail-fit-scale, 1)));
-    }
-    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-toolbar button {
-      font-size: calc(15px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      padding: calc(8px / max(0.01, var(--tb-detail-fit-scale, 1)))
-        calc(16px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      border-radius: calc(6px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      border-width: calc(1px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      line-height: 1.25;
-    }
-    body.preview-detail.has-bake-twin.detail-fit-eye #bakeTwinPhone .bake-twin-status {
-      font-size: calc(13px / max(0.01, var(--tb-detail-fit-scale, 1)));
-      padding: calc(6px / max(0.01, var(--tb-detail-fit-scale, 1))) 0 0;
-      min-height: calc(1.2em / max(0.01, var(--tb-detail-fit-scale, 1)));
     }
     html:has(body.preview-detail.has-bake-twin),
     body.preview-detail.has-bake-twin {
@@ -2145,17 +2147,18 @@
       white-space: nowrap;
     }
 
-    /* —— 详情总览四屏：与主图解耦；无框贴边，屏间浅金发丝分隔 —— */
+    /* —— 详情总览四屏：与主图解耦；手机轨顶满栏宽（见 phone 规则），叠字按%随图放大 —— */
     .overview-stack {
       display: flex;
       flex-direction: column;
       gap: 0;
       margin: 4px 0 0;
+      width: 100%;
     }
     .overview-card {
       margin: 0;
     }
-    /* 总览屏之间不再留分隔灰条，直接贴紧 */
+    /* 编辑态：屏间空靠各卡 .phone-h；预览/烤图见 body.preview-detail .overview-stack gap */
     .overview-card + .overview-card {
       border-top: 0;
       padding-top: 0;
@@ -2663,12 +2666,12 @@
       margin-bottom: 4px;
       letter-spacing: 0.14em;
     }
-    /* 图说：买家可见盒与预览/烤图同（14×20）；编辑虚框改用 inset 影，不占布局像素 */
+    /* 图说：买家可见盒与预览/烤图同（上下 14×左右 10）；编辑虚框改用 inset 影，不占布局像素 */
     .annot {
       margin: 14px 0 4px;
       border: 0;
       border-radius: 0;
-      padding: 14px 20px 4px;
+      padding: 14px 10px 4px;
       background: transparent;
       box-sizing: border-box;
     }
@@ -2791,7 +2794,7 @@
     }
     .phone:not(.is-pc) .detail > .block {
       margin: 0;
-      padding: 12px 20px 14px;
+      padding: 12px 10px 14px;
       background: transparent;
       border: 0;
       border-radius: 0;
@@ -2802,7 +2805,7 @@
       padding-right: 0;
     }
     .phone:not(.is-pc) .detail > .block.important {
-      padding: 12px 20px 14px;
+      padding: 12px 10px 14px;
     }
     .phone:not(.is-pc) .detail > .block.visual > h3,
     .phone:not(.is-pc) .detail > .block.visual > p,
@@ -2810,20 +2813,32 @@
     .phone:not(.is-pc) .detail > .block.visual > .dyn-hint,
     .phone:not(.is-pc) .detail > .block.visual > .ov-bridge,
     .phone:not(.is-pc) .detail > .block.visual > .region-foot {
-      padding-left: 20px;
-      padding-right: 20px;
+      padding-left: 10px;
+      padding-right: 10px;
       box-sizing: border-box;
     }
     .phone:not(.is-pc) .detail .dyn-pic > .annot,
     .phone:not(.is-pc) .detail .dyn-pic .annot {
-      padding-left: 20px;
-      padding-right: 20px;
+      padding-left: 10px;
+      padding-right: 10px;
     }
     .phone:not(.is-pc) .detail .block.visual .dyn-list {
       margin-left: 0;
       margin-right: 0;
       width: 100%;
       overflow: visible;
+    }
+    /* 总览四屏：手机轨强制顶满栏宽（叠字按 %，图变宽则字等比变大） */
+    .phone:not(.is-pc) .detail .overview-stack,
+    .phone:not(.is-pc) .detail .overview-card,
+    .phone:not(.is-pc) .detail .ov-slot {
+      width: 100%;
+      max-width: none;
+      margin-left: 0;
+      margin-right: 0;
+      padding-left: 0;
+      padding-right: 0;
+      box-sizing: border-box;
     }
     .phone:not(.is-pc) .detail .dyn-pic {
       border: 0;
@@ -2833,7 +2848,7 @@
     }
     .phone:not(.is-pc) .detail .ov-bridge {
       margin: 18px 0 8px;
-      padding: 0 20px;
+      padding: 0 10px;
     }
     /* 约画电脑端：块左右 22；图列表对冲铺满（勿动手机唯一口径） */
     body.product-custom .phone.is-pc .block.visual .dyn-list,
@@ -2914,16 +2929,16 @@
       background: transparent;
       margin: 0 0 10px;
     }
-    /* 编辑壳：排序/操作条仍可点；图说左右 20 与买家口径一致 */
+    /* 编辑壳：排序/操作条仍可点；图说左右 10 与买家口径一致 */
     .dyn-pic .dyn-sort,
     .dyn-pic .dyn-acts {
-      padding-left: 20px;
-      padding-right: 20px;
+      padding-left: 10px;
+      padding-right: 10px;
       box-sizing: border-box;
     }
     .dyn-pic .annot {
-      padding-left: 20px;
-      padding-right: 20px;
+      padding-left: 10px;
+      padding-right: 10px;
       box-sizing: border-box;
     }
     body:not(.preview-detail) .dyn-pic {
@@ -2996,7 +3011,7 @@
       justify-content: center;
       gap: 12px;
       margin: 18px 0 8px;
-      padding: 0 20px;
+      padding: 0 10px;
     }
     .ov-bridge::before,
     .ov-bridge::after {
@@ -3592,7 +3607,7 @@
     .block {
       margin: 0;
       border: 0;
-      padding: 12px 20px 14px;
+      padding: 12px 10px 14px;
       background: transparent;
     }
     .block.visual {
@@ -3827,8 +3842,8 @@
     }
     body.product-custom .detail > .block,
     body.product-customDep .detail > .block {
-      /* 手机：与通用买家口径同为左右 20（旧 14 会导致编辑≠预览） */
-      padding: 12px 20px 14px;
+      /* 手机：与通用买家口径同为左右 10（须全口径一致，禁编辑/预览各写一套） */
+      padding: 12px 10px 14px;
       background: transparent;
       border: 0;
     }
@@ -21002,10 +21017,24 @@
     /* —— 拼图层画质：本地 CameraRawEngine（拷贝自晓图），不嵌页、不耦合晓色 —— */
     let collageAdjustEngine = null;
     const collageAdjustPreviewCache = new Map();
-    let collageAdjustPreviewTimer = 0;
-    let collageAdjustPreviewSeq = 0;
+    /** 按图层独立防抖，避免多层同时刷预览时互相取消 */
+    const collageAdjustPreviewTimers = new Map();
+    const collageAdjustPreviewSeqs = new Map();
     function getCollageAdjustEngine() {
-      if (collageAdjustEngine) return collageAdjustEngine;
+      if (collageAdjustEngine) {
+        try {
+          const gl = collageAdjustEngine.gl;
+          if (gl && typeof gl.isContextLost === 'function' && gl.isContextLost()) {
+            collageAdjustEngine = null;
+          } else if (gl) {
+            return collageAdjustEngine;
+          } else {
+            collageAdjustEngine = null;
+          }
+        } catch (_eLost) {
+          collageAdjustEngine = null;
+        }
+      }
       if (typeof window.CameraRawEngine !== 'function') return null;
       try {
         const c = document.createElement('canvas');
@@ -21068,47 +21097,121 @@
       ctx.putImageData(rgb, 0, 0);
       try { return c.toDataURL('image/png'); } catch (_e) { return ''; }
     }
+    /**
+     * WebGL 不可用或出图失败时的 CPU 兜底（冷暖 + RGB 曲线；纹理/降噪略过）。
+     * Cursor 内嵌等环境偶发 WebGL 静默失败时，避免滑块「完全没反应」。
+     */
+    function processCollageAdjustCpu(im, adj, srcUrl) {
+      const a = normalizeCollageAdjust(adj);
+      let w = im.naturalWidth || im.width || 0;
+      let h = im.naturalHeight || im.height || 0;
+      if (!w || !h) return '';
+      const maxEdge = 1600;
+      const scale = Math.min(1, maxEdge / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return '';
+      ctx.drawImage(im, 0, 0, w, h);
+      let imageData;
+      try { imageData = ctx.getImageData(0, 0, w, h); } catch (_eSec) { return ''; }
+      const d = imageData.data;
+      const temp = a.temperature / 100;
+      const evalY = (typeof window.CameraRawEngine === 'function'
+        && typeof window.CameraRawEngine.evalCurveY === 'function')
+        ? function (t) { return window.CameraRawEngine.evalCurveY(a.curvePoints, t); }
+        : function (t) { return t; };
+      const lut = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) {
+        lut[i] = Math.max(0, Math.min(255, Math.round(evalY(i / 255) * 255)));
+      }
+      const wantCurve = !collageCurveIsIdentity(a.curvePoints);
+      const wantTemp = !!a.temperature;
+      if (!wantCurve && !wantTemp) {
+        /* 仅纹理/降噪且无 WebGL：原样导出，至少不卡住预览链路 */
+        try {
+          return collageSourceMayHaveAlpha(srcUrl)
+            ? c.toDataURL('image/png')
+            : c.toDataURL('image/jpeg', 0.92);
+        } catch (_e0) { return ''; }
+      }
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i];
+        let g = d[i + 1];
+        let b = d[i + 2];
+        if (wantTemp) {
+          r *= 1 + 0.18 * temp;
+          b *= 1 - 0.18 * temp;
+        }
+        if (wantCurve) {
+          r = lut[Math.max(0, Math.min(255, Math.round(r)))];
+          g = lut[Math.max(0, Math.min(255, Math.round(g)))];
+          b = lut[Math.max(0, Math.min(255, Math.round(b)))];
+        } else {
+          r = Math.max(0, Math.min(255, Math.round(r)));
+          g = Math.max(0, Math.min(255, Math.round(g)));
+          b = Math.max(0, Math.min(255, Math.round(b)));
+        }
+        d[i] = r;
+        d[i + 1] = g;
+        d[i + 2] = b;
+      }
+      ctx.putImageData(imageData, 0, 0);
+      try {
+        return collageSourceMayHaveAlpha(srcUrl)
+          ? c.toDataURL('image/png')
+          : c.toDataURL('image/jpeg', 0.92);
+      } catch (_eOut) { return ''; }
+    }
     async function processCollageSrcWithAdjust(src, adj) {
       const url = String(src || '');
       if (!url) return '';
       if (collageAdjustIsNeutral(adj)) return url;
       const key = collageAdjustCacheKey(url, adj);
       if (collageAdjustPreviewCache.has(key)) return collageAdjustPreviewCache.get(key);
-      const eng = getCollageAdjustEngine();
-      if (!eng) return url;
       let im;
       try { im = await loadImgPromise(url); } catch (_e) { return url; }
       const a = normalizeCollageAdjust(adj);
-      const base = window.CameraRawEngine.defaultParams();
-      eng.setImage(im);
-      eng.setParams({
-        exposure: base.exposure,
-        contrast: base.contrast,
-        highlights: base.highlights,
-        shadows: base.shadows,
-        whites: base.whites,
-        blacks: base.blacks,
-        temperature: a.temperature,
-        tint: base.tint,
-        vibrance: base.vibrance,
-        saturation: base.saturation,
-        texture: a.texture,
-        clarity: base.clarity,
-        dehaze: base.dehaze,
-        noiseReduction: a.noiseReduction,
-        colorNoiseReduction: a.colorNoiseReduction,
-        curvePoints: a.curvePoints
-      });
       let out = '';
-      try {
-        if (collageSourceMayHaveAlpha(url)) {
-          out = collageExportEngineWithSourceAlpha(eng, im) || '';
-          /* 裱框等带透明：禁止 JPEG 兜底（会把开窗烤成黑底盖住作品） */
-          if (!out) return url;
-        } else {
-          out = eng.canvas.toDataURL('image/jpeg', 0.92);
+      const eng = getCollageAdjustEngine();
+      if (eng) {
+        try {
+          const base = window.CameraRawEngine.defaultParams();
+          eng.setImage(im);
+          eng.setParams({
+            exposure: base.exposure,
+            contrast: base.contrast,
+            highlights: base.highlights,
+            shadows: base.shadows,
+            whites: base.whites,
+            blacks: base.blacks,
+            temperature: a.temperature,
+            tint: base.tint,
+            vibrance: base.vibrance,
+            saturation: base.saturation,
+            texture: a.texture,
+            clarity: base.clarity,
+            dehaze: base.dehaze,
+            noiseReduction: a.noiseReduction,
+            colorNoiseReduction: a.colorNoiseReduction,
+            curvePoints: a.curvePoints
+          });
+          if (collageSourceMayHaveAlpha(url)) {
+            out = collageExportEngineWithSourceAlpha(eng, im) || '';
+          } else {
+            out = eng.canvas.toDataURL('image/jpeg', 0.92);
+          }
+        } catch (_eGl) {
+          out = '';
         }
-      } catch (_e2) { return url; }
+      }
+      /* WebGL 失败或未出图 → CPU 冷暖/曲线兜底 */
+      if (!out || out === url) {
+        try { out = processCollageAdjustCpu(im, a, url) || ''; } catch (_eCpu) { out = ''; }
+      }
       if (!out) return url;
       collageAdjustPreviewCache.set(key, out);
       if (collageAdjustPreviewCache.size > 24) {
@@ -21118,25 +21221,46 @@
       return out;
     }
     function scheduleCollageLayerAdjustPreview(layerId) {
-      collageAdjustPreviewSeq += 1;
-      const seq = collageAdjustPreviewSeq;
-      clearTimeout(collageAdjustPreviewTimer);
-      collageAdjustPreviewTimer = setTimeout(() => {
-        Promise.resolve(refreshCollageLayerAdjustPreview(layerId, seq)).catch(() => {});
-      }, 90);
+      const id = String(layerId || '');
+      if (!id) return;
+      const seq = (collageAdjustPreviewSeqs.get(id) || 0) + 1;
+      collageAdjustPreviewSeqs.set(id, seq);
+      const prev = collageAdjustPreviewTimers.get(id);
+      if (prev) clearTimeout(prev);
+      collageAdjustPreviewTimers.set(
+        id,
+        setTimeout(() => {
+          collageAdjustPreviewTimers.delete(id);
+          Promise.resolve(refreshCollageLayerAdjustPreview(id, seq)).catch(() => {});
+        }, 90)
+      );
     }
     async function refreshCollageLayerAdjustPreview(layerId, seq) {
-      if (!collageState || (seq != null && seq !== collageAdjustPreviewSeq)) return;
-      const layer = collageState.layers.find((L) => L && L.id === layerId);
+      const id = String(layerId || '');
+      if (!collageState) return;
+      if (seq != null && collageAdjustPreviewSeqs.get(id) !== seq) return;
+      const layer = collageState.layers.find((L) => L && L.id === id);
       if (!layer || !layer.src) return;
       const stage = document.getElementById('collageStage');
-      const el = stage && stage.querySelector('.collage-layer[data-col-id="' + layerId + '"]');
+      const el = stage && stage.querySelector('.collage-layer[data-col-id="' + id + '"]');
       const img = el && el.querySelector('img');
       if (!img) return;
       const shown = await processCollageSrcWithAdjust(layer.src, layer.adjust);
-      if (seq != null && seq !== collageAdjustPreviewSeq) return;
-      if (!collageState || !collageState.layers.some((L) => L && L.id === layerId)) return;
-      if (shown && img.getAttribute('src') !== shown) img.src = shown;
+      if (seq != null && collageAdjustPreviewSeqs.get(id) !== seq) return;
+      if (!collageState || !collageState.layers.some((L) => L && L.id === id)) return;
+      if (shown) {
+        /* 强制写入：避免 getAttribute 与 .src 不一致时看起来「滑了没反应」 */
+        if (img.getAttribute('src') !== shown && img.src !== shown) {
+          img.src = shown;
+        } else if (shown !== layer.src) {
+          img.src = shown;
+        }
+      }
+      if (!collageAdjustIsNeutral(layer.adjust) && (!shown || shown === layer.src)) {
+        try {
+          setSaveHint('画质预览未出图。请重选图层或换一张图再试');
+        } catch (_eHint) { /* ignore */ }
+      }
     }
     function syncCollageAdjustControl() {
       const layer = selectedCollageLayer();
@@ -21165,7 +21289,10 @@
     }
     function applyCollageAdjustFromUi() {
       const layer = selectedCollageLayer();
-      if (!layer) return;
+      if (!layer) {
+        try { setSaveHint('请先点选画布上的图层，再调画质滑块'); } catch (_e) { /* ignore */ }
+        return;
+      }
       const frameLocked = isCollageLayerLocked(layer);
       const keepCurve = normalizeCollageCurvePoints(
         (layer.adjust && layer.adjust.curvePoints)
@@ -21201,7 +21328,14 @@
     /** 曲线改动：写入当前作品层 adjust.curvePoints 并刷预览 */
     function applyCollageCurvePoints(points) {
       const layer = selectedCollageLayer();
-      if (!layer || isCollageLayerLocked(layer)) return;
+      if (!layer) {
+        try { setSaveHint('请先点选画布上的图层，再调曲线'); } catch (_e) { /* ignore */ }
+        return;
+      }
+      if (isCollageLayerLocked(layer)) {
+        try { setSaveHint('锁定画框不能调曲线（仅可调冷暖）'); } catch (_e2) { /* ignore */ }
+        return;
+      }
       const base = normalizeCollageAdjust(layer.adjust);
       const next = normalizeCollageAdjust(Object.assign({}, base, {
         curvePoints: points
@@ -22980,8 +23114,11 @@
       Promise.resolve(saveCollageToDraft()).catch(() => {});
     });
     document.getElementById('btnCollageClose').addEventListener('click', () => closeCollageEditor());
+    /* 点遮罩空白：不关拼图、不弹确认；只允许「保存拼图 / 关闭」退出 */
     document.getElementById('collageMask').addEventListener('click', (e) => {
-      if (e.target && e.target.id === 'collageMask') closeCollageEditor();
+      if (e.target && e.target.id === 'collageMask') {
+        e.stopPropagation();
+      }
     });
     document.getElementById('collageFilePick').addEventListener('change', (e) => {
       /* 须先拷成数组：清空 value 会同步掏空活 FileList */
@@ -23355,8 +23492,15 @@
       if (side) {
         side.addEventListener('pointerdown', (e) => {
           if (!collageState) return;
-          /* 点控件保留操作；点侧栏空白/说明文字则熄灭视图激活态 */
-          if (e.target.closest('button, input, select, textarea, label, a, [data-col-ratio], .col-curve-block, #colCurveCanvas')) return;
+          /*
+            点侧栏控件/画质区/说明时保留图层选中。
+            旧口径点 tip/滑条旁文字会 clearSelection → 曲线本地能动、图却不改（像坏了）。
+          */
+          if (e.target.closest(
+            'button, input, select, textarea, label, a, [data-col-ratio],'
+            + ' .col-curve-block, #colCurveCanvas, #colAdjustHead, #colMatInsetBlock,'
+            + ' .row, .btn-row, .tip, .val, h4'
+          )) return;
           clearCollageViewActive();
         });
       }
@@ -23800,7 +23944,8 @@
       }
       if (e.key !== 'Escape') return;
       if (collageOpen) {
-        closeCollageEditor();
+        /* Escape 只熄选中，不关拼图（退出仅保存/关闭按钮） */
+        clearCollageViewActive();
         return;
       }
       if (document.getElementById('modalMask').classList.contains('open')) closeEditor(false);
@@ -23869,6 +24014,7 @@
       fitPreviewCaptions(!!previewDetail);
       try { paintMoreThumbRail(); } catch (_eMtrPv) { /* ignore */ }
       try { applyDetailDisplayScale(); } catch (_eFitPvUi) { /* ignore */ }
+      try { bakeMountFootDock(); } catch (_eDockPv) { /* ignore */ }
       /* 进预览：不要清缓存、不要整页强制重烤拼图（几十张高清 canvas 会卡死/闪退）。
        * 轻量走一遍 paint：够清晰的槽只刷新样式；明显偏糊的才补合成。 */
       if (previewDetail) {
@@ -23884,11 +24030,13 @@
         if (bakeDetailPilotEnabled(currentId)) {
           requestAnimationFrame(() => {
             setTimeout(() => {
+              try { bakeMountFootDock(); } catch (_eDockPv2) { /* ignore */ }
               try { bakeRefresh(currentId); } catch (_eBakePv) { console.warn('[bake-twin]', _eBakePv); }
             }, 220);
           });
         }
       } else {
+        try { bakeMountFootDock(); } catch (_eDockOut) { /* ignore */ }
         try { bakeInvalidateDetailSnap(); } catch (_eBakeOut) { /* ignore */ }
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -24477,7 +24625,7 @@
     /** 详情切图双胞胎 + Playwright 真截 + 3:4 主图双轨。geo 先试点；扩品加 id。 */
     function bakeDetailPilotEnabled(pid) {
       const id = String(pid || currentId || '');
-      return id === 'geo' || id === 'port' || id === 'jie';
+      return id === 'geo' || id === 'port' || id === 'jie' || id === 'se' || id === 'mu' || id === 'vb';
     }
 
     /** 试点品：主图/详情真截；其它品仍走 html2canvas */
@@ -26404,7 +26552,7 @@
     async function bakeRunAll() {
       if (_bakeBusy) return;
       _bakeBusy = true;
-      const btns = document.querySelectorAll('#bakeTwinPhone [data-bake-act]');
+      const btns = document.querySelectorAll('#bakeTwinDock [data-bake-act], #bakeTwinPhone [data-bake-act]');
       btns.forEach((b) => { b.disabled = true; });
       let shipPhone = { restored: false };
       try {
@@ -26542,9 +26690,61 @@
       setTimeout(() => { try { bakeSyncTwinLayout(); } catch (_e3) { /* ignore */ } }, 2400);
     }
 
+    /** 把切图总控条挪到 body 视口底栏，躲开 #detailScaleRoot 的 scale */
+    function bakeMountFootDock() {
+      let dock = document.getElementById('bakeTwinDock');
+      if (!dock) {
+        dock = document.createElement('div');
+        dock.id = 'bakeTwinDock';
+        dock.className = 'bake-twin-dock';
+        document.body.appendChild(dock);
+      }
+      const twin = document.getElementById('bakeTwinPhone');
+      const ok = !!(twin && bakeDetailPilotEnabled(currentId));
+      if (!ok) {
+        dock.setAttribute('hidden', '');
+        while (dock.firstChild) dock.removeChild(dock.firstChild);
+        return dock;
+      }
+      const foot = twin.querySelector('.bake-twin-foot');
+      if (foot && foot.parentElement !== dock) {
+        while (dock.firstChild) dock.removeChild(dock.firstChild);
+        dock.appendChild(foot);
+      }
+      if (document.body.classList.contains('preview-detail')) {
+        dock.removeAttribute('hidden');
+      } else {
+        dock.setAttribute('hidden', '');
+      }
+      return dock;
+    }
+
+    function bakeHandleActClick(e) {
+      const t = e.target;
+      if (!(t instanceof Element)) return false;
+      const act = t.getAttribute('data-bake-act');
+      if (act === 'sync') {
+        bakeRefresh(currentId);
+        return true;
+      }
+      if (act === 'all') {
+        bakeRunAll();
+        return true;
+      }
+      if (act === 'export-changed') {
+        bakeExportChangedZones();
+        return true;
+      }
+      return false;
+    }
+
     function initBakeRail(pid) {
       const twin = document.getElementById('bakeTwinPhone');
-      if (!twin || !bakeDetailPilotEnabled(pid)) return;
+      if (!twin || !bakeDetailPilotEnabled(pid)) {
+        try { bakeMountFootDock(); } catch (_eDock0) { /* ignore */ }
+        return;
+      }
+      try { bakeMountFootDock(); } catch (_eDock1) { /* ignore */ }
       if (document.body.classList.contains('preview-detail')) bakeRefresh(pid);
 
       if (twin.dataset.bakeBound === '1') return;
@@ -26552,19 +26752,7 @@
       twin.addEventListener('click', (e) => {
         const t = e.target;
         if (!(t instanceof Element)) return;
-        const act = t.getAttribute('data-bake-act');
-        if (act === 'sync') {
-          bakeRefresh(currentId);
-          return;
-        }
-        if (act === 'all') {
-          bakeRunAll();
-          return;
-        }
-        if (act === 'export-changed') {
-          bakeExportChangedZones();
-          return;
-        }
+        if (bakeHandleActClick(e)) return;
         const one = t.getAttribute('data-bake-one');
         if (one) {
           bakeRunOne(one);
@@ -26573,6 +26761,11 @@
         const dl = t.getAttribute('data-bake-dl');
         if (dl) bakeDownload(dl);
       });
+      const dock = document.getElementById('bakeTwinDock');
+      if (dock && dock.dataset.bakeBound !== '1') {
+        dock.dataset.bakeBound = '1';
+        dock.addEventListener('click', (e) => { bakeHandleActClick(e); });
+      }
       window.addEventListener('resize', bakeScheduleSync);
       /* 详情图加载完会改高度，需重测切带 */
       document.addEventListener(
