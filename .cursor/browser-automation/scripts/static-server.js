@@ -6,6 +6,81 @@ const { spawn } = require('child_process');
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const port = process.env.PORT ? Number(process.env.PORT) : 18080;
 
+/**
+ * 真截全局闸：首页/详情共用。
+ * Playwright 开浏览器很重，并发两条极易把本机卡死；最多「1 条在跑 + 1 条排队」。
+ */
+let _tbWysiwygBakeTail = Promise.resolve();
+let _tbWysiwygBakeInFlight = 0;
+let _tbWysiwygBakeActive = null;
+const TB_WYSIWYG_BAKE_MAX_IN_FLIGHT = 2; /* 1 running + 1 queued */
+/** jobId → 真实进度（页面轮询）；完成后短暂保留 */
+const _tbDetailBakeProgress = Object.create(null);
+
+function setTbDetailBakeProgress(jobId, patch) {
+  const id = String(jobId || '').trim().slice(0, 80);
+  if (!id) return;
+  const prev = _tbDetailBakeProgress[id] && typeof _tbDetailBakeProgress[id] === 'object'
+    ? _tbDetailBakeProgress[id]
+    : {};
+  _tbDetailBakeProgress[id] = Object.assign({}, prev, patch || {}, {
+    jobId: id,
+    updatedAt: Date.now()
+  });
+}
+
+function getTbDetailBakeProgress(jobId) {
+  const id = String(jobId || '').trim().slice(0, 80);
+  if (!id) return null;
+  return _tbDetailBakeProgress[id] || null;
+}
+
+function clearTbDetailBakeProgressLater(jobId, ms) {
+  const id = String(jobId || '').trim().slice(0, 80);
+  if (!id) return;
+  setTimeout(() => {
+    try {
+      delete _tbDetailBakeProgress[id];
+    } catch (_e) { /* ignore */ }
+  }, Math.max(1000, Number(ms) || 60000));
+}
+
+function withTbWysiwygBakeLock(meta, work) {
+  if (_tbWysiwygBakeInFlight >= TB_WYSIWYG_BAKE_MAX_IN_FLIGHT) {
+    const cur = _tbWysiwygBakeActive
+      ? String(_tbWysiwygBakeActive.kind || '') +
+        '/' +
+        String(_tbWysiwygBakeActive.product || _tbWysiwygBakeActive.side || '')
+      : '';
+    const err = new Error(
+      '真截忙：已有进行中与排队任务' +
+        (cur ? '（当前 ' + cur + '）' : '') +
+        '。请等完成后再点，避免多开卡死。'
+    );
+    err.code = 'BAKE_BUSY';
+    return Promise.reject(err);
+  }
+  _tbWysiwygBakeInFlight += 1;
+  const run = _tbWysiwygBakeTail.then(async () => {
+    _tbWysiwygBakeActive = Object.assign(
+      { startedAt: Date.now() },
+      meta && typeof meta === 'object' ? meta : {}
+    );
+    try {
+      return await work();
+    } finally {
+      _tbWysiwygBakeActive = null;
+    }
+  });
+  _tbWysiwygBakeTail = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run.finally(() => {
+    _tbWysiwygBakeInFlight = Math.max(0, _tbWysiwygBakeInFlight - 1);
+  });
+}
+
 const HISTORY_DIR = path.join(
   repoRoot,
   '自用工具文件_不部署',
@@ -211,27 +286,66 @@ async function handleTbHomeWysiwygBakeApi(req, res) {
     const bakeModPath = require.resolve('./tb-home-wysiwyg-bake');
     try { delete require.cache[bakeModPath]; } catch (_eCache) { /* ignore */ }
     const { bakeHomeWysiwyg } = require('./tb-home-wysiwyg-bake');
-    const result = await bakeHomeWysiwyg({
-      side: body.side === 'pc' ? 'pc' : 'phone',
-      pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
-      dpr: body.dpr,
-      port,
-      zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
-    });
+    const result = await withTbWysiwygBakeLock(
+      { kind: 'home', side: body.side === 'pc' ? 'pc' : 'phone' },
+      () =>
+        bakeHomeWysiwyg({
+          side: body.side === 'pc' ? 'pc' : 'phone',
+          pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
+          dpr: body.dpr,
+          port,
+          zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
+        })
+    );
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
     });
     res.end(JSON.stringify(result));
   } catch (e) {
-    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    const busy = e && e.code === 'BAKE_BUSY';
+    res.writeHead(busy ? 503 : 500, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       JSON.stringify({
         ok: false,
         error: (e && e.message) || String(e),
+        code: busy ? 'BAKE_BUSY' : undefined,
       })
     );
   }
+}
+
+async function handleTbDetailWysiwygBakeProgressApi(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (!isLoopbackRequest(req)) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'localhost only' }));
+    return;
+  }
+  if (req.method !== 'GET') {
+    res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: 'GET only' }));
+    return;
+  }
+  const u = new URL(req.url || '/', 'http://127.0.0.1');
+  const jobId = u.searchParams.get('jobId') || '';
+  const progress = getTbDetailBakeProgress(jobId);
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(
+    JSON.stringify({
+      ok: true,
+      jobId: String(jobId || ''),
+      progress: progress || null,
+    })
+  );
 }
 
 async function handleTbDetailWysiwygBakeApi(req, res) {
@@ -251,6 +365,7 @@ async function handleTbDetailWysiwygBakeApi(req, res) {
     res.end(JSON.stringify({ ok: false, error: 'POST only' }));
     return;
   }
+  let jobId = '';
   try {
     const raw = await readRawBody(req);
     let body = {};
@@ -261,31 +376,72 @@ async function handleTbDetailWysiwygBakeApi(req, res) {
       res.end(JSON.stringify({ ok: false, error: 'bad json' }));
       return;
     }
+    jobId = String(body.jobId || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]+/g, '')
+      .slice(0, 80);
+    if (!jobId) {
+      jobId = 'job-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    }
+    setTbDetailBakeProgress(jobId, {
+      phase: 'queued',
+      done: 0,
+      total: 0,
+      pct: 0,
+      message: '已入队，等待真截闸…',
+    });
     /* 每次清缓存再 require：扩 pilot 品后不必整进程重启才认 ALLOWED */
     const bakeModPath = require.resolve('./tb-detail-wysiwyg-bake');
     try { delete require.cache[bakeModPath]; } catch (_eCache) { /* ignore */ }
     const { bakeDetailWysiwyg } = require('./tb-detail-wysiwyg-bake');
-    const result = await bakeDetailWysiwyg({
-      product: body.product,
-      kind: body.kind,
-      zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
-      mainKeys: Array.isArray(body.mainKeys) ? body.mainKeys : undefined,
-      pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
-      dpr: body.dpr,
-      port,
-      slot: body.slot ? String(body.slot) : undefined,
+    const result = await withTbWysiwygBakeLock(
+      {
+        kind: 'detail',
+        product: body.product,
+        bakeKind: body.kind || 'all',
+        jobId,
+      },
+      () =>
+        bakeDetailWysiwyg({
+          product: body.product,
+          kind: body.kind,
+          zoneIds: Array.isArray(body.zoneIds) ? body.zoneIds : undefined,
+          mainKeys: Array.isArray(body.mainKeys) ? body.mainKeys : undefined,
+          pageUrl: body.pageUrl ? String(body.pageUrl) : undefined,
+          dpr: body.dpr,
+          port,
+          slot: body.slot ? String(body.slot) : undefined,
+          jobId,
+          onProgress: (p) => setTbDetailBakeProgress(jobId, p),
+        })
+    );
+    setTbDetailBakeProgress(jobId, {
+      phase: 'done',
+      pct: 100,
+      message: '真截完成',
     });
+    clearTbDetailBakeProgressLater(jobId, 90000);
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
     });
-    res.end(JSON.stringify(result));
+    res.end(JSON.stringify(Object.assign({}, result, { jobId })));
   } catch (e) {
-    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    const busy = e && e.code === 'BAKE_BUSY';
+    if (jobId) {
+      setTbDetailBakeProgress(jobId, {
+        phase: 'error',
+        message: (e && e.message) || String(e),
+      });
+      clearTbDetailBakeProgressLater(jobId, 90000);
+    }
+    res.writeHead(busy ? 503 : 500, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       JSON.stringify({
         ok: false,
         error: (e && e.message) || String(e),
+        code: busy ? 'BAKE_BUSY' : undefined,
+        jobId: jobId || undefined,
       })
     );
   }
@@ -1766,6 +1922,10 @@ const server = http.createServer(async (req, res) => {
       await handleTbHomeWysiwygBakeApi(req, res);
       return;
     }
+    if (urlPath === '/__api/tb-detail-wysiwyg-bake-progress') {
+      await handleTbDetailWysiwygBakeProgressApi(req, res);
+      return;
+    }
     if (urlPath === '/__api/tb-detail-wysiwyg-bake') {
       await handleTbDetailWysiwygBakeApi(req, res);
       return;
@@ -1860,5 +2020,6 @@ server.listen(port, () => {
   console.log(`TB bake zone: GET/POST/DELETE http://localhost:${port}/__api/tb-bake-zone`);
   console.log(`TB home wysiwyg bake: POST http://localhost:${port}/__api/tb-home-wysiwyg-bake`);
   console.log(`TB detail wysiwyg bake: POST http://localhost:${port}/__api/tb-detail-wysiwyg-bake`);
+  console.log(`TB detail bake progress: GET http://localhost:${port}/__api/tb-detail-wysiwyg-bake-progress?jobId=`);
   console.log(`FS list/read/write/delete: /__api/fs/*`);
 });

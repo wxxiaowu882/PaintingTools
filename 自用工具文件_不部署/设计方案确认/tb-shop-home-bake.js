@@ -123,20 +123,189 @@
     });
   }
 
-  function fpOf(z) {
-    if (!z || !z.el) return '';
-    var el = z.el;
-    var imgs = [].slice
-      .call(el.querySelectorAll('img'))
-      .map(function (im) {
-        return String(im.currentSrc || im.src || '').slice(-48) + '@' + (im.naturalWidth || 0);
-      })
-      .join('|');
-    var text = String(el.innerText || '')
+  /** 图指纹只留文件名，避免 currentSrc/相对路径/query/截断长度不一致 */
+  function imgFpToken(raw) {
+    var s = String(raw || '')
+      .replace(/@\d+$/, '')
+      .replace(/[?#].*$/, '')
+      .replace(/\\/g, '/');
+    try {
+      s = decodeURIComponent(s);
+    } catch (_eDec) { /* ignore */ }
+    var base = s.split('/').pop() || s;
+    return base.slice(-80);
+  }
+
+  /**
+   * 楼层指纹（稳定版）：文案 + 图文件名。
+   * 故意不含：楼层高度、naturalWidth、「编辑」钮——真截等待中重绘/回流后易误报「全员内容变了」。
+   * 能检出：改字、换图。可能漏检：只改字色/字重、只改取景裁切。
+   */
+  function scrubFpText(raw) {
+    return String(raw || '')
+      .replace(/\s*编辑\s*/g, ' ')
+      .replace(/[^\n·\s]{1,12}\s*·\s*(内容变了|尚未烤图|无烤图指纹[^ \n]*|需重烤)\s*/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, 200);
-    return [z.id, z.key, Math.round(el.offsetHeight || 0), imgs, text].join('::');
+      .slice(0, 240);
+  }
+
+  function fpOf(z) {
+    if (!z || !z.el || !z.el.isConnected) return '';
+    var el = z.el;
+    /* 不用 clone.innerText：部分环境下会丢掉标题换行，导致「工具 肖像」vs「工具肖像」假漂移 */
+    var imgs = [].slice
+      .call(el.querySelectorAll('img'))
+      .filter(function (im) {
+        return !(im.closest && im.closest('.edit-hit, .home-bake-drift-flag'));
+      })
+      .map(function (im) {
+        return imgFpToken(im.getAttribute('src') || im.currentSrc || im.src || '');
+      })
+      .filter(Boolean)
+      .join('|');
+    var text = scrubFpText(el.innerText || '');
+    return [z.id, z.key, imgs, text].join('::');
+  }
+
+  /** 烤图返回后必须用当前 DOM 重认楼层；bakeAll 开烤前的 el 可能已脱离文档 */
+  function liveZoneById(zoneId) {
+    var fresh = markZones();
+    for (var i = 0; i < fresh.length; i++) {
+      if (fresh[i].id === zoneId) return fresh[i];
+    }
+    var el = document.querySelector('[data-home-bake-id="' + zoneId + '"]');
+    if (!el) return null;
+    return {
+      id: zoneId,
+      key: el.getAttribute('data-home-bake-key') || '',
+      label: '',
+      el: el,
+      side: side()
+    };
+  }
+
+  var FP_LS_KEY = 'tb-home-bake-fp-v1';
+
+  function readFpStore() {
+    try {
+      var raw = localStorage.getItem(FP_LS_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      return o && typeof o === 'object' ? o : { phone: {}, pc: {} };
+    } catch (_e) {
+      return { phone: {}, pc: {} };
+    }
+  }
+
+  function writeFpStoreEntry(s, zoneId, fp) {
+    if (!zoneId || !fp) return;
+    var store = readFpStore();
+    if (!store[s] || typeof store[s] !== 'object') store[s] = {};
+    store[s][zoneId] = String(fp);
+    try {
+      localStorage.setItem(FP_LS_KEY, JSON.stringify(store));
+    } catch (_e) { /* ignore */ }
+  }
+
+  /** 仅认「烤图当时」记下的指纹；禁止用当前设计 live 冒充 */
+  function diskFpOf(zoneId) {
+    var st = getState();
+    var bag = ensureBakeBag(st);
+    var s = side();
+    var meta = bag && bag[s] && bag[s].diskMeta ? bag[s].diskMeta[zoneId] : null;
+    if (meta && meta.fp) return String(meta.fp);
+    var store = readFpStore();
+    if (store[s] && store[s][zoneId]) return String(store[s][zoneId]);
+    return '';
+  }
+
+  function rememberBakeFp(zoneId, fp) {
+    if (!zoneId || !fp) return;
+    zoneFp[zoneId] = String(fp);
+    writeFpStoreEntry(side(), zoneId, fp);
+  }
+
+  /** 旧指纹含高度 / @naturalWidth / 「编辑」；比对前收成同一口径 */
+  function canonicalizeFp(fp) {
+    var p = String(fp || '').split('::');
+    if (p.length < 4) return String(fp || '');
+    var id = p[0];
+    var key = p[1];
+    var imgs;
+    var text;
+    if (p.length >= 5 && /^\d+$/.test(p[2])) {
+      imgs = p[3];
+      text = p.slice(4).join('::');
+    } else {
+      imgs = p[2];
+      text = p.slice(3).join('::');
+    }
+    imgs = String(imgs || '')
+      .split('|')
+      .map(imgFpToken)
+      .filter(Boolean)
+      .join('|');
+    text = scrubFpText(text);
+    return [id, key, imgs, text].join('::');
+  }
+
+  function clearDriftMarks() {
+    document.querySelectorAll('[data-home-bake-id].is-home-bake-drift').forEach(function (el) {
+      el.classList.remove('is-home-bake-drift');
+      el.removeAttribute('data-home-bake-drift-why');
+      var flag = el.querySelector(':scope > .home-bake-drift-flag');
+      if (flag) flag.remove();
+    });
+    document.querySelectorAll('.home-bake-slot.is-drift').forEach(function (slot) {
+      slot.classList.remove('is-drift');
+      var tag = slot.querySelector('.hb-drift-tag');
+      if (tag) tag.textContent = '需重烤';
+    });
+  }
+
+  /** 相对上次烤图：未烤 / 无指纹基线 / 指纹变 → 漂移 */
+  function driftInfo(z) {
+    if (!z || !z.id) return { drift: true, why: '未知区' };
+    var live = canonicalizeFp(fpOf(z));
+    var saved = canonicalizeFp(diskFpOf(z.id));
+    var hasBake = !!cache[z.id];
+    if (!hasBake) {
+      return {
+        drift: true,
+        why: saved && live && live !== saved ? '内容变了·无有效烤图' : '尚未烤图'
+      };
+    }
+    if (!saved) {
+      return { drift: true, why: '无烤图指纹·请重烤建立对照' };
+    }
+    if (live && live !== saved) {
+      return { drift: true, why: '内容变了' };
+    }
+    return { drift: false, why: '' };
+  }
+
+  function applyDriftMark(z, info) {
+    if (!z || !info || !info.drift) return;
+    if (z.el) {
+      var el = z.el;
+      var cs = window.getComputedStyle(el);
+      if (cs.position === 'static') el.style.position = 'relative';
+      el.classList.add('is-home-bake-drift');
+      el.setAttribute('data-home-bake-drift-why', info.why || '需重烤');
+      var flag = el.querySelector(':scope > .home-bake-drift-flag');
+      if (!flag) {
+        flag = document.createElement('span');
+        flag.className = 'home-bake-drift-flag';
+        el.insertBefore(flag, el.firstChild);
+      }
+      flag.textContent = (z.label || z.id) + ' · ' + (info.why || '需重烤');
+    }
+    var slot = document.querySelector('[data-home-bake-slot="' + z.id + '"]');
+    if (slot) {
+      slot.classList.add('is-drift');
+      var tag = slot.querySelector('.hb-drift-tag');
+      if (tag) tag.textContent = info.why || '需重烤';
+    }
   }
 
   function setStatus(msg, isErr) {
@@ -188,14 +357,16 @@
     var bag = ensureBakeBag(st);
     var s = side();
     if (bag && bag[s]) {
+      var fpSave = (extra && extra.fp) || zoneFp[zoneId] || '';
       bag[s].diskMeta[zoneId] = {
-        fp: (extra && extra.fp) || zoneFp[zoneId] || '',
+        fp: fpSave,
         key: extra && extra.key,
         label: extra && extra.label,
         file: zoneId + BAKE_EXT,
         url: data.url,
         exportedAt: new Date().toISOString()
       };
+      if (fpSave) rememberBakeFp(zoneId, fpSave);
       persistBakeMeta();
     }
     return data;
@@ -238,8 +409,8 @@
         zoneGuard[row.id].needSplit = true;
       }
       cache[row.id] = row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Math.round(row.mtimeMs || Date.now());
-      if (liveFp) zoneFp[row.id] = liveFp;
-      else if (diskFp) zoneFp[row.id] = diskFp;
+      /* 只恢复烤图当时指纹；切勿把 liveFp 写入 zoneFp，否则「检查对齐」永远假齐 */
+      if (diskFp) zoneFp[row.id] = diskFp;
       loaded += 1;
     });
     return { loaded: loaded, total: (data.zones || []).length };
@@ -320,6 +491,7 @@
       '" data-home-bake-slot="' +
       z.id +
       '">' +
+      '<span class="hb-drift-tag">需重烤</span>' +
       img +
       sizeHtml +
       '<div class="hb-placeholder">' +
@@ -866,8 +1038,12 @@
 
   function applyWysiwygZones(rows, zones) {
     var byId = Object.create(null);
-    (zones || []).forEach(function (z) {
+    /* 优先用烤完当下的活节点；开烤前传入的 zones.el 可能已 stale */
+    markZones().forEach(function (z) {
       byId[z.id] = z;
+    });
+    (zones || []).forEach(function (z) {
+      if (z && z.id && !byId[z.id]) byId[z.id] = z;
     });
     var st = getState();
     var bag = ensureBakeBag(st);
@@ -875,9 +1051,13 @@
     var n = 0;
     (rows || []).forEach(function (row) {
       if (!row || !row.id || !row.url) return;
-      var z = byId[row.id];
+      var z = byId[row.id] || liveZoneById(row.id);
       var fp = z ? fpOf(z) : '';
-      if (fp) zoneFp[row.id] = fp;
+      if (!fp && z && z.id) {
+        z = liveZoneById(row.id);
+        fp = z ? fpOf(z) : '';
+      }
+      if (fp) rememberBakeFp(row.id, fp);
       zoneGuard[row.id] = {
         bytes: row.bytes,
         quality: row.quality,
@@ -905,6 +1085,12 @@
         };
       }
       paintSlot(row.id);
+      if (z && z.el) {
+        z.el.classList.remove('is-home-bake-drift');
+        z.el.removeAttribute('data-home-bake-drift-why');
+        var flagDone = z.el.querySelector(':scope > .home-bake-drift-flag');
+        if (flagDone) flagDone.remove();
+      }
       n += 1;
     });
     persistBakeMeta();
@@ -1047,6 +1233,7 @@
   }
 
   async function refresh() {
+    clearDriftMarks();
     var zones = markZones();
     var hy = { loaded: 0 };
     try {
@@ -1072,6 +1259,53 @@
     setTimeout(scheduleSync, 1200);
   }
 
+  /**
+   * 检查对齐：对比「当前设计楼层指纹」vs「上次烤图指纹」。
+   * 标左侧楼层 + 右侧槽；真截本身仍会先摆正对照，不必再点旧「对齐」。
+   */
+  async function checkAlign() {
+    clearDriftMarks();
+    setStatus('检查对齐中…');
+    var zones = markZones();
+    try {
+      await hydrateFromDisk();
+    } catch (_e) { /* ignore */ }
+    buildTwinSlots(zones);
+    syncTwinLayout();
+    var drifted = [];
+    zones.forEach(function (z) {
+      var info = driftInfo(z);
+      if (!info.drift) return;
+      drifted.push({ z: z, info: info });
+      applyDriftMark(z, info);
+    });
+    scheduleSync();
+    setTimeout(scheduleSync, 400);
+    var tip = '（指纹：文案/图址；纯字色或只改取景可能漏检）';
+    if (!drifted.length) {
+      setStatus(
+        '检查对齐：' + zones.length + ' 区相对上次烤图均齐 · 无需重烤 · ' + tip
+      );
+      return;
+    }
+    var names = drifted
+      .map(function (row) {
+        return (row.z.label || row.z.id) + '（' + row.info.why + '）';
+      })
+      .join('、');
+    setStatus(
+      '检查对齐：' +
+        drifted.length +
+        '/' +
+        zones.length +
+        ' 区可能未齐 → ' +
+        names +
+        ' · 左侧橙标 / 右侧槽已标 · 请「真截本端全部」或单区生成 · ' +
+        tip,
+      true
+    );
+  }
+
   function bindUi() {
     var twin = document.getElementById('homeBakeTwin');
     if (twin && twin.dataset.bound !== '1') {
@@ -1081,7 +1315,7 @@
         if (!(t instanceof Element)) return;
         var act = t.getAttribute('data-home-bake-act');
         if (act === 'all') bakeAll();
-        if (act === 'sync') refresh();
+        if (act === 'sync' || act === 'check') checkAlign();
         var one = t.getAttribute('data-home-bake-one');
         if (one) bakeOne(one);
         var dl = t.getAttribute('data-home-bake-dl');
@@ -1107,8 +1341,8 @@
         '<div class="home-bake-foot">' +
         '<span class="home-bake-foot-title">切图双胞胎 · 自动保存</span>' +
         '<span class="home-bake-toolbar">' +
-        '<button type="button" data-home-bake-act="sync">对齐</button>' +
-        '<button type="button" data-home-bake-act="all">真截本端全部</button>' +
+        '<button type="button" data-home-bake-act="check" title="对比设计与上次烤图：标出可能未齐的楼层（不烤图）">检查对齐</button>' +
+        '<button type="button" data-home-bake-act="all" title="先摆正对照，再真截本端全部楼层">真截本端全部</button>' +
         '</span>' +
         '<p class="home-bake-status" id="homeBakeStatus"></p>' +
         '</div>';
@@ -1122,6 +1356,17 @@
       lab.textContent = '切图对照 · 340';
       twin.insertBefore(lab, twin.firstChild);
     }
+    /* 旧「对齐」→「检查对齐」 */
+    var syncBtn =
+      twin.querySelector('[data-home-bake-act="sync"]') ||
+      twin.querySelector('[data-home-bake-act="check"]');
+    if (syncBtn) {
+      syncBtn.setAttribute('data-home-bake-act', 'check');
+      syncBtn.textContent = '检查对齐';
+      syncBtn.title = '对比设计与上次烤图：标出可能未齐的楼层（不烤图）';
+    }
+    var allBtn = twin.querySelector('[data-home-bake-act="all"]');
+    if (allBtn) allBtn.title = '先摆正对照，再真截本端全部楼层';
   }
 
   function afterRender() {
@@ -1148,6 +1393,7 @@
     init: init,
     afterRender: afterRender,
     refresh: refresh,
+    checkAlign: checkAlign,
     bakeOne: bakeOne,
     bakeAll: bakeAll,
     side: side

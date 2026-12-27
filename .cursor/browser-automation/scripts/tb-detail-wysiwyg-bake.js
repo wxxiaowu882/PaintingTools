@@ -29,6 +29,13 @@ const URL_PREFIX = '/自用工具文件_不部署/设计方案确认/drafts/expo
 const CONFIRM_REL =
   '自用工具文件_不部署/设计方案确认/淘宝宝贝_主图与详情_确认_2026-11-09.html';
 
+/** 详情切区并发页数：默认 2，最大 3（每页独立真截，避免同页裁窗互抢） */
+function detailBakeConcurrency() {
+  const n = Number(process.env.TB_DETAIL_BAKE_CONCURRENCY);
+  if (Number.isFinite(n) && n >= 1) return Math.min(3, Math.max(1, Math.floor(n)));
+  return 2;
+}
+
 /**
  * 试点品 canonical id（确认页 PRODUCTS.id 原样）。
  * sanitize 会先小写再映回：避免 customDep → customdep 导致白名单/Tab/?p= 全挂。
@@ -156,6 +163,58 @@ async function bakeDetailWysiwyg(opts) {
 
   const wantDetail = kind === 'detail' || kind === 'all';
   const wantMains = kind === 'mains' || kind === 'all';
+
+  /* 真实进度：按已完成切区/主图计数；供页面轮询，勿用假脉动条 */
+  let progDone = 0;
+  let progTotal = 0;
+  const emitProgress = (patch) => {
+    if (typeof opts.onProgress !== 'function') return;
+    const total = Math.max(1, progTotal || Number(patch && patch.total) || 1);
+    const done = Math.max(0, progDone);
+    const pct = Math.max(
+      0,
+      Math.min(99, Math.round((100 * done) / total))
+    );
+    try {
+      opts.onProgress(
+        Object.assign(
+          {
+            phase: 'running',
+            done,
+            total,
+            pct,
+            current: '',
+            message: ''
+          },
+          patch || {},
+          {
+            done: patch && patch.done != null ? patch.done : done,
+            total: patch && patch.total != null ? patch.total : total,
+            pct:
+              patch && patch.pct != null
+                ? patch.pct
+                : patch && patch.done != null && patch.total != null
+                  ? Math.max(
+                      0,
+                      Math.min(
+                        99,
+                        Math.round((100 * Number(patch.done)) / Math.max(1, Number(patch.total)))
+                      )
+                    )
+                  : pct
+          }
+        )
+      );
+    } catch (_eProg) { /* ignore */ }
+  };
+
+  emitProgress({
+    phase: 'launch',
+    done: 0,
+    total: 1,
+    pct: 1,
+    message: '正在启动真截浏览器…'
+  });
 
   const browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
@@ -444,34 +503,121 @@ async function bakeDetailWysiwyg(opts) {
 
   try {
     if (wantDetail) {
-      const { context, page } = await openConfirmPage(dprDetail, 'detail');
+      const concurrency = detailBakeConcurrency();
+      emitProgress({
+        phase: 'open-detail',
+        message:
+          '另开真截浏览器进预览（不是你眼前这页）· 并发 ' +
+          concurrency +
+          ' 路…',
+        pct: 2
+      });
+      const sessions = [];
+      sessions.push(await openConfirmPage(dprDetail, 'detail'));
       try {
         let zoneIds = Array.isArray(opts.zoneIds)
           ? opts.zoneIds.map(sanitizeZoneId).filter(Boolean)
           : null;
         if (!zoneIds || !zoneIds.length) {
-          zoneIds = await page.evaluate((id) => {
+          zoneIds = await sessions[0].page.evaluate((id) => {
             const list = window.__tbConfirmExport.listDetailZones(id) || [];
             return list.map((z) => z.id).filter(Boolean);
           }, product);
         }
 
-        /* 开批只重测一次切带，整批共用同一套 bandTop（段间不回流） */
-        await page.evaluate((pid) => {
-          try {
-            if (typeof bakeRemeasureBands === 'function') bakeRemeasureBands(pid);
-            else if (typeof bakeCollectZones === 'function') {
-              if (typeof _bakeZonesCache !== 'undefined') {
-                _bakeZonesCache = bakeCollectZones(pid);
-              }
-            }
-          } catch (_e) { /* ignore */ }
-          try {
-            clearTimeout(window._bakeSyncTimer);
-          } catch (_e2) { /* ignore */ }
-        }, product);
+        /* 总数先按详情区；主图段再补上条数 */
+        progTotal = zoneIds.length + (wantMains ? 10 : 0);
+        progDone = 0;
+        emitProgress({
+          phase: 'detail',
+          done: 0,
+          total: progTotal,
+          message:
+            '详情切区 0/' +
+            zoneIds.length +
+            ' · 并发' +
+            concurrency +
+            (wantMains ? '（主图稍后）' : '')
+        });
 
-        for (const zid of zoneIds) {
+        async function remeasureDetailBands(page) {
+          await page.evaluate((pid) => {
+            try {
+              if (typeof bakeRemeasureBands === 'function') bakeRemeasureBands(pid);
+              else if (typeof bakeCollectZones === 'function') {
+                if (typeof _bakeZonesCache !== 'undefined') {
+                  _bakeZonesCache = bakeCollectZones(pid);
+                }
+              }
+            } catch (_e) { /* ignore */ }
+            try {
+              clearTimeout(window._bakeSyncTimer);
+            } catch (_e2) { /* ignore */ }
+          }, product);
+        }
+
+        await remeasureDetailBands(sessions[0].page);
+
+        /* 额外真截页并行打开（每页独立裁窗，才能真并发） */
+        if (concurrency > 1 && zoneIds.length > 1) {
+          const extra = await Promise.all(
+            Array.from({ length: concurrency - 1 }, () =>
+              openConfirmPage(dprDetail, 'detail')
+            )
+          );
+          for (let ei = 0; ei < extra.length; ei++) {
+            sessions.push(extra[ei]);
+            await remeasureDetailBands(extra[ei].page);
+          }
+        }
+
+        async function restoreDetailCrop(page) {
+          try {
+            await page.evaluate(() => {
+              const phone = document.getElementById('detailFrame');
+              const clipEl =
+                (phone && phone.querySelector('.detail-design-clip')) ||
+                document.querySelector('.detail-design-clip');
+              const detail = clipEl && clipEl.querySelector('.detail');
+              const r = window.__tbBakeCropRestore;
+              window.__tbBakeCropLock = false;
+              if (clipEl && r) {
+                clipEl.style.height = r.clipHeight || '';
+                clipEl.style.overflow = r.clipOverflow || '';
+                if (r.clipWidth != null) clipEl.style.width = r.clipWidth;
+              }
+              if (detail && r) {
+                detail.style.transform = r.detailTransform || '';
+                if (r.detailWebkitTransform != null) {
+                  detail.style.webkitTransform = r.detailWebkitTransform;
+                }
+              }
+              window.__tbBakeCropRestore = null;
+              try {
+                if (typeof applyDetailDisplayScale === 'function') {
+                  applyDetailDisplayScale();
+                }
+              } catch (_e) { /* ignore */ }
+            });
+            await clearBakeBandMarker(page);
+          } catch (_eEnd) { /* ignore */ }
+        }
+
+        let zoneCursor = 0;
+        async function shootOneDetailZone(page, zid, zi) {
+          emitProgress({
+            phase: 'detail',
+            current: zid,
+            message:
+              '详情切区 ' +
+              (zi + 1) +
+              '/' +
+              zoneIds.length +
+              ' · ' +
+              zid,
+            done: progDone,
+            total: progTotal
+          });
           await page.evaluate(async (id) => {
             const root = document.querySelector('#detailFrame .detail');
             if (!root) return;
@@ -665,7 +811,15 @@ async function bakeDetailWysiwyg(opts) {
                     (clip && clip.error) ||
                     'missing-dom'
                 });
-                continue;
+                progDone += 1;
+                emitProgress({
+                  phase: 'detail',
+                  current: zid,
+                  done: progDone,
+                  total: progTotal,
+                  message: '详情切区失败 ' + progDone + '/' + zoneIds.length + ' · ' + zid
+                });
+                return;
               }
               await loc.scrollIntoViewIfNeeded();
               await page.waitForTimeout(120);
@@ -703,42 +857,72 @@ async function bakeDetailWysiwyg(opts) {
             via,
             clip: clipInfo
           });
-        }
-        try {
-          await page.evaluate(() => {
-            const phone = document.getElementById('detailFrame');
-            const clipEl =
-              (phone && phone.querySelector('.detail-design-clip')) ||
-              document.querySelector('.detail-design-clip');
-            const detail = clipEl && clipEl.querySelector('.detail');
-            const r = window.__tbBakeCropRestore;
-            window.__tbBakeCropLock = false;
-            if (clipEl && r) {
-              clipEl.style.height = r.clipHeight || '';
-              clipEl.style.overflow = r.clipOverflow || '';
-              if (r.clipWidth != null) clipEl.style.width = r.clipWidth;
-            }
-            if (detail && r) {
-              detail.style.transform = r.detailTransform || '';
-              if (r.detailWebkitTransform != null) {
-                detail.style.webkitTransform = r.detailWebkitTransform;
-              }
-            }
-            window.__tbBakeCropRestore = null;
-            try {
-              if (typeof applyDetailDisplayScale === 'function') {
-                applyDetailDisplayScale();
-              }
-            } catch (_e) { /* ignore */ }
+          progDone += 1;
+          emitProgress({
+            phase: 'detail',
+            current: zid,
+            done: progDone,
+            total: progTotal,
+            message:
+              '详情切区已完成 ' +
+              progDone +
+              '/' +
+              zoneIds.length +
+              ' · ' +
+              zid
           });
-          await clearBakeBandMarker(page);
-        } catch (_eEnd) { /* ignore */ }
+        }
+
+        async function detailWorker(session) {
+          const page = session.page;
+          while (true) {
+            const zi = zoneCursor++;
+            if (zi >= zoneIds.length) break;
+            try {
+              await shootOneDetailZone(page, zoneIds[zi], zi);
+            } catch (eZone) {
+              console.warn('[bake] zone fail', zoneIds[zi], eZone && eZone.message);
+              progDone += 1;
+              out.push({
+                id: zoneIds[zi],
+                ok: false,
+                error: (eZone && eZone.message) || String(eZone)
+              });
+              emitProgress({
+                phase: 'detail',
+                current: zoneIds[zi],
+                done: progDone,
+                total: progTotal,
+                message:
+                  '详情切区异常 ' +
+                  progDone +
+                  '/' +
+                  zoneIds.length +
+                  ' · ' +
+                  zoneIds[zi]
+              });
+            }
+          }
+          await restoreDetailCrop(page);
+        }
+
+        await Promise.all(sessions.map((s) => detailWorker(s)));
       } finally {
-        await context.close();
+        for (let si = 0; si < sessions.length; si++) {
+          try {
+            await sessions[si].context.close();
+          } catch (_eClose) { /* ignore */ }
+        }
       }
     }
 
     if (wantMains) {
+      emitProgress({
+        phase: 'open-mains',
+        message: '另开真截浏览器进主图编辑（不是你眼前这页）…',
+        done: progDone,
+        total: Math.max(progTotal, progDone + 1)
+      });
       const { context, page } = await openConfirmPage(dprMains, 'mains');
       try {
         let mainKeys = Array.isArray(opts.mainKeys) ? opts.mainKeys : null;
@@ -754,9 +938,39 @@ async function bakeDetailWysiwyg(opts) {
           }, product);
         }
 
-        for (const mk of mainKeys) {
+        /* 用真实主图张数修正总数（去掉先前占位 10） */
+        const detailDone = wantDetail ? progDone : 0;
+        progTotal = detailDone + mainKeys.length;
+        if (!wantDetail) {
+          progDone = 0;
+          progTotal = mainKeys.length;
+        }
+        emitProgress({
+          phase: 'mains',
+          done: progDone,
+          total: progTotal,
+          message: '主图 0/' + mainKeys.length
+        });
+
+        for (let mi = 0; mi < mainKeys.length; mi++) {
+          const mk = mainKeys[mi];
           const mKind = mk.kind === 'main34' ? 'main34' : 'main';
           const key = String(mk.key);
+          emitProgress({
+            phase: 'mains',
+            current: mKind + '-' + key,
+            done: progDone,
+            total: progTotal,
+            message:
+              '主图 ' +
+              (mi + 1) +
+              '/' +
+              mainKeys.length +
+              ' · ' +
+              mKind +
+              ' #' +
+              key
+          });
           const prepared = await page.evaluate(
             ({ key: k, kind: kd }) => {
               if (
@@ -776,53 +990,121 @@ async function bakeDetailWysiwyg(opts) {
               ok: false,
               error: (prepared && prepared.error) || 'prepare-fail'
             });
+            progDone += 1;
+            emitProgress({
+              phase: 'mains',
+              done: progDone,
+              total: progTotal,
+              message: '主图失败 ' + progDone + '/' + progTotal
+            });
             continue;
           }
           const hostSel = '[data-wysiwyg-main-host="' + prepared.hostId + '"]';
-          await page.waitForSelector(hostSel, { timeout: 15000 });
-          await page.waitForTimeout(200);
-          const buf = await page.locator(hostSel).screenshot(shotOpts());
-          await page.evaluate((hid) => {
-            if (
-              window.__tbConfirmExport &&
-              typeof window.__tbConfirmExport.teardownMainBakeHost === 'function'
-            ) {
-              window.__tbConfirmExport.teardownMainBakeHost(hid);
-            }
-          }, prepared.hostId);
+          try {
+            /*
+             * 用 attached 而非 visible：超大 fixed 宿主偶发「日志已 visible 仍等可见超时」。
+             * 单张失败不拖垮整单，便于断点后续烤。
+             */
+            await page.waitForSelector(hostSel, {
+              state: 'attached',
+              timeout: 60000
+            });
+            await page.waitForTimeout(200);
+            const buf = await page.locator(hostSel).first().screenshot(shotOpts());
+            await page.evaluate((hid) => {
+              if (
+                window.__tbConfirmExport &&
+                typeof window.__tbConfirmExport.teardownMainBakeHost === 'function'
+              ) {
+                window.__tbConfirmExport.teardownMainBakeHost(hid);
+              }
+            }, prepared.hostId);
 
-          const bid = sanitizeZoneId(prepared.bid);
-          /* 主图官方 ≤20MB；高质量 JPG，不因主图体积提示拆详情区 */
-          const written = await writeGuardedJpeg(dir, bid, buf, {
-            surface: 'detail',
-            maxBytes: 20 * 1024 * 1024,
-            maxBandH: 100000,
-            splitOnOver: false
-          });
-          const url =
-            URL_PREFIX +
-            '/' +
-            encodeURIComponent(product) +
-            '/detail/' +
-            encodeURIComponent(written.fileName);
-          out.push({
-            id: bid,
-            kind: mKind,
-            key,
-            fileName: written.fileName,
-            url,
-            bytes: written.bytes,
-            quality: written.quality,
-            width: written.width,
-            height: written.height,
-            overBytes: written.overBytes,
-            overHeight: false,
-            needSplit: false,
-            maxBytes: written.maxBytes,
-            sizeLabel: written.sizeLabel,
-            via: 'main-host-shot',
-            exportPx: { w: prepared.w, h: prepared.h }
-          });
+            const bid = sanitizeZoneId(prepared.bid);
+            /* 主图官方 ≤20MB；高质量 JPG，不因主图体积提示拆详情区 */
+            const written = await writeGuardedJpeg(dir, bid, buf, {
+              surface: 'detail',
+              maxBytes: 20 * 1024 * 1024,
+              maxBandH: 100000,
+              splitOnOver: false
+            });
+            const url =
+              URL_PREFIX +
+              '/' +
+              encodeURIComponent(product) +
+              '/detail/' +
+              encodeURIComponent(written.fileName);
+            out.push({
+              id: bid,
+              kind: mKind,
+              key,
+              fileName: written.fileName,
+              url,
+              bytes: written.bytes,
+              quality: written.quality,
+              width: written.width,
+              height: written.height,
+              overBytes: written.overBytes,
+              overHeight: false,
+              needSplit: false,
+              maxBytes: written.maxBytes,
+              sizeLabel: written.sizeLabel,
+              via: 'main-host-shot',
+              exportPx: { w: prepared.w, h: prepared.h }
+            });
+            progDone += 1;
+            emitProgress({
+              phase: 'mains',
+              current: bid,
+              done: progDone,
+              total: progTotal,
+              message:
+                '主图已完成 ' +
+                (mi + 1) +
+                '/' +
+                mainKeys.length +
+                ' · ' +
+                bid
+            });
+          } catch (eMain) {
+            console.warn(
+              '[bake] main fail',
+              mKind,
+              key,
+              eMain && eMain.message
+            );
+            try {
+              await page.evaluate((hid) => {
+                if (
+                  window.__tbConfirmExport &&
+                  typeof window.__tbConfirmExport.teardownMainBakeHost ===
+                    'function'
+                ) {
+                  window.__tbConfirmExport.teardownMainBakeHost(hid);
+                }
+              }, prepared.hostId);
+            } catch (_eTd) { /* ignore */ }
+            out.push({
+              id: prepared.bid || product + '-m-' + key,
+              kind: mKind,
+              key,
+              ok: false,
+              error: (eMain && eMain.message) || String(eMain)
+            });
+            progDone += 1;
+            emitProgress({
+              phase: 'mains',
+              done: progDone,
+              total: progTotal,
+              message:
+                '主图失败 ' +
+                (mi + 1) +
+                '/' +
+                mainKeys.length +
+                ' · ' +
+                ((eMain && eMain.message) || 'error')
+            });
+          }
         }
       } finally {
         await context.close();
@@ -831,6 +1113,14 @@ async function bakeDetailWysiwyg(opts) {
   } finally {
     await browser.close();
   }
+
+  emitProgress({
+    phase: 'done',
+    done: progTotal || progDone,
+    total: progTotal || progDone || 1,
+    pct: 100,
+    message: '真截完成，正在回写对照…'
+  });
 
   return {
     ok: true,

@@ -411,9 +411,22 @@
     /* 普通长图空槽预览隐藏；规格比例板自带透明框，不靠空槽占位 */
     body.preview-detail .dyn-pic:not(.yue-spec-prop-unit) .pic-slot:not(.has-img),
     body.preview-detail .view-toggle,
-    body.preview-detail .dyn-pic:not(.yue-spec-prop-unit):has(.pic-slot:not(.has-img)),
+    /*
+      无图且无文 → 整卡藏（避免空壳）。
+      有文无图 → 整卡保留，只藏空槽，预览/烤图出纯文。
+      同时认 .is-text-only 与 :has(.annot:not(.is-empty))：打字中未整页重渲也能过预览。
+      勿再无条件 :has(.pic-slot:not(.has-img)) 整卡 display:none（会把写好的图说一起吃掉）。
+    */
+    body.preview-detail .dyn-pic:not(.yue-spec-prop-unit):has(.pic-slot:not(.has-img)):not(.is-text-only):not(:has(.annot:not(.is-empty))),
     body.preview-detail .overview-card:has(.ov-slot:not(.has-img)) {
       display: none !important;
+    }
+    /* 纯文卡：预览里图说当正文，勿再露编辑壳边距感 */
+    body.preview-detail .dyn-pic.is-text-only {
+      margin-bottom: 0;
+    }
+    body.preview-detail .dyn-pic.is-text-only .annot {
+      margin: 0;
     }
     body.preview-detail .layout {
       grid-template-columns: 1fr;
@@ -441,6 +454,29 @@
     }
     body.preview-detail .dyn-pic .pic-slot {
       height: var(--dyn-view-h, auto);
+    }
+    /*
+      Pro · 进品详情：嵌在介绍正文里的安静下划线（勿做整块按钮条，免喧宾夺主）。
+      确认页 data-pro-goto 切 Tab；上架请挂真实关联宝贝/热区。
+    */
+    .pro-inline-goto {
+      color: #e6d4ae;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+      text-decoration-color: rgba(203, 184, 146, 0.75);
+      cursor: pointer;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pro-inline-goto:hover {
+      color: #f0e2c0;
+      text-decoration-color: rgba(240, 226, 192, 0.95);
+    }
+    body.preview-detail .pro-inline-goto {
+      color: #e2d0a8;
+      pointer-events: auto;
     }
     /* 预览：有字说明不要编辑态 min-height；排版盒本身见「买家可见排版唯一口径」 */
     body.preview-detail .annot textarea,
@@ -690,6 +726,95 @@
       font-size: 12px;
       min-height: 1.2em;
     }
+    /* 全部重新生成：进度条（烤图中强制可见；可取消） */
+    .bake-twin-progress {
+      display: none;
+      flex: 1 1 100%;
+      margin: 2px 0 0;
+      padding: 8px 10px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(203, 184, 146, 0.28);
+      background: rgba(18, 15, 12, 0.92);
+      box-sizing: border-box;
+    }
+    body.is-bake-running .bake-twin-progress,
+    .bake-twin-progress:not([hidden]) {
+      display: block !important;
+    }
+    body.preview-detail.has-bake-twin .bake-twin-dock .bake-twin-progress {
+      visibility: visible !important;
+    }
+    body.is-bake-running .bake-twin-toolbar button:not([data-bake-act="cancel"]) {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .bake-prog-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 6px;
+    }
+    .bake-prog-phase {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: rgba(250, 240, 220, 0.95);
+      font-weight: 500;
+    }
+    .bake-prog-elapsed {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(203, 184, 146, 0.75);
+      margin-right: auto;
+    }
+    .bake-prog-cancel {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      border: 1px solid rgba(196, 137, 90, 0.65);
+      background: rgba(48, 28, 18, 0.95);
+      color: rgba(255, 220, 190, 0.98);
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .bake-prog-cancel:hover {
+      border-color: rgba(220, 160, 100, 0.9);
+      background: rgba(64, 36, 22, 0.98);
+    }
+    .bake-prog-cancel:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+    .bake-prog-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bake-prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(143, 175, 122, 0.85), rgba(203, 184, 146, 0.95));
+      transition: width 0.28s ease;
+    }
+    .bake-prog-fill.is-pulse {
+      width: 36% !important;
+      transition: none;
+      animation: bake-prog-slide 1.5s ease-in-out infinite;
+    }
+    @keyframes bake-prog-slide {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
+    .bake-prog-detail {
+      margin: 6px 0 0;
+      font-size: 11px;
+      line-height: 1.45;
+      color: rgba(200, 190, 170, 0.88);
+      min-height: 1.2em;
+    }
     body.preview-detail.has-bake-twin #bakeTwinPhone .bt-placeholder,
     body.preview-detail.has-bake-twin #bakeTwinPhone .bt-actions {
       display: flex !important;
@@ -751,6 +876,52 @@
     .bake-twin-slot.is-busy {
       outline: 2px solid rgba(203,184,146,0.7);
       outline-offset: -2px;
+    }
+    /* 检查对齐：相对上次烤图指纹漂移 */
+    .bake-twin-slot.is-drift {
+      box-shadow: inset 0 0 0 2px rgba(196,137,90,0.95), inset 2px 0 0 rgba(220,160,100,1);
+    }
+    .bake-twin-slot .bt-drift-tag {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 4;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: #1a120c;
+      background: rgba(240, 200, 150, 0.95);
+      border-radius: 3px;
+      padding: 2px 7px;
+      pointer-events: none;
+    }
+    .bake-twin-slot.is-drift .bt-drift-tag { display: block; }
+    .bake-twin-slot.is-drift.is-ready .bt-placeholder {
+      opacity: 1;
+      pointer-events: auto;
+      background: rgba(40, 24, 12, 0.55);
+    }
+    [data-bake-id].is-bake-drift {
+      outline: 2px solid rgba(196, 137, 90, 0.95);
+      outline-offset: -2px;
+      box-shadow: inset 0 0 0 1px rgba(196, 137, 90, 0.4);
+    }
+    [data-bake-id].is-bake-drift > .bake-drift-flag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 20;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: #1a120c;
+      background: rgba(240, 200, 150, 0.95);
+      border-radius: 3px;
+      padding: 3px 8px;
+      pointer-events: none;
+      max-width: calc(100% - 16px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .bake-twin-slot img {
       display: block;
@@ -2816,6 +2987,10 @@
     .phone:not(.is-pc) .detail > .block.visual {
       padding-left: 0;
       padding-right: 0;
+    }
+    /* 店长推荐：顶留白给阶段金线（盖过上面 .block 的 12px） */
+    .phone:not(.is-pc) .detail > .block.shop-rec {
+      padding-top: 20px;
     }
     .phone:not(.is-pc) .detail > .block.important {
       padding: 12px var(--tb-detail-pad-x, 6px) 14px;
@@ -6182,6 +6357,30 @@
       background: rgba(203,184,146,0.08);
     }
     /* —— 店长推荐（C4 · 系列导航改版）—— */
+    /* 标题上居中金线：阶段收束；下留白 ≥ 上段气口（高级感） */
+    .block.shop-rec {
+      /* 块顶略多一点，让金线离上一段更从容 */
+      padding-top: 20px;
+    }
+    .shop-rec .shop-rec-stage-rule {
+      display: block;
+      width: 52%;
+      max-width: 180px;
+      height: 1.5px;
+      /* 上 12 / 下 36：线到标题的空不少于线到上方文案的观感 */
+      margin: 12px auto 36px;
+      padding: 0;
+      border: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(203, 184, 146, 0.35) 14%,
+        rgba(236, 214, 162, 0.95) 50%,
+        rgba(203, 184, 146, 0.35) 86%,
+        transparent 100%
+      );
+      box-shadow: 0 0 8px rgba(203, 184, 146, 0.28);
+    }
     /* ①②③ + Pro 同框：Pro 作合辑收束，一眼看出「含上面」 */
     .shop-rec .shop-rec-pack {
       margin: 0 0 14px;
@@ -6260,17 +6459,20 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.45);
       pointer-events: none;
     }
+    /* 课预告：半档抬亮（仍虚线、弱于现货芯片） */
     .shop-rec .shop-rec-chip.weak {
       border-style: dashed;
-      border-color: rgba(255,255,255,0.12);
-      color: rgba(243,241,236,0.55);
-      font-size: 12px;
+      border-color: rgba(203, 184, 146, 0.32);
+      background: rgba(203, 184, 146, 0.04);
+      color: rgba(232, 220, 198, 0.78);
+      font-size: 13px;
     }
     .shop-rec .shop-rec-chip.weak small {
       display: block;
-      margin-top: 2px;
-      font-size: 10px;
-      color: rgba(243,241,236,0.38);
+      margin-top: 3px;
+      font-size: 11px;
+      color: rgba(203, 184, 146, 0.55);
+      letter-spacing: 0.04em;
     }
     .shop-rec .shop-rec-pro {
       margin: 0;
@@ -6325,14 +6527,30 @@
       font-size: 15px;
       padding: 12px 8px;
     }
-    .shop-rec .shop-rec-svc {
-      margin: 4px 0 0;
-      padding-top: 12px;
-      border-top: 1px dashed rgba(255,255,255,0.12);
+    /* 课预告 / 定制：分区小标题半档抬亮（不动①②③主货 lab） */
+    .shop-rec .shop-rec-course .shop-rec-lab,
+    .shop-rec .shop-rec-svc .shop-rec-lab,
+    .shop-rec .shop-rec-tail .shop-rec-lab {
+      color: rgba(203, 184, 146, 0.72);
+      font-size: 12px;
+      letter-spacing: 0.06em;
     }
+    .shop-rec .shop-rec-course {
+      margin-top: 6px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(203, 184, 146, 0.18);
+    }
+    .shop-rec .shop-rec-svc {
+      margin: 8px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid rgba(203, 184, 146, 0.18);
+    }
+    /* 约画：贴近常规芯片，仍弱于 Pro */
     .shop-rec .shop-rec-chip.svc {
-      border-color: rgba(255,255,255,0.14);
-      color: rgba(243,241,236,0.78);
+      border-color: rgba(203, 184, 146, 0.42);
+      background: rgba(203, 184, 146, 0.05);
+      color: rgba(232, 220, 198, 0.9);
+      letter-spacing: 0.06em;
     }
     /* 手机用竖排 course/svc；PC 才开尾栏，避免两端各画一份叠出 */
     .shop-rec .shop-rec-tail { display: none; }
@@ -6376,14 +6594,14 @@
       margin-top: 0;
     }
     .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-tail-cell {
-      border: 1px solid rgba(255,255,255,0.08);
+      border: 1px solid rgba(203, 184, 146, 0.22);
       border-radius: 10px;
       padding: 12px 14px;
-      background: rgba(255,255,255,0.02);
+      background: rgba(203, 184, 146, 0.035);
     }
     .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-tail-cell.is-svc {
-      border-style: dashed;
-      border-color: rgba(255,255,255,0.14);
+      border-style: solid;
+      border-color: rgba(203, 184, 146, 0.28);
     }
     .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-lab { margin: 0 0 8px; }
     .phone.is-pc .shop-rec .shop-rec-tail .shop-rec-chip.weak { font-size: 13px; }
@@ -7437,6 +7655,35 @@
       { id: 'tools', bh: '货 · 三工具', title: '三工具' },
       { id: 'term', bh: '单拍或 Pro', title: '只缺一件就单拍；想一次收齐再看 Pro' }
     ];
+    /**
+     * Pro 介绍正文里的进品短语 → 确认页切 Tab（上架再挂真实关联）。
+     * 只嵌在「｢房间｣按知识体系排开」之后各段 hint，每段一次；勿做整块按钮条。
+     */
+    const PRO_INLINE_GOTO_PHRASES = [
+      { phrase: '「视觉领悟·基础」详情', pid: 'vb' },
+      { phrase: '「视觉领悟·人像」详情', pid: 'vp' },
+      { phrase: '「静物写生室」详情', pid: 'geo' },
+      { phrase: '「肖像写生室」详情', pid: 'port' },
+      { phrase: '「晓阶」详情', pid: 'jie' },
+      { phrase: '「晓色」详情', pid: 'se' },
+      { phrase: '「晓摹」详情', pid: 'mu' }
+    ];
+    function wrapProInlineGotoHtml(raw) {
+      let s = String(raw == null ? '' : raw);
+      if (!s) return s;
+      if (/pro-inline-goto/.test(s)) return s;
+      PRO_INLINE_GOTO_PHRASES.forEach((row) => {
+        const phrase = row.phrase;
+        if (!phrase || s.indexOf(phrase) < 0) return;
+        const chip = '<span class="pro-inline-goto" contenteditable="false" data-pro-goto="'
+          + row.pid
+          + '">'
+          + phrase
+          + '</span>';
+        s = s.split(phrase).join(chip);
+      });
+      return s;
+    }
     /* 约画·主品：六段骨架用长图区；规格交错图文 + 过程视频分槽 */
     const CUSTOM_REGIONS = [
       { id: 'identity', bh: '① 身份开场', title: '童画师吴晓 · 手绘儿童与人物肖像定制' },
@@ -7998,8 +8245,8 @@
     const PRO_MODULE_ORDER = MODULE_PRESET_PRO.map((m) => m.id);
     const SE_NARRATIVE_V = 5;
     const MU_NARRATIVE_V = 1;
-    /** 7：版权后接「当前宝贝及店长推荐 + 说明与注意」；旧补充/搭配/售后默认关 */
-    const PRO_NARRATIVE_V = 7;
+    /** 8：规模段介绍正文内嵌「…详情」进品链（去整块按钮条）；旧短 hint 指纹换新 */
+    const PRO_NARRATIVE_V = 8;
     function orderProModules(list) {
       const drop = {
         thinlist: 1,
@@ -8267,6 +8514,80 @@
     const SHOP_REC_PIDS = { geo: 1, port: 1, jie: 1, se: 1, mu: 1, vb: 1, vp: 1, pro: 1 };
     const SHOP_NOTE_H3 = '重要说明（看完再拍）';
     const SHOP_NOTE_COPY_V = 2;
+    /** 3：取消 lead 副标；标题上金线分隔；仍剥旧散落「如果您还想了解…」句 */
+    const SHOP_REC_LEAD_V = 3;
+    const SHOP_REC_BRIDGE_FP =
+      /如果您还想了解其它工具或学习资源[，,]?\s*请看下方的店长推荐。?/g;
+    function stripShopRecBridgeFragment(raw) {
+      const s0 = String(raw == null ? '' : raw);
+      if (!s0 || !/如果您还想了解其它工具或学习资源/.test(s0)) {
+        return { text: s0, changed: false };
+      }
+      let s = s0.replace(SHOP_REC_BRIDGE_FP, '');
+      s = s.replace(/(?:<br\s*\/?>|\n)+\s*$/gi, '');
+      s = s.replace(/^\s*(?:<br\s*\/?>|\n)+/gi, '');
+      s = s.replace(/(?:<br\s*\/?>){2,}/gi, '<br>');
+      s = s.replace(/\n{3,}/g, '\n\n');
+      s = s.replace(/[ \t\u00a0]+$/g, '').replace(/^[ \t\u00a0]+/g, '');
+      s = s.replace(/([…‥]){2,}/g, '…');
+      return { text: s, changed: s !== s0 };
+    }
+    /** 从脚注/图说剥旧承上启下长句（不整袋清空 detailText） */
+    function stripShopRecBridgeScattered(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      let changed = false;
+      const patchStr = (obj, key) => {
+        if (!obj || typeof obj !== 'object') return;
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) return;
+        const r = stripShopRecBridgeFragment(obj[key]);
+        if (r.changed) {
+          obj[key] = r.text;
+          changed = true;
+        }
+      };
+      if (bag.detailText && typeof bag.detailText === 'object') {
+        Object.keys(bag.detailText).forEach((k) => {
+          const blk = bag.detailText[k];
+          if (!blk || typeof blk !== 'object') return;
+          patchStr(blk, 'foot');
+          patchStr(blk, 'hint');
+          if (Array.isArray(blk.paras)) {
+            let hit = false;
+            const next = blk.paras.map((t) => {
+              const r = stripShopRecBridgeFragment(t);
+              if (r.changed) hit = true;
+              return r.text;
+            });
+            if (hit) {
+              blk.paras = next;
+              changed = true;
+            }
+          }
+        });
+      }
+      if (bag.regions && typeof bag.regions === 'object') {
+        Object.keys(bag.regions).forEach((rid) => {
+          const reg = bag.regions[rid];
+          const items = reg && Array.isArray(reg.items) ? reg.items : null;
+          if (!items) return;
+          items.forEach((it) => {
+            if (!it || typeof it !== 'object') return;
+            patchStr(it, 'caption');
+          });
+        });
+      }
+      return changed;
+    }
+    /** 不再展示推荐副标：有 lead 则删掉（不整袋清空 series） */
+    function clearShopRecLead(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText || typeof bag.detailText !== 'object') return false;
+      const series = bag.detailText.series;
+      if (!series || typeof series !== 'object') return false;
+      if (!Object.prototype.hasOwnProperty.call(series, 'lead')) return false;
+      delete series.lead;
+      return true;
+    }
     /** 各兑换码共用简洁四条；仅 Pro 首条点明合辑，避免与单品口径打架 */
     function shopNoteDefaultFor(pid) {
       const items = [
@@ -8415,6 +8736,16 @@
       } else if (!String(sn.h3 || '').trim()) {
         sn.h3 = SHOP_NOTE_H3;
         changed = true;
+      }
+      /* 推荐块：去副标文案；剥旧散落长句 */
+      if (bag.shopRecLeadV !== SHOP_REC_LEAD_V) {
+        if (clearShopRecLead(bag)) changed = true;
+        if (stripShopRecBridgeScattered(bag)) changed = true;
+        bag.shopRecLeadV = SHOP_REC_LEAD_V;
+        changed = true;
+      } else {
+        if (clearShopRecLead(bag)) changed = true;
+        if (stripShopRecBridgeScattered(bag)) changed = true;
       }
       return changed;
     }
@@ -8612,6 +8943,7 @@
           bag.modules = orderProModules(bag.modules && bag.modules.length ? bag.modules : defaultModulesFor('pro'));
           seedProMainBoxesIfEmpty(bag);
           repairProPsychePushedFingerprint(bag);
+          repairProInlineGotoHintsIfStale(bag);
           bag.proNarrativeV = PRO_NARRATIVE_V;
           dirty = true;
         } else {
@@ -8639,6 +8971,7 @@
           if (repairProPsychePushedFingerprint(bag)) dirty = true;
         }
         if (applyShopRecTailFlags(bag, 'pro')) dirty = true;
+        if (repairProInlineGotoHintsIfStale(bag)) dirty = true;
         if (repairProVisionExclusiveIfStale(bag)) dirty = true;
         if (repairVisionRingOrderInBag(bag)) dirty = true;
         if (dirty) {
@@ -8818,6 +9151,38 @@
         psy.paras = (DETAIL_DEFAULTS_PRO.psyche.paras || []).slice();
         changed = true;
       }
+      return changed;
+    }
+    /**
+     * 指纹修：规模段 hint 缺「…详情」短语 / 仍是旧按钮腔 → 换定稿（只改命中键的 hint，不整袋清空）
+     */
+    function repairProInlineGotoHintsIfStale(bag) {
+      if (!bag || typeof bag !== 'object') return false;
+      if (!bag.detailText || typeof bag.detailText !== 'object') return false;
+      const defs = DETAIL_DEFAULTS_PRO;
+      if (!defs) return false;
+      const rules = [
+        { key: 'region_courseBase', need: ['「视觉领悟·基础」详情'] },
+        { key: 'region_coursePort', need: ['「视觉领悟·人像」详情'] },
+        { key: 'region_desk', need: ['「静物写生室」详情', '「肖像写生室」详情'] },
+        { key: 'region_tools', need: ['「晓阶」详情', '「晓色」详情', '「晓摹」详情'] },
+        { key: 'region_term', need: ['回到上面各段'] }
+      ];
+      const staleTone = /想单独看透|这一路|点下面进详情|进其它品|进详情看/;
+      let changed = false;
+      rules.forEach((rule) => {
+        const good = defs[rule.key] && defs[rule.key].hint;
+        if (!good) return;
+        const blk = bag.detailText[rule.key];
+        if (!blk || typeof blk !== 'object') return;
+        if (!Object.prototype.hasOwnProperty.call(blk, 'hint')) return;
+        const plain = String(blk.hint || '').replace(/<[^>]+>/g, '');
+        const missing = rule.need.some((p) => plain.indexOf(p) < 0);
+        if (missing || staleTone.test(plain)) {
+          blk.hint = good;
+          changed = true;
+        }
+      });
       return changed;
     }
     /** 指纹修：课件「Pro 专属」→「亦可单拍」（视觉领悟已拆出单品；不整段清空 detailText） */
@@ -9717,32 +10082,44 @@
       region_courseBase: {
         bh: '规模 · 基础',
         h3: '视觉领悟 · 基础　约 80+ 间',
-        hint: '光影结构 → 透视 → 色彩 → 氛围 → 构图。\n按这条知识线排开的可进房间（可调灯、可转视角）。',
+        /* 口径对齐首页卡：光影·透视·色彩·氛围·构图；链嵌正文，勿另起按钮条 */
+        hint:
+          '光影、透视、色彩、氛围、构图——按这条线排开，大约八十多间可进的房间；灯和视角都能自己拧。\n' +
+          '若想了解这一组更完整的说明与买点，可点「视觉领悟·基础」详情。',
         foot: ''
       },
       region_coursePort: {
         bh: '规模 · 人像',
         h3: '视觉领悟 · 人像　110 间',
-        hint: '头骨·骨点·肌肉 3 间 · 五官 5 间——3D 结构房间（专攻结构，光影面板从简）。\n头部造型规律 102 间——外轮廓 / 明暗交界。\n合计人像理论房间 110。',
+        hint:
+          '头骨、骨点、肌肉、五官结构，再加上头部造型规律里的外轮廓与明暗交界——合计约一百一十间（结构房间光影面板从简）。\n' +
+          '若想了解人像这一组更完整的说明，可点「视觉领悟·人像」详情。',
         /* 原「下贴：…」生产备注已删；买家可读的边界句保留 */
         foot: '单拍写生室或三工具，不含本系列。'
       },
       region_desk: {
         bh: '规模 · 写生室',
         h3: '写生室　208 间',
-        hint: '静物写生 61 · 肖像写生 147。\n专门用来「练会」的房间。',
+        hint:
+          '专门用来「练会」的房间：静物写生约六十一间（网页 3D 练形体体积），肖像写生约一百四十七间（可转可调光的人像写生）。\n' +
+          '想分开了解某一间写生室，可点「静物写生室」详情，或点「肖像写生室」详情。',
         foot: ''
       },
       region_tools: {
         bh: '货 · 三工具',
         h3: '三工具',
-        hint: '晓阶、晓色、晓摹：把看见的再看准一点。\n此处不占主戏；店内可单看详情。',
+        hint:
+          '晓阶看色阶与网格起形，晓色帮着自动调色与练习、管颜料盒，晓摹用来应急起型、核对型准——都是把「看见的」再看准一点。\n' +
+          '想单独摸某一件，可点「晓阶」详情、「晓色」详情，或「晓摹」详情。',
         foot: ''
       },
       region_term: {
         bh: '单拍或 Pro',
         h3: '只缺一件就单拍；想一次收齐再看 Pro',
-        hint: '只缺一件：去店里看那一件就够（含视觉领悟·基础 / 人像）。\n想收齐写生室，并带上视觉领悟（基础 + 人像）与三工具：选 Pro。\n开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
+        hint:
+          '只缺一件：回到上面各段介绍里，点对应品名后的「…详情」就够（含视觉领悟·基础 / 人像）。\n' +
+          '想收齐写生室，并带上视觉领悟（基础 + 人像）与三工具：选本页 Pro。\n' +
+          '开通多久，以你拍下时选的为准。\n不含录播课包、不含约画。',
         foot: ''
       }
     };
@@ -12771,6 +13148,13 @@
           const wrap = ta.closest('.annot');
           if (wrap) wrap.classList.toggle('is-empty', blank);
           ta.classList.toggle('is-blank', blank);
+          /* 有文无图：标纯文卡，预览不整卡隐藏 */
+          const card = ta.closest('.dyn-pic');
+          if (card && !card.classList.contains('yue-spec-prop-unit')) {
+            const slot = card.querySelector('.pic-slot');
+            const hasMedia = !!(slot && slot.classList.contains('has-img'));
+            card.classList.toggle('is-text-only', !blank && !hasMedia);
+          }
         };
         const fitCapToContent = () => {
           const blank = isRich()
@@ -13211,6 +13595,23 @@
             });
             child.className = 'yue-inline-custom-link';
             child.setAttribute('data-yue-goto', 'custom');
+            child.setAttribute('contenteditable', 'false');
+            walk(child);
+            return;
+          }
+          /* Pro：介绍正文内嵌进品详情 */
+          if (tag === 'span' && child.classList && child.classList.contains('pro-inline-goto')) {
+            const goto = String(child.getAttribute('data-pro-goto') || '')
+              .trim()
+              .replace(/[^a-zA-Z0-9_-]/g, '')
+              .slice(0, 24);
+            [...child.attributes].forEach((a) => {
+              if (a.name !== 'class' && a.name !== 'data-pro-goto' && a.name !== 'contenteditable') {
+                child.removeAttribute(a.name);
+              }
+            });
+            child.className = 'pro-inline-goto';
+            if (goto) child.setAttribute('data-pro-goto', goto);
             child.setAttribute('contenteditable', 'false');
             walk(child);
             return;
@@ -14284,6 +14685,9 @@
         || item.mediaKind === 'video'
         || (has && /\.mp4(\?|#|$)/i.test(String(item.src || '')));
       const capPlain = String(plainFromMaybeHtml(item.caption || '')).trim();
+      /* 有文无媒体：预览/烤图当纯文卡（不整卡藏掉） */
+      const textOnly = !has && !!capPlain;
+      const textOnlyClass = textOnly ? ' is-text-only' : '';
       /* 有文案：随内容增高；空框：保留可拖编辑高度 */
       const capStyle = capPlain
         ? 'height:auto;min-height:0'
@@ -14292,9 +14696,9 @@
       const closeOv = (host && host.id === item.id) ? yueCloseOvHtml(pid) : '';
       if (isVideo) {
         return `
-        <div class="dyn-pic is-video-card" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
+        <div class="dyn-pic is-video-card${textOnlyClass}" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
           <div class="annot${capPlain ? '' : ' is-empty'}">
-            <label>视频说明（可选 · 写在片上方）</label>
+            <label>${textOnly ? '正文说明（可不挂视频 · 预览只出文字）' : '视频说明（可选 · 写在片上方）'}</label>
             <div class="cap-edit${capPlain ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：纯绘画过程" style="${capStyle}">${renderDetailRichHtml('paras', item.caption || '')}</div>
           </div>
           <div class="pic-slot is-video${has ? ' has-img' : ''}" data-kind="region" data-media="video" data-region="${esc(rid)}" data-key="${esc(item.id)}" data-label="过程视频" style="--dyn-view-h:${h}px">
@@ -14302,7 +14706,7 @@
             <video class="fg-video" playsinline controls preload="metadata" ${has ? '' : 'hidden'}></video>
             <div class="shade"></div>
             <button type="button" class="edit-hit" data-edit-video="1">换视频</button>
-            <div class="empty"><b>3:4 过程短视频</b>点「换视频」挂本地 mp4（商详比例）</div>
+            <div class="empty"><b>${textOnly ? '可不挂视频' : '3:4 过程短视频'}</b>${textOnly ? '上方已有文字；需要时再点「换视频」' : '点「换视频」挂本地 mp4（商详比例）'}</div>
           </div>
           <div class="dyn-acts">
             <button type="button" data-edit-video="1">换视频</button>
@@ -14312,13 +14716,13 @@
         </div>`;
       }
       return `
-        <div class="dyn-pic" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
+        <div class="dyn-pic${textOnlyClass}" data-region="${esc(rid)}" data-item="${esc(item.id)}" data-ord="${idx}">
           <div class="dyn-sort" data-drag-arm="1" title="按住左侧按钮拖到目标长图上放下即可改序">
             <button type="button" class="drag-handle" data-drag-handle="1" title="按住拖到其它长图上放下，插入到该位置">⋮⋮ 拖动排序</button>
-            <span class="ord">第 ${idx + 1} 张 · 可拖排序</span>
+            <span class="ord">第 ${idx + 1} 张 · ${textOnly ? '纯文（可后补图）' : '可拖排序'}</span>
           </div>
           <div class="annot${capPlain ? '' : ' is-empty'}">
-            <label>图片说明（写在图上方 · 离开框即保存 · 拖高也会记住 · 选中文字 Ctrl/⌘+B 加粗）</label>
+            <label>${textOnly ? '正文说明（可不配图 · 离开框即保存 · 预览只出文字 · 选中 Ctrl/⌘+B 加粗）' : '图片说明（写在图上方 · 离开框即保存 · 拖高也会记住 · 选中文字 Ctrl/⌘+B 加粗）'}</label>
             <div class="cap-edit${capPlain ? '' : ' is-blank'}" contenteditable="true" data-rich="1" data-region-caption="${esc(rid)}" data-item-id="${esc(item.id)}" data-placeholder="例如：可转视角 · 看清转折" style="${capStyle}">${renderDetailRichHtml('paras', item.caption || '')}</div>
           </div>
           <div class="pic-slot${has ? ' has-img' : ''}${closeOv ? ' has-yue-close' : ''}" data-kind="region" data-region="${esc(rid)}" data-key="${esc(item.id)}" data-label="详情图 ${idx + 1}" style="height:${h}px;--dyn-view-h:${h}px">
@@ -14326,12 +14730,12 @@
             <div class="shade"></div>
             ${closeOv}
             <button type="button" class="edit-hit" data-edit="1">编辑</button>
-            <div class="empty"><b>点「编辑」换图</b>底边可拖调可见高度（手机/电脑分开记）</div>
+            <div class="empty"><b>${textOnly ? '可不配图' : '点「编辑」换图'}</b>${textOnly ? '上方已有文字；需要时再点「编辑」补图 · 底边仍可拖高度' : '底边可拖调可见高度（手机/电脑分开记）'}</div>
           </div>
           <div class="h-handle" data-h-drag="${esc(rid)}" data-item-id="${esc(item.id)}" title="拖动调整当前预览端可见高度（手机/电脑互不影响）"></div>
           <div class="dyn-acts">
             <button type="button" data-edit="1">编辑取景</button>
-            <button type="button" data-del-item="1">删除此图</button>
+            <button type="button" data-del-item="1">${textOnly ? '删除此段' : '删除此图'}</button>
             <span class="h-val">${viewHLabel(h)}</span>
           </div>
         </div>`;
@@ -14481,11 +14885,15 @@
         : (isYueProcess
           ? (h3Show ? edDetail(blockId, 'h3', h3Show, { tag: 'h3' }) : '<h3></h3>')
           : edDetail(blockId, 'h3', h3Show, { tag: 'h3' }));
+      let hintForEdit = hintShow;
+      if (pid === 'pro' && !isYueSpec && !isYueProcess) {
+        hintForEdit = wrapProInlineGotoHtml(hintShow);
+      }
       return `
         <div class="${blockClass}" data-region-block="${esc(region.id)}">
           ${edDetail(blockId, 'bh', bhShow, { tag: 'div', extraClass: 'bh' })}
           ${h3Html}
-          ${isYueSpec || isYueProcess ? '' : edDetail(blockId, 'hint', hintShow, { tag: 'p', ph: '点此写图外说明（买家可见）' })}
+          ${isYueSpec || isYueProcess ? '' : edDetail(blockId, 'hint', hintForEdit, { tag: 'p', ph: '点此写图外说明（买家可见）' })}
           <div class="dyn-list" data-dyn-list="${esc(region.id)}">
             ${listHtml}
           </div>
@@ -14774,6 +15182,7 @@
         `</div>`;
       return `
         <div class="block shop-rec" data-mod-id="${esc(mod.id)}">
+          <div class="shop-rec-stage-rule" aria-hidden="true"></div>
           <div class="bh">当前宝贝 及 店长推荐</div>
           ${edDetail('series', 'h3', h3, { tag: 'h3' })}
           <div class="shop-rec-pack">
@@ -17893,6 +18302,23 @@
           } catch (_eH) { /* ignore */ }
           return;
         }
+        /* Pro 介绍正文内嵌「…详情」：确认页切到对应品 Tab（上架再挂真实关联） */
+        const proGoto = t.closest('.pro-inline-goto[data-pro-goto]');
+        if (proGoto) {
+          e.preventDefault();
+          e.stopPropagation();
+          const goto = String(proGoto.getAttribute('data-pro-goto') || '').trim();
+          if (!goto || !PRODUCTS.some((x) => x && x.id === goto)) {
+            try { setSaveHint('找不到对应品：' + (goto || '空'), true); } catch (_eBad) { /* ignore */ }
+            return;
+          }
+          const name = (PRODUCTS.find((x) => x.id === goto) || {}).name || goto;
+          try { render(goto); } catch (_eProGo) { /* ignore */ }
+          try {
+            setSaveHint('已切换到「' + name + '」详情（上架时请挂真实关联宝贝 / 热区）');
+          } catch (_eProH) { /* ignore */ }
+          return;
+        }
         /* 定金④首页约画卡 → 切到约画主品；编辑态点文案不跳，预览/点图才跳 */
         const homeCard = t.closest('.yue-dep-home-card-inner[data-yue-goto]');
         if (homeCard) {
@@ -20154,10 +20580,22 @@
               <div class="bake-twin-foot">
                 <span class="bake-twin-foot-title">切图双胞胎 · 发品烤手机</span>
                 <span class="bake-twin-toolbar">
-                  <button type="button" data-bake-act="sync" title="重测切带对齐；未改动的区保留已烤图">对齐</button>
-                  <button type="button" data-bake-act="all" title="强制手机轨整页重烤（详情区 + 主图 1:1/3:4）；平时改一块请用单区重新生成">全部重新生成</button>
+                  <button type="button" data-bake-act="check" title="对比设计与上次烤图：标出可能未齐的区（不烤图）">检查对齐</button>
+                  <button type="button" data-bake-act="all" title="先摆正对照，再强制手机轨整页重烤（详情区 + 主图 1:1/3:4）；平时改一块请用单区重新生成">全部重新生成</button>
+                  <button type="button" data-bake-act="resume" title="中断后用：磁盘已有的切区会保留，只补烤缺失的详情区与主图">续烤未完成</button>
                   <button type="button" data-bake-act="export-changed" title="只下载指纹有变的已烤区（文件名=稳定区 ID）；未变的不重复下">导出变更区</button>
                 </span>
+                <div class="bake-twin-progress" id="bakeTwinProgress" hidden>
+                  <div class="bake-prog-top">
+                    <span class="bake-prog-phase" id="bakeProgPhase">准备中</span>
+                    <span class="bake-prog-elapsed" id="bakeProgElapsed">0:00</span>
+                    <button type="button" class="bake-prog-cancel" data-bake-act="cancel" title="取消本次全部重新生成（服务端可能仍会跑完一小段）">取消</button>
+                  </div>
+                  <div class="bake-prog-track" aria-hidden="true">
+                    <div class="bake-prog-fill" id="bakeProgFill"></div>
+                  </div>
+                  <p class="bake-prog-detail" id="bakeProgDetail"></p>
+                </div>
                 <p class="bake-twin-status" id="bakeTwinStatus"></p>
               </div>
             </div>` : ''}
@@ -24773,6 +25211,7 @@
 
     /** 试点品：主图/详情真截；其它品仍走 html2canvas */
     const DETAIL_WYSIWYG_API = '/__api/tb-detail-wysiwyg-bake';
+    const DETAIL_WYSIWYG_PROGRESS_API = '/__api/tb-detail-wysiwyg-bake-progress';
     function bakeWysiwygEnabled(pid) {
       return bakeDetailPilotEnabled(pid);
     }
@@ -25269,6 +25708,14 @@
     const _bakeZoneFp = Object.create(null);
     /** 详情壳指纹（宽/端）：仅切手机↔电脑时整页对齐用，不作为「改一处清全页」依据 */
     let _bakeShellFp = '';
+    /** 全部重新生成：可取消 + 硬超时，避免界面假死无反馈 */
+    let _bakeAbortCtrl = null;
+    let _bakeAbortReason = '';
+    let _bakeProgressTimer = 0;
+    let _bakeProgressStartedAt = 0;
+    let _bakeProgressHardMs = 0;
+    /* 约画等大切区品单次可能 40～60 分钟；10 分钟会误杀 */
+    const BAKE_ALL_HARD_MS = 60 * 60 * 1000; /* 整页真截硬上限 60 分钟 */
 
     function bakeRegistryBag(pid) {
       const bag = productBag(pid);
@@ -25298,6 +25745,168 @@
       if (!el) return;
       el.textContent = msg || '';
       el.classList.toggle('is-err', !!isErr);
+    }
+
+    function bakeFormatElapsed(ms) {
+      const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return m + ':' + String(r).padStart(2, '0');
+    }
+
+    function bakeIsAbortError(e) {
+      if (!e) return false;
+      if (e.name === 'BakeAbortError' || e.name === 'AbortError') return true;
+      const msg = String(e.message || e || '');
+      return /已取消|aborted|AbortError/i.test(msg);
+    }
+
+    function bakeMakeAbortError(reason) {
+      const e = new Error(reason || _bakeAbortReason || '已取消');
+      e.name = 'BakeAbortError';
+      return e;
+    }
+
+    function bakeAbortHardTimeoutMsg() {
+      return (
+        '超时已中止（超过 ' +
+        Math.round((_bakeProgressHardMs || BAKE_ALL_HARD_MS) / 60000) +
+        ' 分钟）。可再点「全部重新生成」，或改单区生成。'
+      );
+    }
+
+    function bakeThrowIfAborted() {
+      if (_bakeAbortCtrl && _bakeAbortCtrl.signal && _bakeAbortCtrl.signal.aborted) {
+        throw bakeMakeAbortError(_bakeAbortReason || '已取消');
+      }
+      if (
+        _bakeProgressHardMs > 0 &&
+        _bakeProgressStartedAt > 0 &&
+        Date.now() - _bakeProgressStartedAt > _bakeProgressHardMs
+      ) {
+        _bakeAbortReason = bakeAbortHardTimeoutMsg();
+        try {
+          if (_bakeAbortCtrl) _bakeAbortCtrl.abort();
+        } catch (_eAb) { /* ignore */ }
+        throw bakeMakeAbortError(_bakeAbortReason);
+      }
+    }
+
+    /** 让出主线程，避免长循环卡死滚动/取消点击 */
+    function bakeYield() {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      });
+    }
+
+    function bakeProgressEls() {
+      return {
+        root: document.getElementById('bakeTwinProgress'),
+        phase: document.getElementById('bakeProgPhase'),
+        elapsed: document.getElementById('bakeProgElapsed'),
+        fill: document.getElementById('bakeProgFill'),
+        detail: document.getElementById('bakeProgDetail'),
+        cancel: document.querySelector('#bakeTwinProgress [data-bake-act="cancel"], #bakeTwinDock [data-bake-act="cancel"]')
+      };
+    }
+
+    function bakeProgressUpdate(opts) {
+      const o = opts && typeof opts === 'object' ? opts : {};
+      const els = bakeProgressEls();
+      if (els.phase && o.phase != null) els.phase.textContent = String(o.phase);
+      if (els.detail && o.detail != null) els.detail.textContent = String(o.detail);
+      if (els.fill) {
+        if (o.pulse) {
+          els.fill.classList.add('is-pulse');
+        } else {
+          els.fill.classList.remove('is-pulse');
+          const pct = Math.max(0, Math.min(100, Number(o.pct)));
+          if (Number.isFinite(pct)) els.fill.style.width = pct + '%';
+        }
+      }
+      if (els.elapsed && _bakeProgressStartedAt) {
+        els.elapsed.textContent = bakeFormatElapsed(Date.now() - _bakeProgressStartedAt);
+      }
+      if (o.status != null) bakeSetStatus(o.status, !!o.isErr);
+      else if (o.detail != null && o.syncStatus !== false) {
+        bakeSetStatus(String(o.detail), !!o.isErr);
+      }
+    }
+
+    function bakeProgressStart(hardMs) {
+      _bakeProgressStartedAt = Date.now();
+      _bakeProgressHardMs = Number(hardMs) > 0 ? Number(hardMs) : BAKE_ALL_HARD_MS;
+      document.body.classList.add('is-bake-running');
+      const els = bakeProgressEls();
+      if (els.root) {
+        els.root.removeAttribute('hidden');
+      }
+      if (els.fill) {
+        els.fill.classList.remove('is-pulse');
+        els.fill.style.width = '2%';
+      }
+      if (els.cancel) els.cancel.disabled = false;
+      if (_bakeProgressTimer) {
+        try {
+          clearInterval(_bakeProgressTimer);
+        } catch (_eClr) { /* ignore */ }
+      }
+      _bakeProgressTimer = setInterval(() => {
+        const el = document.getElementById('bakeProgElapsed');
+        if (el && _bakeProgressStartedAt) {
+          el.textContent = bakeFormatElapsed(Date.now() - _bakeProgressStartedAt);
+        }
+        /* 硬超时：主动 abort，让 await 跳出 */
+        if (
+          _bakeBusy &&
+          _bakeProgressHardMs > 0 &&
+          Date.now() - _bakeProgressStartedAt > _bakeProgressHardMs
+        ) {
+          if (!_bakeAbortReason) _bakeAbortReason = bakeAbortHardTimeoutMsg();
+          try {
+            if (_bakeAbortCtrl && !_bakeAbortCtrl.signal.aborted) _bakeAbortCtrl.abort();
+          } catch (_eTo) { /* ignore */ }
+        }
+      }, 500);
+      bakeProgressUpdate({
+        phase: '准备中',
+        detail: '即将开始全部重新生成…',
+        pct: 2,
+        pulse: false
+      });
+    }
+
+    function bakeProgressStop() {
+      if (_bakeProgressTimer) {
+        try {
+          clearInterval(_bakeProgressTimer);
+        } catch (_eClr) { /* ignore */ }
+        _bakeProgressTimer = 0;
+      }
+      _bakeProgressHardMs = 0;
+      document.body.classList.remove('is-bake-running');
+      const els = bakeProgressEls();
+      if (els.fill) els.fill.classList.remove('is-pulse');
+      if (els.root) els.root.setAttribute('hidden', '');
+      if (els.cancel) els.cancel.disabled = false;
+    }
+
+    function bakeRequestCancel() {
+      if (!_bakeBusy) return;
+      _bakeAbortReason = '已取消';
+      try {
+        if (_bakeAbortCtrl && !_bakeAbortCtrl.signal.aborted) _bakeAbortCtrl.abort();
+      } catch (_e) { /* ignore */ }
+      bakeProgressUpdate({
+        phase: '正在取消',
+        detail: '已请求取消，正在停下…（若服务端已开真截，可能还需数秒）',
+        pulse: true,
+        syncStatus: true
+      });
+      const els = bakeProgressEls();
+      if (els.cancel) els.cancel.disabled = true;
     }
 
     function bakeElVisible(el) {
@@ -25378,27 +25987,142 @@
       });
     }
 
-    /** 单区内容指纹：区内图源+尺寸+文案摘要+切带高 */
-    function bakeZoneContentFingerprint(z) {
-      if (!z || !z.el) return '';
-      const el = z.el;
-      const imgs = [...el.querySelectorAll('img')]
-        .map((im) => {
-          const src = String(im.currentSrc || im.src || '').slice(-64);
-          return src + '@' + (im.naturalWidth || 0) + 'x' + (im.naturalHeight || 0);
-        })
-        .join('|');
-      const text = String(el.innerText || '')
+    /** 图指纹只留文件名，避免 URL 截断 / query / 绝对相对路径不一致 */
+    function bakeImgFpToken(raw) {
+      let s = String(raw || '')
+        .replace(/@\d+(x\d+)?$/i, '')
+        .replace(/[?#].*$/, '')
+        .replace(/\\/g, '/');
+      try {
+        s = decodeURIComponent(s);
+      } catch (_eDec) { /* ignore */ }
+      const base = s.split('/').pop() || s;
+      return base.slice(-80);
+    }
+
+    function bakeScrubFpText(raw) {
+      return String(raw || '')
+        .replace(/\s*编辑\s*/g, ' ')
+        /* 橙标：「区名 · 内容变了」；区名可较长，用 · 原因 锚定 */
+        .replace(
+          /(?:^|\s)[^\n·]{0,64}\s*·\s*(?:内容变了\S*|尚未烤图|无烤图指纹\S*|无有效烤图|需重烤)(?=\s|$)/g,
+          ' '
+        )
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 240);
-      return [
-        String(z.id || ''),
-        String(z.key || ''),
-        Math.round(z.bandH || el.offsetHeight || 0),
-        imgs,
-        text
-      ].join('::');
+    }
+
+    /**
+     * 单区内容指纹（稳定版）：区 id + 文案 + 图文件名。
+     * 故意不含：切带高、naturalWidth、合并后的 key——
+     * 细条合并会改 key 但稳定 id 不变，旧指纹带 key 会刚烤完就误报「内容变了」。
+     */
+    function bakeZoneContentFingerprint(z) {
+      if (!z || !z.el || (z.el.isConnected === false)) return '';
+      const el = z.el;
+      const imgs = [...el.querySelectorAll('img')]
+        .filter((im) => !(im.closest && im.closest('.edit-hit, .bake-drift-flag, .bt-drift-tag')))
+        .map((im) => bakeImgFpToken(im.getAttribute('src') || im.currentSrc || im.src || ''))
+        .filter(Boolean)
+        .join('|');
+      /* 去掉橙标/编辑钮再取文案，避免烤前残留标脏写进基线 */
+      let text = '';
+      try {
+        const clone = el.cloneNode(true);
+        clone
+          .querySelectorAll('.bake-drift-flag, .edit-hit, .bt-drift-tag')
+          .forEach((n) => {
+            try {
+              n.remove();
+            } catch (_eRm) { /* ignore */ }
+          });
+        text = bakeScrubFpText(clone.innerText || clone.textContent || '');
+      } catch (_eClone) {
+        text = bakeScrubFpText(el.innerText || '');
+      }
+      return [String(z.id || ''), imgs, text].join('::');
+    }
+
+    /** 旧指纹含 key / 高度；比对前收成 id::imgs::text */
+    function bakeCanonicalizeFp(fp) {
+      const p = String(fp || '').split('::');
+      if (p.length < 3) return String(fp || '');
+      const id = p[0];
+      let imgs;
+      let text;
+      if (p.length === 3) {
+        /* 新：id::imgs::text */
+        imgs = p[1];
+        text = p[2];
+      } else if (p.length >= 5 && /^\d+$/.test(p[2])) {
+        /* 旧：id::key::height::imgs::text */
+        imgs = p[3];
+        text = p.slice(4).join('::');
+      } else {
+        /* 旧：id::key::imgs::text */
+        imgs = p[2];
+        text = p.slice(3).join('::');
+      }
+      imgs = String(imgs || '')
+        .split('|')
+        .map(bakeImgFpToken)
+        .filter(Boolean)
+        .join('|');
+      text = bakeScrubFpText(text);
+      return [id, imgs, text].join('::');
+    }
+
+    /** 烤图返回后用仍挂在文档上的节点重认，避免缓存 el 已脱文档 → 空指纹 */
+    function bakeLiveZoneById(zoneId) {
+      const id = String(zoneId || '');
+      if (!id) return null;
+      const fresh = _bakeZonesCache || [];
+      for (let i = 0; i < fresh.length; i++) {
+        const z = fresh[i];
+        if (z && z.id === id && z.el && z.el.isConnected !== false) return z;
+      }
+      const el = document.querySelector('[data-bake-id="' + id + '"]');
+      if (!el || el.isConnected === false) return null;
+      return {
+        id: id,
+        key: el.getAttribute('data-bake-key') || '',
+        label: '',
+        el: el,
+        bandH: 0
+      };
+    }
+
+    /** 把「烤图当时」指纹写入内存 + diskMeta（检查对齐只认这份基线） */
+    function bakeRememberZoneFp(zoneId, optZ) {
+      const id = String(zoneId || '');
+      if (!id) return '';
+      const z = optZ && optZ.el && optZ.el.isConnected !== false ? optZ : bakeLiveZoneById(id);
+      const fp = z ? bakeZoneContentFingerprint(z) : '';
+      if (!fp) return '';
+      _bakeZoneFp[id] = fp;
+      try {
+        const meta = bakeDiskMetaBag(currentId);
+        const prev = meta[id] && typeof meta[id] === 'object' ? meta[id] : {};
+        meta[id] = Object.assign({}, prev, { fp: fp });
+      } catch (_eMeta) { /* ignore */ }
+      return fp;
+    }
+
+    /** 整页真截结束后：按当前切区重写已烤区基线，消灭「刚烤完仍内容变了」 */
+    function bakeRebaselineFpsForCached() {
+      const zones = _bakeZonesCache || [];
+      let n = 0;
+      zones.forEach((z) => {
+        if (!z || !z.id || !BAKE_PREVIEW_CACHE[z.id]) return;
+        if (bakeRememberZoneFp(z.id, z)) n += 1;
+      });
+      if (n) {
+        try {
+          saveStore();
+        } catch (_eSave) { /* ignore */ }
+      }
+      return n;
     }
 
     /**
@@ -25418,7 +26142,12 @@
         liveIds[z.id] = true;
         const fp = bakeZoneContentFingerprint(z);
         const prev = _bakeZoneFp[z.id];
-        if (prev && fp && prev !== fp && BAKE_PREVIEW_CACHE[z.id]) {
+        if (
+          prev &&
+          fp &&
+          bakeCanonicalizeFp(prev) !== bakeCanonicalizeFp(fp) &&
+          BAKE_PREVIEW_CACHE[z.id]
+        ) {
           delete BAKE_PREVIEW_CACHE[z.id];
           bakeInvalidateDetailSnap();
         }
@@ -25591,6 +26320,7 @@
           const iid = div.getAttribute('data-item') || 'd';
           push('region:' + rid + ':divider:' + iid, rid + '·分割', div);
         });
+        /* 进品链已嵌 hint 正文（.pro-inline-goto），勿再收独立「进品」烤区 */
         const foot = block.querySelector(':scope > .region-foot');
         if (foot) push('region:' + rid + ':foot', rid + '·脚注', foot);
       });
@@ -25788,6 +26518,7 @@
       const sizeHint = bakeSlotSizeHint(z, null);
       return (
         '<div class="bake-twin-slot' + ready + '" data-bake-slot="' + esc(z.id) + '">' +
+          '<span class="bt-drift-tag">需重烤</span>' +
           img +
           '<div class="bt-placeholder">' +
             '<div class="bt-chrome">' +
@@ -25801,6 +26532,142 @@
             '</div>' +
           '</div>' +
         '</div>'
+      );
+    }
+
+    function bakeClearDriftMarks() {
+      document.querySelectorAll('[data-bake-id].is-bake-drift').forEach((el) => {
+        el.classList.remove('is-bake-drift');
+        el.removeAttribute('data-bake-drift-why');
+        const flag = el.querySelector(':scope > .bake-drift-flag');
+        if (flag) flag.remove();
+      });
+      document.querySelectorAll('.bake-twin-slot.is-drift').forEach((slot) => {
+        slot.classList.remove('is-drift');
+        const tag = slot.querySelector('.bt-drift-tag');
+        if (tag) tag.textContent = '需重烤';
+      });
+    }
+
+    function bakeDriftInfo(z) {
+      if (!z || !z.id) return { drift: true, why: '未知区' };
+      const live = bakeCanonicalizeFp(bakeZoneContentFingerprint(z));
+      const meta = bakeDiskMetaBag(currentId);
+      /* 只认烤图落盘基线；勿回落 _bakeZoneFp（可能是当前设计 live） */
+      const saved = bakeCanonicalizeFp((meta[z.id] && meta[z.id].fp) || '');
+      const hasBake = !!BAKE_PREVIEW_CACHE[z.id];
+      if (!hasBake) {
+        return {
+          drift: true,
+          why: saved && live && live !== saved ? '内容变了·无有效烤图' : '尚未烤图'
+        };
+      }
+      if (!saved) return { drift: true, why: '无烤图指纹·请重烤建立对照' };
+      if (live && live !== saved) return { drift: true, why: '内容变了' };
+      return { drift: false, why: '' };
+    }
+
+    function bakeApplyDriftMark(z, info) {
+      if (!z || !info || !info.drift) return;
+      if (z.el) {
+        const el = z.el;
+        try {
+          const cs = window.getComputedStyle(el);
+          if (cs.position === 'static') el.style.position = 'relative';
+        } catch (_ePos) { /* ignore */ }
+        el.classList.add('is-bake-drift');
+        el.setAttribute('data-bake-drift-why', info.why || '需重烤');
+        let flag = el.querySelector(':scope > .bake-drift-flag');
+        if (!flag) {
+          flag = document.createElement('span');
+          flag.className = 'bake-drift-flag';
+          el.insertBefore(flag, el.firstChild);
+        }
+        flag.textContent = (z.label || z.id) + ' · ' + (info.why || '需重烤');
+      }
+      const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+      if (slot) {
+        slot.classList.add('is-drift');
+        const tag = slot.querySelector('.bt-drift-tag');
+        if (tag) tag.textContent = info.why || '需重烤';
+      }
+    }
+
+    /**
+     * 检查对齐：对比「当前设计区指纹」vs「上次烤图指纹」。
+     * 标左侧区 + 右侧槽；全部重新生成仍自带摆正，不必再点旧「对齐」。
+     */
+    async function bakeCheckAlign(pid) {
+      const id = pid || currentId;
+      if (!bakeDetailPilotEnabled(id)) return;
+      if (!document.body.classList.contains('preview-detail')) {
+        bakeSetStatus('请先进入「预览详情」再检查对齐', true);
+        return;
+      }
+      bakeClearDriftMarks();
+      bakeSetStatus('检查对齐中…');
+      try {
+        await bakeEnsureLongRegionHeights(id);
+        await bakeWaitDetailImages(6000);
+      } catch (_eEns) { /* ignore */ }
+      bakeInvalidateDetailSnap();
+      _bakeZonesCache = bakeCollectZones(id);
+      try {
+        await bakeHydrateFromDisk(id);
+      } catch (_eHy) { /* ignore */ }
+      bakeBuildTwinSlots(_bakeZonesCache);
+      bakeSyncTwinLayout({ skipRemeasure: true });
+      const drifted = [];
+      let migrated = 0;
+      (_bakeZonesCache || []).forEach((z) => {
+        const info = bakeDriftInfo(z);
+        if (!info.drift) {
+          /* 均齐时把旧格式指纹收成新口径，避免下次再踩 key 误报 */
+          try {
+            const meta = bakeDiskMetaBag(currentId);
+            const live = bakeCanonicalizeFp(bakeZoneContentFingerprint(z));
+            const saved = meta[z.id] && meta[z.id].fp ? String(meta[z.id].fp) : '';
+            if (live && saved && saved !== live && bakeCanonicalizeFp(saved) === live) {
+              meta[z.id].fp = live;
+              _bakeZoneFp[z.id] = live;
+              migrated += 1;
+            }
+          } catch (_eMig) { /* ignore */ }
+          return;
+        }
+        drifted.push({ z, info });
+        bakeApplyDriftMark(z, info);
+      });
+      if (migrated) {
+        try {
+          saveStore();
+        } catch (_eSaveMig) { /* ignore */ }
+      }
+      const tip = '（指纹：文案/图址；纯字色或只改取景/叠字位移可能漏检）';
+      if (!drifted.length) {
+        bakeSetStatus(
+          '检查对齐：' +
+            (_bakeZonesCache || []).length +
+            ' 区相对上次烤图均齐 · 无需重烤' +
+            (migrated ? ' · 已刷新 ' + migrated + ' 条对照基线' : '') +
+            ' · ' +
+            tip
+        );
+        return;
+      }
+      const names = drifted
+        .map((row) => (row.z.label || row.z.id) + '（' + row.info.why + '）')
+        .join('、');
+      bakeSetStatus(
+        '检查对齐：' +
+          drifted.length +
+          '/' +
+          (_bakeZonesCache || []).length +
+          ' 区可能未齐 → ' +
+          names +
+          ' · 左侧橙标 / 右侧槽已标 · 请「全部重新生成」或单区生成 · ' +
+          tip,
+        true
       );
     }
 
@@ -26345,36 +27212,182 @@
     /**
      * 真截：调 Playwright API 落 JPG，再灌缓存。
      * zoneIds 空 = 整页重烤（详情 + 主图 1:1/3:4）；单区重生成传 [id]（仅详情）。
+     * opts.signal：AbortSignal，用于取消 / 硬超时。
      */
-    async function bakeWysiwygApplyZones(zoneIds) {
+    async function bakeWysiwygApplyZones(zoneIds, opts) {
       const pid = currentId;
       if (!bakeWysiwygEnabled(pid)) throw new Error('wysiwyg-not-enabled:' + pid);
+      const signal =
+        opts && opts.signal
+          ? opts.signal
+          : _bakeAbortCtrl && _bakeAbortCtrl.signal
+            ? _bakeAbortCtrl.signal
+            : null;
+      const showProg = !(opts && opts.quiet);
+      bakeThrowIfAborted();
+      if (showProg) {
+        bakeProgressUpdate({
+          phase: '保存草稿',
+          detail: '写入当前设计，供真截页读取…',
+          pct: 8,
+          pulse: false
+        });
+      }
       await bakeWysiwygFlushDraft();
+      bakeThrowIfAborted();
       const onlyDetail = !!(zoneIds && zoneIds.length);
+      const kindForced =
+        opts && (opts.kind === 'mains' || opts.kind === 'detail' || opts.kind === 'all')
+          ? opts.kind
+          : '';
+      const jobId =
+        'j' +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 8);
       const body = {
         product: pid,
-        /* 空列表 =「全部重新生成」：详情+主图一次真截；单区仍只烤详情 */
-        kind: onlyDetail ? 'detail' : 'all',
+        jobId: jobId,
+        /* 空列表 =「全部重新生成」：详情+主图一次真截；单区仍只烤详情；续烤可强制 mains */
+        kind: kindForced || (onlyDetail ? 'detail' : 'all'),
         pageUrl: bakeWysiwygPageUrl(),
         /* 设计画布已是 1440：dpr=1 原大截；禁止再 ×4（会出 5760 错图塞进切带） */
         dpr: 1
       };
-      if (onlyDetail) body.zoneIds = zoneIds.map(String);
-      const res = await fetch(DETAIL_WYSIWYG_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
+      if (onlyDetail && body.kind !== 'mains') body.zoneIds = zoneIds.map(String);
+      const zoneHint = onlyDetail
+        ? '单区 ' + zoneIds.length + ' 个'
+        : '详情约 ' + ((_bakeZonesCache && _bakeZonesCache.length) || '?') + ' 区 + 主图';
+      if (showProg) {
+        bakeProgressUpdate({
+          phase: '服务端真截中',
+          detail: '开始真截（' + zoneHint + '）· 进度按已完成切区/主图实时更新',
+          pct: 3,
+          pulse: false
+        });
+      }
+      /* 轮询服务端真实进度（按区完成数），禁止假脉动条充数 */
+      let progTimer = 0;
+      const stopProgPoll = () => {
+        if (progTimer) {
+          try {
+            clearInterval(progTimer);
+          } catch (_eClr) { /* ignore */ }
+          progTimer = 0;
+        }
+      };
+      const applyServerProgress = (p) => {
+        if (!showProg || !p) return;
+        const phaseMap = {
+          queued: '排队中',
+          launch: '启动真截浏览器',
+          'open-detail': '真截浏览器进预览',
+          detail: '截详情切区',
+          'open-mains': '真截浏览器开主图',
+          mains: '截主图',
+          done: '真截完成',
+          error: '真截出错',
+          running: '真截中'
+        };
+        const phaseLabel = phaseMap[p.phase] || '真截中';
+        const done = Number(p.done) || 0;
+        const total = Number(p.total) || 0;
+        const pctRaw = Number(p.pct);
+        const pct =
+          Number.isFinite(pctRaw) && pctRaw >= 0
+            ? Math.max(0, Math.min(99, pctRaw))
+            : total > 0
+              ? Math.max(0, Math.min(99, Math.round((100 * done) / total)))
+              : 3;
+        const countBit =
+          total > 0 ? done + '/' + total : '';
+        const msg =
+          (p.message && String(p.message)) ||
+          (p.current ? String(p.current) : '') ||
+          zoneHint;
+        bakeProgressUpdate({
+          phase: phaseLabel + (countBit ? ' · ' + countBit : ''),
+          detail: msg,
+          pct: pct,
+          pulse: false
+        });
+      };
+      if (showProg) {
+        progTimer = setInterval(() => {
+          fetch(
+            DETAIL_WYSIWYG_PROGRESS_API +
+              '?jobId=' +
+              encodeURIComponent(jobId) +
+              '&t=' +
+              Date.now(),
+            { cache: 'no-store' }
+          )
+            .then((r) => r.json())
+            .then((j) => {
+              if (j && j.ok && j.progress) applyServerProgress(j.progress);
+            })
+            .catch(() => { /* ignore poll errors */ });
+        }, 3000);
+      }
+      let res;
+      try {
+        res = await fetch(DETAIL_WYSIWYG_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: signal || undefined
+        });
+      } catch (eFetch) {
+        stopProgPoll();
+        if (bakeIsAbortError(eFetch)) {
+          throw bakeMakeAbortError(_bakeAbortReason || '已取消');
+        }
+        throw eFetch;
+      }
+      stopProgPoll();
+      bakeThrowIfAborted();
       let data = null;
       try { data = await res.json(); } catch (_e) { data = null; }
       if (!res.ok || !data || !data.ok) {
-        throw new Error((data && data.error) || 'wysiwyg-detail-fail');
+        const errMsg = (data && data.error) || 'wysiwyg-detail-fail';
+        if (
+          res.status === 503 ||
+          (data && data.code === 'BAKE_BUSY') ||
+          /真截忙|BAKE_BUSY/i.test(String(errMsg))
+        ) {
+          throw new Error(errMsg);
+        }
+        throw new Error(errMsg);
+      }
+      const rows = data.zones || [];
+      if (showProg) {
+        bakeProgressUpdate({
+          phase: '写入对照',
+          detail: '真截返回 ' + rows.length + ' 项，正在灌入切图槽…',
+          pct: 92,
+          pulse: false
+        });
       }
       const meta = bakeDiskMetaBag(pid);
       let n = 0;
       let nMain = 0;
-      for (let i = 0; i < (data.zones || []).length; i++) {
-        const row = data.zones[i];
+      for (let i = 0; i < rows.length; i++) {
+        bakeThrowIfAborted();
+        if (i % 3 === 0) await bakeYield();
+        if (showProg && rows.length) {
+          const pct = 92 + Math.round((7 * (i + 1)) / rows.length);
+          bakeProgressUpdate({
+            phase: '写入对照',
+            detail:
+              '灌入 ' +
+              (i + 1) +
+              '/' +
+              rows.length +
+              (rows[i] && rows[i].id ? ' · ' + rows[i].id : ''),
+            pct: Math.min(99, pct),
+            pulse: false
+          });
+        }
+        const row = rows[i];
         if (!row || !row.id || !row.url || row.ok === false) continue;
         const url =
           row.url + (row.url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
@@ -26412,11 +27425,9 @@
           console.warn('[bake-wysiwyg] reject size', row.id, sz, 'bandH', bandH);
           continue;
         }
-        const fp = z ? bakeZoneContentFingerprint(z) : (_bakeZoneFp[row.id] || '');
-        if (fp) _bakeZoneFp[row.id] = fp;
         BAKE_PREVIEW_CACHE[row.id] = url;
         meta[row.id] = {
-          fp: fp,
+          fp: '',
           key: z && z.key,
           label: z && z.label,
           file: row.fileName || row.id + '.jpg',
@@ -26432,6 +27443,15 @@
           needSplit: !!row.needSplit
         };
         bakePaintSlot(row.id);
+        if (z && z.el) {
+          z.el.classList.remove('is-bake-drift');
+          z.el.removeAttribute('data-bake-drift-why');
+          const flagDone = z.el.querySelector(':scope > .bake-drift-flag');
+          if (flagDone) flagDone.remove();
+        }
+        /* 清掉橙标后再记指纹，避免基线吃进「内容变了」字样 */
+        const fp = bakeRememberZoneFp(row.id, z);
+        if (fp) meta[row.id].fp = fp;
         n += 1;
       }
       try { saveStore(); } catch (_eSave) { /* ignore */ }
@@ -26604,16 +27624,12 @@
           continue;
         }
         BAKE_PREVIEW_CACHE[row.id] = probeUrl;
-        if (liveFp) {
-          _bakeZoneFp[row.id] = liveFp;
-          if (diskFp && liveFp !== diskFp) {
-            try {
-              meta[row.id] = Object.assign({}, meta[row.id] || {}, { fp: liveFp });
-            } catch (_eMeta) { /* ignore */ }
-          }
-        } else if (diskFp) {
-          _bakeZoneFp[row.id] = diskFp;
-        }
+        /*
+         * 内存指纹可跟当前设计；磁盘 fp 必须保留「烤图当时」基线。
+         * 切勿用 live 覆盖 diskMeta.fp，否则「检查对齐」永远假齐。
+         */
+        if (diskFp) _bakeZoneFp[row.id] = diskFp;
+        else if (liveFp) _bakeZoneFp[row.id] = liveFp;
         loaded += 1;
       }
       return { ok: true, loaded: loaded, rejected: rejected, total: list.length };
@@ -26675,7 +27691,12 @@
           }
           const fp = bakeZoneContentFingerprint(z) || _bakeZoneFp[z.id] || '';
           const prev = meta[z.id] && meta[z.id].fp;
-          if (!forceAll && prev && fp && prev === fp) {
+          if (
+            !forceAll &&
+            prev &&
+            fp &&
+            bakeCanonicalizeFp(prev) === bakeCanonicalizeFp(fp)
+          ) {
             skipped.push(z.id);
             continue;
           }
@@ -26751,6 +27772,7 @@
       bakeSetStatus('正在生成 ' + zoneId + '（手机轨）…');
       let shipPhone = { restored: false };
       try {
+        bakeClearDriftMarks();
         shipPhone = await bakeEnsureShipPhone();
         await bakeEnsureLongRegionHeights(currentId);
         await bakeWaitDetailImages(6000);
@@ -26765,10 +27787,14 @@
         }
         delete BAKE_PREVIEW_CACHE[zoneId];
         delete _bakeZoneFp[zoneId];
+        try {
+          const metaClr = bakeDiskMetaBag(currentId);
+          if (metaClr[zoneId]) metaClr[zoneId].fp = '';
+        } catch (_eClr) { /* ignore */ }
         const slot = document.querySelector('[data-bake-slot="' + zoneId + '"]');
         if (slot) slot.classList.add('is-busy');
         await bakeCaptureZone(zone);
-        _bakeZoneFp[zoneId] = bakeZoneContentFingerprint(zone);
+        bakeRememberZoneFp(zoneId, zone);
         bakeSyncTwinLayout({ skipRemeasure: true });
         bakeMaybeInvalidateByContent(currentId);
         const metaRow = bakeDiskMetaBag(currentId)[zoneId] || {};
@@ -26804,71 +27830,244 @@
       }
     }
 
-    async function bakeRunAll() {
+    async function bakeRunAll(runOpts) {
       if (_bakeBusy) return;
+      if (!document.body.classList.contains('preview-detail')) {
+        bakeSetStatus('请先进入「预览详情」再全部重新生成', true);
+        return;
+      }
+      const resume = !!(runOpts && runOpts.resume);
       _bakeBusy = true;
-      const btns = document.querySelectorAll('#bakeTwinDock [data-bake-act], #bakeTwinPhone [data-bake-act]');
-      btns.forEach((b) => { b.disabled = true; });
+      _bakeAbortReason = '';
+      if (typeof AbortController !== 'undefined') {
+        _bakeAbortCtrl = new AbortController();
+      } else {
+        const stub = { aborted: false };
+        _bakeAbortCtrl = {
+          signal: stub,
+          abort: function () {
+            stub.aborted = true;
+          }
+        };
+      }
+      bakeProgressStart(BAKE_ALL_HARD_MS);
+      const btns = document.querySelectorAll(
+        '#bakeTwinDock [data-bake-act], #bakeTwinPhone [data-bake-act]'
+      );
+      btns.forEach((b) => {
+        if (b.getAttribute('data-bake-act') === 'cancel') {
+          b.disabled = false;
+          return;
+        }
+        b.disabled = true;
+      });
       let shipPhone = { restored: false };
+      let cancelled = false;
       try {
-        bakeSetStatus('准备中：切到手机轨 + 整表高度…');
+        bakeProgressUpdate({
+          phase: '准备中',
+          detail: resume
+            ? '续烤：先从磁盘恢复已烤区，再只补缺失…'
+            : '切到手机轨、整理切带高度、等待详情图…',
+          pct: 4,
+          pulse: false
+        });
+        bakeClearDriftMarks();
+        bakeThrowIfAborted();
         shipPhone = await bakeEnsureShipPhone();
+        await bakeYield();
+        bakeThrowIfAborted();
         await bakeEnsureLongRegionHeights(currentId);
+        bakeThrowIfAborted();
+        bakeProgressUpdate({
+          phase: '准备中',
+          detail: '等待详情图片加载…',
+          pct: 10,
+          pulse: false
+        });
         await bakeWaitDetailImages(10000);
-        bakeClearPreviewCache();
+        bakeThrowIfAborted();
+        if (!resume) {
+          bakeClearPreviewCache();
+        }
         bakeInvalidateDetailSnap();
         /* 高度可能已变：先重收集切带再开烤 */
         _bakeZonesCache = bakeCollectZones(currentId);
+        if (resume) {
+          try {
+            await bakeHydrateFromDisk(currentId);
+          } catch (_eHy) { /* ignore */ }
+          try {
+            if (typeof mainBakeHydrateFromDisk === 'function') {
+              await mainBakeHydrateFromDisk(currentId);
+            }
+          } catch (_eMh) { /* ignore */ }
+        }
         bakeMaybeInvalidateByContent(currentId);
         bakeBuildTwinSlots(_bakeZonesCache);
         bakeSyncTwinLayout({ skipRemeasure: true });
+        await bakeYield();
+        bakeThrowIfAborted();
         let failN = 0;
         let mainN = 0;
+        const totalZones = (_bakeZonesCache && _bakeZonesCache.length) || 0;
         if (bakeWysiwygEnabled(currentId)) {
-          /* 一次真截：详情全部区 + 主图 1:1/3:4，避免每区开一轮浏览器 */
-          bakeSetStatus('真截详情区 + 主图（手机）…');
-          _bakeZonesCache.forEach((z) => {
-            const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
+          const missingZones = resume
+            ? (_bakeZonesCache || [])
+                .filter((z) => z && z.id && !BAKE_PREVIEW_CACHE[z.id])
+                .map((z) => z.id)
+            : null;
+          let needMains = true;
+          if (resume) {
+            try {
+              const keys =
+                typeof listMainBakeKeys === 'function'
+                  ? listMainBakeKeys(currentId) || []
+                  : [];
+              needMains = keys.some((mk) => {
+                const kindAttr = mk && mk.kind === 'main34' ? 'main34' : 'main';
+                const bid = mainBakeId(currentId, mk.key, kindAttr);
+                return !MAIN_BAKE_CACHE[bid];
+              });
+            } catch (_eNeed) {
+              needMains = true;
+            }
+            if ((!missingZones || !missingZones.length) && !needMains) {
+              bakeSetStatus(
+                '续烤：磁盘/对照里已齐，无需再烤。若画面空，请点「检查对齐」或刷新对照。'
+              );
+              bakeProgressUpdate({
+                phase: '全部完成',
+                detail: '续烤：没有缺失区',
+                pct: 100,
+                pulse: false
+              });
+              return;
+            }
+          }
+          bakeProgressUpdate({
+            phase: '服务端真截中',
+            detail: resume
+              ? '续烤缺失详情 ' +
+                ((missingZones && missingZones.length) || 0) +
+                ' 区' +
+                (needMains ? ' + 主图' : '') +
+                '；已有文件会保留。'
+              : '即将真截约 ' +
+                totalZones +
+                ' 个详情区 + 主图（另开浏览器、切区约 2 路并发）；进度按完成数更新。超时 ' +
+                Math.round(BAKE_ALL_HARD_MS / 60000) +
+                ' 分钟，可取消。',
+            pct: 4,
+            pulse: false
+          });
+          const busyIds = resume && missingZones && missingZones.length
+            ? missingZones
+            : (_bakeZonesCache || []).map((z) => z.id);
+          busyIds.forEach((zid) => {
+            const slot = document.querySelector('[data-bake-slot="' + zid + '"]');
             if (slot) slot.classList.add('is-busy');
           });
           try {
-            const applied = await bakeWysiwygApplyZones(null);
-            mainN = (applied && applied.mains) || 0;
+            if (!resume) {
+              const applied = await bakeWysiwygApplyZones(null, {
+                signal: _bakeAbortCtrl && _bakeAbortCtrl.signal
+              });
+              mainN = (applied && applied.mains) || 0;
+            } else {
+              if (missingZones && missingZones.length) {
+                const appliedD = await bakeWysiwygApplyZones(missingZones, {
+                  signal: _bakeAbortCtrl && _bakeAbortCtrl.signal,
+                  kind: 'detail'
+                });
+                mainN += (appliedD && appliedD.mains) || 0;
+              }
+              if (needMains) {
+                const appliedM = await bakeWysiwygApplyZones(null, {
+                  signal: _bakeAbortCtrl && _bakeAbortCtrl.signal,
+                  kind: 'mains'
+                });
+                mainN += (appliedM && appliedM.mains) || 0;
+              }
+            }
             _bakeZonesCache.forEach((z) => {
-              _bakeZoneFp[z.id] = bakeZoneContentFingerprint(z);
               if (!BAKE_PREVIEW_CACHE[z.id]) failN += 1;
             });
           } catch (eAll) {
-            failN = _bakeZonesCache.length;
+            if (bakeIsAbortError(eAll)) throw eAll;
+            /* 失败时尽量灌回磁盘已有图，方便点「续烤未完成」 */
+            try {
+              await bakeHydrateFromDisk(currentId);
+            } catch (_eHy2) { /* ignore */ }
+            try {
+              if (typeof mainBakeHydrateFromDisk === 'function') {
+                await mainBakeHydrateFromDisk(currentId);
+              }
+            } catch (_eMh2) { /* ignore */ }
+            failN = (_bakeZonesCache || []).filter((z) => !BAKE_PREVIEW_CACHE[z.id]).length;
             console.warn('[bake] wysiwyg-all fail', eAll);
             throw eAll;
           } finally {
-            _bakeZonesCache.forEach((z) => {
+            (_bakeZonesCache || []).forEach((z) => {
               const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
               if (s2) s2.classList.remove('is-busy');
             });
           }
         } else {
-          bakeSetStatus('按切带逐区重新生成（手机发品）…');
+          bakeProgressUpdate({
+            phase: '逐区生成',
+            detail: '本页未走真截 API，按切带逐区生成…',
+            pct: 12,
+            pulse: false
+          });
           for (let i = 0; i < _bakeZonesCache.length; i++) {
+            bakeThrowIfAborted();
             const z = _bakeZonesCache[i];
-            bakeSetStatus('生成 ' + (i + 1) + '/' + _bakeZonesCache.length + ' · ' + z.id);
+            const pct = 12 + Math.round((70 * (i + 1)) / Math.max(1, totalZones));
+            bakeProgressUpdate({
+              phase: '逐区生成',
+              detail: '生成 ' + (i + 1) + '/' + totalZones + ' · ' + (z.label || z.id),
+              pct: pct,
+              pulse: false
+            });
             const slot = document.querySelector('[data-bake-slot="' + z.id + '"]');
             if (slot) slot.classList.add('is-busy');
             try {
               await bakeCaptureZone(z);
-              _bakeZoneFp[z.id] = bakeZoneContentFingerprint(z);
+              bakeRememberZoneFp(z.id, z);
             } catch (eOne) {
+              if (bakeIsAbortError(eOne)) throw eOne;
               failN += 1;
               console.warn('[bake] zone fail', z.id, eOne);
             } finally {
               const s2 = document.querySelector('[data-bake-slot="' + z.id + '"]');
               if (s2) s2.classList.remove('is-busy');
             }
+            await bakeYield();
           }
         }
+        bakeThrowIfAborted();
+        /* 按开烤后的活 DOM 再收一次切区并重写基线（合并 key 变了也不误伤） */
+        bakeProgressUpdate({
+          phase: '收尾',
+          detail: '重收切区并刷新对照基线…',
+          pct: 96,
+          pulse: false
+        });
+        try {
+          await bakeEnsureLongRegionHeights(currentId);
+          await bakeWaitDetailImages(4000);
+        } catch (_ePost) { /* ignore */ }
+        bakeThrowIfAborted();
+        bakeInvalidateDetailSnap();
+        _bakeZonesCache = bakeCollectZones(currentId);
+        bakeBuildTwinSlots(_bakeZonesCache);
         bakeSyncTwinLayout({ skipRemeasure: true });
-        bakeMaybeInvalidateByContent(currentId);
+        bakeRebaselineFpsForCached();
+        /* 勿再 bakeMaybeInvalidateByContent：刚重写基线后若图址瞬间不同会误删刚烤好的图 */
+        try {
+          _bakeShellFp = bakeShellFingerprint(currentId);
+        } catch (_eShell) { /* ignore */ }
         const readyN = _bakeZonesCache.filter((z) => BAKE_PREVIEW_CACHE[z.id]).length;
         const mainNote =
           bakeWysiwygEnabled(currentId) && mainN
@@ -26883,25 +28082,64 @@
             if (metaAll[k] && metaAll[k].needSplit) guardNeed += 1;
           });
         } catch (_eG) { /* ignore */ }
-        bakeSetStatus(
+        const doneMsg =
           (failN ? '完成（失败 ' + failN + '）· ' : '全部完成 · ') +
-            readyN +
-            '/' +
-            _bakeZonesCache.length +
-            ' 区已烤（手机' +
-            (bakeWysiwygEnabled(currentId) ? '·真截·高质量JPG' : '') +
-            '）' +
-            mainNote +
-            (guardNeed ? ' · ⚠ ' + guardNeed + ' 区仍超限需拆' : '') +
-            ' · 平时改一块只点该区「重新生成」',
-          !!failN || !!guardNeed
-        );
+          readyN +
+          '/' +
+          _bakeZonesCache.length +
+          ' 区已烤（手机' +
+          (bakeWysiwygEnabled(currentId) ? '·真截·高质量JPG' : '') +
+          '）' +
+          mainNote +
+          (guardNeed ? ' · ⚠ ' + guardNeed + ' 区仍超限需拆' : '') +
+          ' · 平时改一块只点该区「重新生成」';
+        bakeProgressUpdate({
+          phase: failN ? '完成（有失败）' : '全部完成',
+          detail: doneMsg,
+          pct: 100,
+          pulse: false,
+          isErr: !!failN || !!guardNeed
+        });
+        bakeSetStatus(doneMsg, !!failN || !!guardNeed);
       } catch (e) {
-        bakeSetStatus('中断：' + (e && e.message ? e.message : e), true);
+        cancelled = bakeIsAbortError(e);
+        let msg = cancelled
+          ? (e && e.message ? e.message : '已取消')
+          : '中断：' + (e && e.message ? e.message : e);
+        try {
+          await bakeHydrateFromDisk(currentId);
+          if (typeof mainBakeHydrateFromDisk === 'function') {
+            await mainBakeHydrateFromDisk(currentId);
+          }
+          _bakeZonesCache = bakeCollectZones(currentId);
+          bakeBuildTwinSlots(_bakeZonesCache);
+          bakeSyncTwinLayout({ skipRemeasure: true });
+          const kept = (_bakeZonesCache || []).filter((z) => BAKE_PREVIEW_CACHE[z.id]).length;
+          if (kept) {
+            msg +=
+              ' · 已从磁盘恢复 ' +
+              kept +
+              ' 区，可点「续烤未完成」只补缺失';
+          } else {
+            msg += ' · 可点「续烤未完成」尝试从磁盘接着补';
+          }
+        } catch (_eKeep) { /* ignore */ }
+        bakeSetStatus(msg, true);
+        bakeProgressUpdate({
+          phase: cancelled ? '已取消' : '中断',
+          detail: msg,
+          pulse: false,
+          isErr: true,
+          syncStatus: false
+        });
+        if (!cancelled) console.warn('[bake] runAll', e);
       } finally {
         if (shipPhone && shipPhone.restored && typeof shipPhone.restore === 'function') {
           try { shipPhone.restore(); } catch (_eRest) { /* ignore */ }
         }
+        bakeProgressStop();
+        _bakeAbortCtrl = null;
+        _bakeAbortReason = '';
         _bakeBusy = false;
         btns.forEach((b) => { b.disabled = false; });
       }
@@ -26916,7 +28154,8 @@
         return;
       }
       const id = pid || currentId;
-      bakeSetStatus('对齐中…');
+      bakeClearDriftMarks();
+      bakeSetStatus('刷新对照…');
       try {
         await bakeEnsureLongRegionHeights(id);
         await bakeWaitDetailImages(8000);
@@ -26979,6 +28218,18 @@
       } else {
         dock.setAttribute('hidden', '');
       }
+      /* 旧「对齐」→「检查对齐」 */
+      const syncBtn =
+        dock.querySelector('[data-bake-act="sync"]') ||
+        dock.querySelector('[data-bake-act="check"]') ||
+        (twin &&
+          (twin.querySelector('[data-bake-act="sync"]') ||
+            twin.querySelector('[data-bake-act="check"]')));
+      if (syncBtn) {
+        syncBtn.setAttribute('data-bake-act', 'check');
+        syncBtn.textContent = '检查对齐';
+        syncBtn.title = '对比设计与上次烤图：标出可能未齐的区（不烤图）';
+      }
       return dock;
     }
 
@@ -26986,15 +28237,31 @@
       const t = e.target;
       if (!(t instanceof Element)) return false;
       const act = t.getAttribute('data-bake-act');
-      if (act === 'sync') {
-        bakeRefresh(currentId);
+      if (act === 'cancel') {
+        bakeRequestCancel();
+        return true;
+      }
+      if (act === 'check' || act === 'sync') {
+        if (_bakeBusy) {
+          bakeSetStatus('正在全部重新生成，请先取消或等完成后再检查对齐', true);
+          return true;
+        }
+        bakeCheckAlign(currentId);
         return true;
       }
       if (act === 'all') {
-        bakeRunAll();
+        bakeRunAll({ resume: false });
+        return true;
+      }
+      if (act === 'resume') {
+        bakeRunAll({ resume: true });
         return true;
       }
       if (act === 'export-changed') {
+        if (_bakeBusy) {
+          bakeSetStatus('正在全部重新生成，请先取消或等完成后再导出', true);
+          return true;
+        }
         bakeExportChangedZones();
         return true;
       }
