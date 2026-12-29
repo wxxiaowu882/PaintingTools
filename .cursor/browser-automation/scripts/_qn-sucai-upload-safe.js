@@ -12,6 +12,7 @@
  *
  *   $env:TB_QN_CDP='http://127.0.0.1:9222'
  *   node scripts/_qn-sucai-upload-safe.js --product=geo --only=m34
+ *   node scripts/_qn-sucai-upload-safe.js --product=port --only=detail --clear   # 先删夹内旧图再整批上传
  */
 'use strict';
 
@@ -34,14 +35,71 @@ const SPECS = {
       { id: 'm34', remote: ['01静物写生室', 'm34'], dir: ['主图', 'm34'], re: /^geo-m34-\d+\.jpg$/i, dest: 'm34' },
       { id: 'detail', remote: ['01静物写生室', '详情'], dir: ['详情'], re: /^geo-z\d+[a-z]?\.jpg$/i, dest: '详情' }
     ]
+  },
+  port: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '02肖像写生室'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['02肖像写生室', 'm1'], dir: ['主图', 'm1'], re: /^port-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['02肖像写生室', 'm34'], dir: ['主图', 'm34'], re: /^port-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['02肖像写生室', '详情'], dir: ['详情'], re: /^port-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
+  },
+  jie: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '03晓阶'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['03晓阶', 'm1'], dir: ['主图', 'm1'], re: /^jie-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['03晓阶', 'm34'], dir: ['主图', 'm34'], re: /^jie-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['03晓阶', '详情'], dir: ['详情'], re: /^jie-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
+  },
+  se: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '04晓色'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['04晓色', 'm1'], dir: ['主图', 'm1'], re: /^se-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['04晓色', 'm34'], dir: ['主图', 'm34'], re: /^se-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['04晓色', '详情'], dir: ['详情'], re: /^se-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
+  },
+  mu: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '05晓摹'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['05晓摹', 'm1'], dir: ['主图', 'm1'], re: /^mu-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['05晓摹', 'm34'], dir: ['主图', 'm34'], re: /^mu-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['05晓摹', '详情'], dir: ['详情'], re: /^mu-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
   }
 };
 
 function parseArgs(argv) {
-  const opts = { product: 'geo', only: 'all', replace: [] };
+  const opts = { product: 'geo', only: 'all', replace: [], clear: false };
   for (const a of argv) {
     if (a.startsWith('--product=')) opts.product = a.slice(10).trim();
     else if (a.startsWith('--only=')) opts.only = a.slice(7).trim();
+    else if (a === '--clear' || a === '--clear-remote') opts.clear = true;
     else if (a.startsWith('--replace=')) {
       opts.replace = a
         .slice(10)
@@ -257,11 +315,19 @@ async function ensureDest(page, dest) {
   return true;
 }
 
-async function uploadJob(page, job, files, replaceNames) {
+async function uploadJob(page, job, files, replaceNames, clearAll) {
   await enterRemote(page, job.remote);
   const before = await listRemoteMatching(page, job.re);
+  // --clear：先删夹内本正则全部旧图（重烤整批重装）
+  if (clearAll && before.length) {
+    console.log('[clear-remote]', before.length, before.join(','));
+    await deleteRemoteNames(page, before);
+    await dismiss(page);
+    await enterRemote(page, job.remote);
+  }
+  const beforeAfterClear = clearAll ? await listRemoteMatching(page, job.re) : before;
   const replaceSet = new Set((replaceNames || []).map((n) => n.toLowerCase()));
-  const toReplace = before.filter((n) => replaceSet.has(n.toLowerCase()));
+  const toReplace = beforeAfterClear.filter((n) => replaceSet.has(n.toLowerCase()));
   if (toReplace.length) {
     console.log('[replace]', toReplace.join(','));
     await deleteRemoteNames(page, toReplace);
@@ -271,7 +337,7 @@ async function uploadJob(page, job, files, replaceNames) {
   const before2 = await listRemoteMatching(page, job.re);
   const missing = files.filter((f) => !before2.includes(path.basename(f)));
   console.log('[job]', job.id, 'have', before2.length, 'upload', missing.length);
-  if (!missing.length) return { skipped: true, before: before2, after: before2 };
+  if (!missing.length) return { skipped: true, before: before2, after: before2, cleared: clearAll };
 
   await dismiss(page);
   await page.locator('.itemList-head-btn-item').filter({ hasText: /^上传$/ }).click({ force: true });
@@ -325,8 +391,8 @@ async function uploadJob(page, job, files, replaceNames) {
   await dismiss(page);
   await enterRemote(page, job.remote);
   const after = await listRemoteMatching(page, job.re);
-  await qn.shot(page, `safe-after-${job.id}`, 'geo');
-  return { skipped: false, before, after, wanted: files.length };
+  await qn.shot(page, `safe-after-${job.id}`, job.remote[0].includes('肖像') ? 'port' : 'geo');
+  return { skipped: false, before, after, wanted: files.length, cleared: !!clearAll };
 }
 
 async function main() {
@@ -341,10 +407,11 @@ async function main() {
   await page.goto('https://sucai.wangpu.taobao.com/', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(1200);
 
-  const report = { at: new Date().toISOString(), jobs: [] };
+  const report = { at: new Date().toISOString(), clear: opts.clear, jobs: [] };
   for (const job of jobs) {
     const files = listLocal(job, spec.localRoot);
-    const r = await uploadJob(page, job, files, opts.replace);
+    if (!files.length) throw new Error('local-empty:' + job.id + ' under ' + spec.localRoot);
+    const r = await uploadJob(page, job, files, opts.replace, opts.clear);
     report.jobs.push({ id: job.id, ...r, found: (r.after || []).length });
     console.log('[result]', job.id, 'found', (r.after || []).length, '/', files.length);
   }
