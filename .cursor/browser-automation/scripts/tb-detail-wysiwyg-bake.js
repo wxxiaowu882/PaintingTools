@@ -464,7 +464,8 @@ async function bakeDetailWysiwyg(opts) {
         const x = Math.round(dr.left);
         const y = Math.round(mr2.top);
         const width = Math.max(1, Math.round(dr.width));
-        const height = Math.max(1, Math.round(mr2.height || bandH));
+        /* 硬用计划 bandH，禁止 Math.round(rect.height) 把 2880 抬成 2881 */
+        const height = Math.max(1, bandH);
         const vh = window.innerHeight || 800;
         const vw = window.innerWidth || 1100;
         if (y < 0 || y + height > vh + 2 || x < 0 || x + width > vw + 2) {
@@ -614,20 +615,28 @@ async function bakeDetailWysiwyg(opts) {
         }
 
         async function listZoneMetas(page) {
-          return page.evaluate((pid) => {
-            const list =
-              (window.__tbConfirmExport &&
-                window.__tbConfirmExport.listDetailZones &&
-                window.__tbConfirmExport.listDetailZones(pid)) ||
-              [];
-            return list.map((z) => ({
-              id: z.id,
-              bandTop: Math.max(0, Math.round(Number(z.bandTop) || 0)),
-              bandH: Math.max(1, Math.round(Number(z.bandH) || 1)),
-              splitIdx: Math.max(0, Math.floor(Number(z.splitIdx) || 0)),
-              splitBase: z.splitBase ? String(z.splitBase) : ''
-            }));
-          }, product);
+          return page.evaluate(
+            ({ pid, maxBandH }) => {
+              const list =
+                (window.__tbConfirmExport &&
+                  window.__tbConfirmExport.listDetailZones &&
+                  window.__tbConfirmExport.listDetailZones(pid)) ||
+                [];
+              const cap = Math.max(1, Number(maxBandH) || 2880);
+              return list.map((z) => {
+                const bandH = Math.max(1, Math.round(Number(z.bandH) || 1));
+                return {
+                  id: z.id,
+                  bandTop: Math.max(0, Math.round(Number(z.bandTop) || 0)),
+                  /* 与官方高/宽≤2 对齐；禁止把 2881 带进真截 */
+                  bandH: Math.min(cap, bandH),
+                  splitIdx: Math.max(0, Math.floor(Number(z.splitIdx) || 0)),
+                  splitBase: z.splitBase ? String(z.splitBase) : ''
+                };
+              });
+            },
+            { pid: product, maxBandH: DETAIL.maxBandH }
+          );
         }
 
         /**
@@ -790,7 +799,24 @@ async function bakeDetailWysiwyg(opts) {
         }
 
         async function writeZonePng(zid, buf, via, clipInfo) {
-          const written = await writeGuardedJpeg(dir, zid, buf, {
+          /* 落盘前钳高：计划 2880 时截图像素偶发 2881（全品实踩），超官方高/宽≤2 */
+          let safeBuf = buf;
+          try {
+            const meta = await sharp(buf).metadata();
+            const w = Math.max(1, Number(meta.width) || 1440);
+            const h = Math.max(0, Number(meta.height) || 0);
+            const maxH = Math.min(DETAIL.maxBandH, Math.floor(w * 2));
+            if (h > maxH) {
+              console.warn('[bake] clamp-overheight', zid, w + 'x' + h, '->', w + 'x' + maxH, via || '');
+              safeBuf = await sharp(buf)
+                .extract({ left: 0, top: 0, width: w, height: maxH })
+                .png()
+                .toBuffer();
+            }
+          } catch (eClamp) {
+            console.warn('[bake] clamp-skip', zid, eClamp && eClamp.message);
+          }
+          const written = await writeGuardedJpeg(dir, zid, safeBuf, {
             surface: 'detail',
             maxBytes: DETAIL.maxBytes,
             maxBandH: DETAIL.maxBandH

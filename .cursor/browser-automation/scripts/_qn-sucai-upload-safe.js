@@ -91,6 +91,34 @@ const SPECS = {
       { id: 'm34', remote: ['05晓摹', 'm34'], dir: ['主图', 'm34'], re: /^mu-m34-\d+\.jpg$/i, dest: 'm34' },
       { id: 'detail', remote: ['05晓摹', '详情'], dir: ['详情'], re: /^mu-z\d+[a-z]?\.jpg$/i, dest: '详情' }
     ]
+  },
+  vb: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '06视觉领悟·基础'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['06视觉领悟·基础', 'm1'], dir: ['主图', 'm1'], re: /^vb-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['06视觉领悟·基础', 'm34'], dir: ['主图', 'm34'], re: /^vb-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['06视觉领悟·基础', '详情'], dir: ['详情'], re: /^vb-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
+  },
+  vp: {
+    localRoot: path.join(
+      repoRoot,
+      '自用工具文件_不部署',
+      '设计方案确认',
+      '淘宝各品切图',
+      '07视觉领悟·人像'
+    ),
+    jobs: [
+      { id: 'm1', remote: ['07视觉领悟·人像', 'm1'], dir: ['主图', 'm1'], re: /^vp-m1-\d+\.jpg$/i, dest: 'm1' },
+      { id: 'm34', remote: ['07视觉领悟·人像', 'm34'], dir: ['主图', 'm34'], re: /^vp-m34-\d+\.jpg$/i, dest: 'm34' },
+      { id: 'detail', remote: ['07视觉领悟·人像', '详情'], dir: ['详情'], re: /^vp-z\d+[a-z]?\.jpg$/i, dest: '详情' }
+    ]
   }
 };
 
@@ -239,15 +267,41 @@ async function enterRemote(page, segments) {
       }
       await page.waitForTimeout(500);
     }
-    const l2 = page.locator('a.level2').filter({ hasText: new RegExp(`^\\s*${segments[1]}\\s*$`) });
-    if (!(await l2.count())) {
-      // 兜底：任意 a 文本精确匹配
-      await page.evaluate((label) => {
-        const a = [...document.querySelectorAll('a')].find((el) => (el.textContent || '').trim() === label);
-        if (a) a.click();
-      }, segments[1]);
-    } else {
-      await l2.first().click({ force: true });
+    // 硬：多品同名 m1/m34/详情 并存时，必须点「本品 level1 的 li 内」level2，禁止全局第一个
+    const scoped = await page.evaluate(
+      ({ root, child }) => {
+        const a1 = [...document.querySelectorAll('a.level1')].find(
+          (x) => String(x.textContent || '').trim() === root
+        );
+        if (!a1) return { ok: false, why: 'no-l1' };
+        const li = a1.closest('li');
+        if (!li) return { ok: false, why: 'no-li' };
+        const a2 = [...li.querySelectorAll('a.level2')].find(
+          (x) => String(x.textContent || '').trim() === child
+        );
+        if (!a2) {
+          return {
+            ok: false,
+            why: 'no-l2',
+            kids: [...li.querySelectorAll('a')].map((x) => (x.textContent || '').trim()).slice(0, 12)
+          };
+        }
+        a2.click();
+        return { ok: true };
+      },
+      { root: segments[0], child: segments[1] }
+    );
+    if (!scoped.ok) {
+      console.warn('[enterRemote scoped-miss]', scoped);
+      const l2 = page.locator('a.level2').filter({ hasText: new RegExp(`^\\s*${segments[1]}\\s*$`) });
+      if (!(await l2.count())) {
+        await page.evaluate((label) => {
+          const a = [...document.querySelectorAll('a')].find((el) => (el.textContent || '').trim() === label);
+          if (a) a.click();
+        }, segments[1]);
+      } else {
+        await l2.first().click({ force: true });
+      }
     }
   }
   await page.waitForTimeout(800);

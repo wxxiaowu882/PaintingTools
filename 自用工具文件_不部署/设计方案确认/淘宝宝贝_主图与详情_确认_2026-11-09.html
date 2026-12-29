@@ -26554,6 +26554,8 @@
 
     /**
      * 过高切带高度序列：在「每段 ≤ MAX」前提下尽量均分，避免 2880+92 这类末段废条。
+     * 硬约束：任一段最终高度必须 ≤ BAKE_MAX_BAND_H（官方高/宽≤2 @1440 → 2880）。
+     * 曾实踩：计划 2880，落盘却 2881（截图像素/量高多 1px）→ 淘宝拒图。
      */
     function bakeBalancedSliceHeights(totalH) {
       const total = Math.max(1, Math.round(Number(totalH) || 0));
@@ -26579,6 +26581,10 @@
           heights[i] += give;
         }
       }
+      /* 终态钳制：禁止任一段 > MAX（含浮点/借高失误） */
+      for (let i = 0; i < heights.length; i++) {
+        if (heights[i] > maxH) heights[i] = maxH;
+      }
       return heights;
     }
 
@@ -26586,13 +26592,16 @@
       const out = [];
       const letters = 'abcdefghijklmnopqrstuvwxyz';
       (list || []).forEach((z) => {
-        if (!(z.bandH > BAKE_MAX_BAND_H)) {
-          out.push(z);
+        const rawH = Math.max(1, Math.round(Number(z.bandH) || 0));
+        /* 恰好 MAX 合法；MAX+1 必须拆。顺带把未超限带的 bandH 收成整数 */
+        if (!(rawH > BAKE_MAX_BAND_H)) {
+          out.push(Object.assign({}, z, { bandH: Math.min(rawH, BAKE_MAX_BAND_H) }));
           return;
         }
-        const heights = bakeBalancedSliceHeights(z.bandH);
+        const heights = bakeBalancedSliceHeights(rawH);
         let top = z.bandTop;
         heights.forEach((h, idx) => {
+          const hh = Math.min(BAKE_MAX_BAND_H, Math.max(1, Math.round(h)));
           const suffix = letters[idx] || ('p' + (idx + 1));
           out.push({
             id: z.id + suffix,
@@ -26602,11 +26611,11 @@
             contentTop: z.contentTop,
             contentH: z.contentH,
             bandTop: top,
-            bandH: h,
+            bandH: hh,
             splitBase: z.id,
             splitIdx: idx
           });
-          top += h;
+          top += hh;
         });
       });
       return out;
@@ -27070,7 +27079,10 @@
       if (best.overlap < bandH * (minOverlapRatio == null ? 0.85 : minOverlapRatio)) return null;
 
       const outW = Math.max(1, Math.round(cssW * exportScale));
-      const outH = Math.max(1, Math.round(bandH * exportScale));
+      const outH = Math.min(
+        BAKE_MAX_BAND_H,
+        Math.max(1, Math.round(bandH * exportScale))
+      );
       const out = document.createElement('canvas');
       out.width = outW;
       out.height = outH;
@@ -27302,7 +27314,11 @@
 
       let canvas = raw;
       /* 个别环境忽略 y 裁切时，从整页画布再裁 */
-      const expectH = Math.max(1, Math.round(h * exportScale));
+      /* 导出高不得破官方高/宽≤2（@1440 → 2880）；scale 四舍五入曾到 2881 */
+      const expectH = Math.min(
+        BAKE_MAX_BAND_H,
+        Math.max(1, Math.round(h * exportScale))
+      );
       const expectW = Math.max(1, Math.round(w * exportScale));
       if (raw.height > expectH * 1.15) {
         const out = document.createElement('canvas');

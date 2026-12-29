@@ -102,7 +102,11 @@ async function encodeHighQualityJpegWithinLimit(inputBuf, opts) {
   }
 
   const overBytes = best.bytes > maxBytes;
-  const overHeight = best.height > maxBandH;
+  /* 相对实际宽度再核一次高/宽≤2（防宽≠1440 时只盯 2880 漏网） */
+  const ratioCap =
+    best.width > 0 ? Math.floor(best.width * 2) : maxBandH;
+  const hardMaxH = Math.min(maxBandH, ratioCap);
+  const overHeight = best.height > hardMaxH;
   return {
     ...best,
     overBytes,
@@ -110,7 +114,7 @@ async function encodeHighQualityJpegWithinLimit(inputBuf, opts) {
     /* 体积：高质量阶梯用尽仍超 → 需拆区；高度超标也需拆区 */
     needSplit: overBytes || overHeight,
     maxBytes,
-    maxBandH
+    maxBandH: hardMaxH
   };
 }
 
