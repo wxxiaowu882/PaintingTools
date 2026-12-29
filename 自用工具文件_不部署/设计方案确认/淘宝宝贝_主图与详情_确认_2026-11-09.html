@@ -1842,6 +1842,18 @@
       border: 1px solid rgba(255,255,255,0.08);
       background: linear-gradient(160deg, #1a120c, #0a0806 70%);
     }
+    /*
+      详情图/文槽：禁止细边框。
+      旧 1px rgba(255,255,255,0.08) 会烤进切片，上下块拼接时在瓶口等处露出水平暗线接缝。
+      主图槽仍可保留浅描边便于编辑辨认。
+    */
+    .detail .pic-slot,
+    body.preview-detail .pic-slot,
+    body.is-baking .pic-slot {
+      border: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0;
+    }
     .main-slot {
       aspect-ratio: 1;
       min-height: 300px;
@@ -2860,8 +2872,19 @@
       box-sizing: border-box;
     }
     body:not(.preview-detail) .annot {
-      box-shadow: inset 0 0 0 1px rgba(203,184,146,0.35);
-      background: rgba(0,0,0,0.2);
+      /* 文本块勿常驻细框；仅悬停/聚焦时提示可编，避免烤图接缝 */
+      box-shadow: none;
+      background: transparent;
+    }
+    body:not(.preview-detail) .detail .annot:hover,
+    body:not(.preview-detail) .detail .annot:focus-within {
+      box-shadow: inset 0 0 0 1px rgba(203, 184, 146, 0.35);
+      background: rgba(0, 0, 0, 0.2);
+    }
+    body.preview-detail .annot,
+    body.is-baking .annot {
+      box-shadow: none !important;
+      background: transparent !important;
     }
     .annot label {
       display: block;
@@ -3130,9 +3153,19 @@
       box-sizing: border-box;
     }
     body:not(.preview-detail) .dyn-pic {
-      /* 编辑可辨槽位，不占布局宽高 */
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+      /* 编辑可辨：悬停虚线即可，勿常驻 inset 细框（会烤进切片成暗线） */
+      box-shadow: none;
       background: #080806;
+    }
+    body:not(.preview-detail) .detail .dyn-pic:hover {
+      outline: 1px dashed rgba(203, 184, 146, 0.28);
+      outline-offset: -1px;
+    }
+    body.preview-detail .dyn-pic,
+    body.is-baking .dyn-pic {
+      box-shadow: none !important;
+      outline: none !important;
+      background: transparent;
     }
     .dyn-pic .pic-slot {
       width: 100%;
@@ -25951,13 +25984,51 @@
       return [
         String(pid || currentId || ''),
         detailView === 'pc' ? 'pc' : 'phone',
-        'layout-v6-mod-blocks',
+        'layout-v7-semantic-bands',
         String(BAKE_EXPORT_W),
         String(BAKE_MAX_BAND_H),
         String(BAKE_MIN_BAND_H),
         String(BAKE_CAPTION_MERGE_H),
         Math.round(detail.offsetWidth || 0)
       ].join('::');
+    }
+
+    /** 切区 key 可能已是 a+b 合并串；拆成原始部件 */
+    function bakeKeyParts(key) {
+      return String(key || '')
+        .split('+')
+        .map((s) => String(s || '').trim())
+        .filter(Boolean);
+    }
+
+    /**
+     * 语义组：同组才允许细条合并（质量优先，禁止跨大区/跨模块硬并）。
+     * overview:* → overview；region:RID:* → region:RID；mod:MID → mod:MID。
+     */
+    function bakeSemanticGroup(keyPart) {
+      const k = String(keyPart || '');
+      if (!k) return '';
+      if (k === 'important') return 'important';
+      if (k === 'series') return 'series';
+      if (k === 'shopNote') return 'shopNote';
+      if (k.indexOf('overview:') === 0) return 'overview';
+      const rm = /^region:([^:]+):/.exec(k);
+      if (rm) return 'region:' + rm[1];
+      const mm = /^mod:([^:]+)/.exec(k);
+      if (mm) return 'mod:' + mm[1];
+      return 'other:' + k;
+    }
+
+    /** 两侧所有 key 部件须落在同一语义组；混组一律不并 */
+    function bakeSameSemanticGroup(keyA, keyB) {
+      const parts = bakeKeyParts(keyA).concat(bakeKeyParts(keyB));
+      if (!parts.length) return false;
+      const g0 = bakeSemanticGroup(parts[0]);
+      if (!g0) return false;
+      for (let i = 1; i < parts.length; i++) {
+        if (bakeSemanticGroup(parts[i]) !== g0) return false;
+      }
+      return true;
     }
 
     /**
@@ -25969,9 +26040,29 @@
       const k = String(thin.key || '');
       const pk = String(prev.key || '');
       if (!k.includes(':divider:') || !pk.includes(':item:')) return false;
-      const rm = /^region:([^:]+):/.exec(k);
-      const rpm = /^region:([^:]+):/.exec(pk);
-      return !!(rm && rpm && rm[1] === rpm[1]);
+      return bakeSameSemanticGroup(k, pk);
+    }
+
+    /**
+     * 把 other 并入 keeper（竖向包住两者内容盒）。
+     * prepend=true：other 在上方（细条并入下方块时，标签/ key 仍按阅读序「上+下」）。
+     */
+    function bakeMergeZoneInto(keeper, other, prepend) {
+      if (!keeper || !other) return;
+      if (prepend) {
+        keeper.label = other.label + ' + ' + keeper.label;
+        keeper.key = other.key + '+' + keeper.key;
+      } else {
+        keeper.label = keeper.label + ' + ' + other.label;
+        keeper.key = keeper.key + '+' + other.key;
+      }
+      const top = Math.min(keeper.contentTop, other.contentTop);
+      const bottom = Math.max(
+        keeper.contentTop + keeper.contentH,
+        other.contentTop + other.contentH
+      );
+      keeper.contentTop = top;
+      keeper.contentH = Math.max(1, bottom - top);
     }
 
     /** 烤图像素须贴近切带：宽≈导出宽、高≈bandH；旧 360 轨/错裁一律拒 */
@@ -26401,22 +26492,22 @@
         .filter((z) => z.contentH > 0)
         .sort((a, b) => a.contentTop - b.contentTop || a.contentH - b.contentH);
 
-      /* 细条合并：作品后图说并入上方图；其它细条仍并入下方；末条并入上方 */
+      /*
+       * 细条合并（质量优先）：
+       * 1) 同区作品后图说 → 并上图
+       * 2) 其它细条仅可并入「同一语义组」的下方或上方（标题+首图等同区关联）
+       * 3) 跨 region / mod / overview↔正文 → 宁留独立短区，绝不硬并
+       */
       let i = 0;
       while (i < list.length) {
         const cur = list[i];
         const prev = i > 0 ? list[i - 1] : null;
         const next = i + 1 < list.length ? list[i + 1] : null;
-        /* 同区图说：可略高于细条阈值，仍并入上一张作品 */
         if (
           bakePreferMergeThinUp(cur, prev) &&
           cur.contentH < BAKE_CAPTION_MERGE_H
         ) {
-          prev.label = prev.label + ' + ' + cur.label;
-          prev.key = prev.key + '+' + cur.key;
-          prev.contentH =
-            Math.max(prev.contentTop + prev.contentH, cur.contentTop + cur.contentH) -
-            prev.contentTop;
+          bakeMergeZoneInto(prev, cur, false);
           list.splice(i, 1);
           continue;
         }
@@ -26424,25 +26515,17 @@
           i += 1;
           continue;
         }
-        if (next) {
-          next.label = cur.label + ' + ' + next.label;
-          next.key = cur.key + '+' + next.key;
-          next.contentTop = Math.min(cur.contentTop, next.contentTop);
-          next.contentH =
-            Math.max(cur.contentTop + cur.contentH, next.contentTop + next.contentH) -
-            next.contentTop;
+        if (next && bakeSameSemanticGroup(cur.key, next.key)) {
+          bakeMergeZoneInto(next, cur, true);
           list.splice(i, 1);
           continue;
         }
-        if (prev) {
-          prev.label = prev.label + ' + ' + cur.label;
-          prev.key = prev.key + '+' + cur.key;
-          prev.contentH =
-            Math.max(prev.contentTop + prev.contentH, cur.contentTop + cur.contentH) -
-            prev.contentTop;
+        if (prev && bakeSameSemanticGroup(cur.key, prev.key)) {
+          bakeMergeZoneInto(prev, cur, false);
           list.splice(i, 1);
-          break;
+          continue;
         }
+        /* 无同组邻居：保持独立（短区优于错并） */
         i += 1;
       }
 
@@ -26469,6 +26552,36 @@
       return split;
     }
 
+    /**
+     * 过高切带高度序列：在「每段 ≤ MAX」前提下尽量均分，避免 2880+92 这类末段废条。
+     */
+    function bakeBalancedSliceHeights(totalH) {
+      const total = Math.max(1, Math.round(Number(totalH) || 0));
+      const maxH = BAKE_MAX_BAND_H;
+      const minH = BAKE_MIN_BAND_H;
+      if (total <= maxH) return [total];
+      let n = Math.ceil(total / maxH);
+      while (n < 64 && Math.ceil(total / n) > maxH) n += 1;
+      const base = Math.floor(total / n);
+      const extra = total - base * n;
+      const heights = [];
+      for (let i = 0; i < n; i++) {
+        heights.push(base + (i < extra ? 1 : 0));
+      }
+      /* 极端护栏：若均分后仍有低于 MIN 的段，向前段借高（且不突破 MAX） */
+      for (let i = heights.length - 1; i >= 1; i--) {
+        if (heights[i] >= minH) continue;
+        const need = minH - heights[i];
+        const canGive = Math.max(0, heights[i - 1] - minH);
+        const give = Math.min(need, canGive, Math.max(0, maxH - heights[i]));
+        if (give > 0) {
+          heights[i - 1] -= give;
+          heights[i] += give;
+        }
+      }
+      return heights;
+    }
+
     function bakeSplitTallBands(list) {
       const out = [];
       const letters = 'abcdefghijklmnopqrstuvwxyz';
@@ -26477,37 +26590,23 @@
           out.push(z);
           return;
         }
-        const chunks = [];
+        const heights = bakeBalancedSliceHeights(z.bandH);
         let top = z.bandTop;
-        let remain = z.bandH;
-        while (remain > 0) {
-          let h = Math.min(remain, BAKE_MAX_BAND_H);
-          /* 余下若成细条，优先并入本段；但不得突破官方高/宽≤2（MAX） */
-          if (
-            remain > h &&
-            remain - h < BAKE_MIN_BAND_H &&
-            remain <= BAKE_MAX_BAND_H
-          ) {
-            h = remain;
-          }
-          chunks.push({ top: top, h: h });
-          top += h;
-          remain -= h;
-        }
-        chunks.forEach((c, idx) => {
+        heights.forEach((h, idx) => {
           const suffix = letters[idx] || ('p' + (idx + 1));
           out.push({
             id: z.id + suffix,
             key: z.key + ':slice:' + suffix,
-            label: z.label + ' ·' + (idx + 1) + '/' + chunks.length,
+            label: z.label + ' ·' + (idx + 1) + '/' + heights.length,
             el: z.el,
             contentTop: z.contentTop,
             contentH: z.contentH,
-            bandTop: c.top,
-            bandH: c.h,
+            bandTop: top,
+            bandH: h,
             splitBase: z.id,
             splitIdx: idx
           });
+          top += h;
         });
       });
       return out;
@@ -28363,7 +28462,10 @@
                 BAKE_PREVIEW_CACHE[z.id] && (!onDisk || !fp || disk.fp !== fp)
               ),
               bandTop: z.bandTop != null ? z.bandTop : 0,
-              bandH: z.bandH || 0
+              bandH: z.bandH || 0,
+              /* 真截裁窗用：续段 splitIdx>0 时上叠 1px，避免拆段顶黑缝 */
+              splitIdx: z.splitIdx != null ? z.splitIdx : 0,
+              splitBase: z.splitBase || ''
             };
           });
         },

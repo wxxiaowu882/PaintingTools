@@ -1,12 +1,15 @@
 /**
  * 详情确认页 · 真截（Playwright）落盘。
  * 允许 geo / port / jie / se / mu / vb / vp / pro / custom / customDep：详情区 + 主图 1:1 / 3:4。
- * 对齐首页：逐块 locator.screenshot → PNG；勿 html2canvas。
+ * 详情主路径：裁窗 + page.screenshot(clip 浮点坐标) → PNG；勿 html2canvas。
+ * 禁止对 .detail-design-clip 用 element.screenshot（会系统多 1px 近黑顶行）。
+ * 超高拆段：整族分块截取（块间重叠丢弃）再 sharp 切开 → 接缝与自然邻行同级，禁止各段独立截再硬拼。
  */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const sharp = require('sharp');
 
 require('./_playwright-browsers-path');
 const { chromium } = require('@playwright/test');
@@ -16,6 +19,13 @@ const {
   writeJpegFile,
   formatBytes
 } = require('./tb-bake-limits');
+
+/** 裁窗过扫（上下各留余量，截后 extract 回 bandH） */
+const CROP_OVERSCAN = 2;
+/** 拆段族过长时分块上限（须小于真截视口高） */
+const CROP_CHUNK_MAX = 1800;
+/** 分块重叠：拼接时丢掉下一块的重叠行，避免块间接缝 */
+const CROP_CHUNK_OVERLAP = 24;
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const EXPORT_ROOT = path.join(
@@ -603,232 +613,183 @@ async function bakeDetailWysiwyg(opts) {
           } catch (_eEnd) { /* ignore */ }
         }
 
-        let zoneCursor = 0;
-        async function shootOneDetailZone(page, zid, zi) {
-          emitProgress({
-            phase: 'detail',
-            current: zid,
-            message:
-              '详情切区 ' +
-              (zi + 1) +
-              '/' +
-              zoneIds.length +
-              ' · ' +
-              zid,
-            done: progDone,
-            total: progTotal
-          });
-          await page.evaluate(async (id) => {
-            const root = document.querySelector('#detailFrame .detail');
-            if (!root) return;
-            const el =
-              root.querySelector('[data-bake-id="' + id + '"]') ||
-              document.querySelector('[data-bake-id="' + id + '"]');
-            const scope = el || root;
-            const imgs = Array.from(scope.querySelectorAll('img'));
-            await Promise.all(
-              imgs.map((img) =>
-                img.complete && img.naturalWidth
-                  ? Promise.resolve()
-                  : new Promise((res) => {
-                      img.addEventListener('load', res, { once: true });
-                      img.addEventListener('error', res, { once: true });
-                      setTimeout(res, 4000);
-                    })
-              )
-            );
-          }, zid);
+        async function listZoneMetas(page) {
+          return page.evaluate((pid) => {
+            const list =
+              (window.__tbConfirmExport &&
+                window.__tbConfirmExport.listDetailZones &&
+                window.__tbConfirmExport.listDetailZones(pid)) ||
+              [];
+            return list.map((z) => ({
+              id: z.id,
+              bandTop: Math.max(0, Math.round(Number(z.bandTop) || 0)),
+              bandH: Math.max(1, Math.round(Number(z.bandH) || 1)),
+              splitIdx: Math.max(0, Math.floor(Number(z.splitIdx) || 0)),
+              splitBase: z.splitBase ? String(z.splitBase) : ''
+            }));
+          }, product);
+        }
 
-          /*
-           * 主路径：对 .detail-design-clip 做「元素相对」截取。
-           * clip.y = bandTop（设计画布坐标），不依赖视口滚动——过高拆段 a/b/c
-           * 用 page.screenshot+滚动时中间段易跳号。
-           */
-          /*
-           * 批内共用裁窗：只改 translateY/高度，段间不 restore（避免回流改坐标导致中间段跳号）。
-           * 切带坐标用开批时缓存；此处只按 id 读取。
-           */
-          const bandMeta = await page.evaluate(
-            ({ pid, id }) => {
-              const list =
-                (window.__tbConfirmExport &&
-                  window.__tbConfirmExport.listDetailZones &&
-                  window.__tbConfirmExport.listDetailZones(pid)) ||
-                [];
-              const z = list.find((x) => x && x.id === id);
-              if (!z) return { ok: false, error: 'no-zone-meta' };
+        /**
+         * 准备裁窗。y/x 保持浮点（Math.round(y) 会把底行内容截错）。
+         * 每次先 rAF 双帧，避免 transform 首帧脏光栅。
+         */
+        async function prepareCropWindow(page, top, shotH) {
+          return page.evaluate(
+            ({ top, shotH, boost }) => {
               const phone = document.getElementById('detailFrame');
               const clipEl =
                 (phone && phone.querySelector('.detail-design-clip')) ||
                 document.querySelector('.detail-design-clip');
-              const detail =
-                (clipEl && clipEl.querySelector('.detail')) ||
-                document.querySelector('#detailFrame .detail');
+              const detail = clipEl && clipEl.querySelector('.detail');
               if (!clipEl || !detail) return { ok: false, error: 'no-clip' };
-              const bandTop = Math.max(0, Math.round(Number(z.bandTop) || 0));
-              const bandH = Math.max(1, Math.round(Number(z.bandH) || 1));
-              const w = Math.max(
-                1,
-                Math.round(
-                  clipEl.getBoundingClientRect().width ||
-                    detail.getBoundingClientRect().width ||
-                    1440
-                )
-              );
-              return { ok: true, bandTop, bandH, w };
-            },
-            { pid: product, id: zid }
-          );
-
-          let buf = null;
-          let via = '';
-          let clipInfo = null;
-
-          if (bandMeta && bandMeta.ok) {
-            const clipLoc = page.locator('#detailFrame .detail-design-clip').first();
-            if (await clipLoc.count()) {
+              const b =
+                Number(boost) > 0
+                  ? Number(boost)
+                  : Number(
+                      getComputedStyle(document.documentElement).getPropertyValue(
+                        '--tb-detail-author-boost'
+                      )
+                    ) || 4;
+              window.__tbBakeCropLock = true;
               try {
-                const prepared = await page.evaluate(
-                  ({ top, h, boost }) => {
-                    const phone = document.getElementById('detailFrame');
-                    const clipEl =
-                      (phone && phone.querySelector('.detail-design-clip')) ||
-                      document.querySelector('.detail-design-clip');
-                    const detail = clipEl && clipEl.querySelector('.detail');
-                    if (!clipEl || !detail) return { ok: false, error: 'no-clip' };
-                    const b =
-                      Number(boost) > 0
-                        ? Number(boost)
-                        : Number(
-                            getComputedStyle(document.documentElement).getPropertyValue(
-                              '--tb-detail-author-boost'
-                            )
-                          ) || 4;
-                    window.__tbBakeCropLock = true;
-                    try {
-                      clearTimeout(window._bakeSyncTimer);
-                    } catch (_eT) { /* ignore */ }
-                    if (!window.__tbBakeCropRestore) {
-                      window.__tbBakeCropRestore = {
-                        clipHeight: clipEl.style.height,
-                        clipOverflow: clipEl.style.overflow,
-                        clipWidth: clipEl.style.width,
-                        detailTransform: detail.style.transform,
-                        detailWebkitTransform: detail.style.webkitTransform || ''
-                      };
-                    }
-                    clipEl.style.overflow = 'hidden';
-                    clipEl.style.height = Math.max(1, h) + 'px';
-                    if (!clipEl.style.width) {
-                      clipEl.style.width =
-                        Math.round(clipEl.getBoundingClientRect().width || 1440) + 'px';
-                    }
-                    detail.style.transform =
-                      'scale(' + b + ') translateY(' + -(Math.max(0, top) / b) + 'px)';
-                    detail.style.transformOrigin = 'top left';
-                    try {
-                      clipEl.scrollIntoView({ block: 'start', inline: 'nearest' });
-                    } catch (_e) { /* ignore */ }
+                clearTimeout(window._bakeSyncTimer);
+              } catch (_eT) { /* ignore */ }
+              if (!window.__tbBakeCropRestore) {
+                window.__tbBakeCropRestore = {
+                  clipHeight: clipEl.style.height,
+                  clipOverflow: clipEl.style.overflow,
+                  clipWidth: clipEl.style.width,
+                  detailTransform: detail.style.transform,
+                  detailWebkitTransform: detail.style.webkitTransform || ''
+                };
+              }
+              clipEl.style.overflow = 'hidden';
+              clipEl.style.height = Math.max(1, shotH) + 'px';
+              if (!clipEl.style.width) {
+                clipEl.style.width =
+                  Math.round(clipEl.getBoundingClientRect().width || 1440) + 'px';
+              }
+              const ty = -Math.max(0, Math.round(Number(top) || 0));
+              detail.style.transform =
+                'matrix(' + b + ', 0, 0, ' + b + ', 0, ' + ty + ')';
+              detail.style.transformOrigin = 'top left';
+              try {
+                clipEl.scrollIntoView({ block: 'start', inline: 'nearest' });
+              } catch (_e) { /* ignore */ }
+              return new Promise((resolve) => {
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
                     const br = clipEl.getBoundingClientRect();
-                    return {
+                    resolve({
                       ok: true,
+                      x: br.x,
+                      y: br.y,
                       w: Math.round(br.width),
-                      h: Math.round(br.height)
-                    };
-                  },
-                  {
-                    top: bandMeta.bandTop,
-                    h: bandMeta.bandH,
-                    boost: 4
-                  }
-                );
-                await page.waitForTimeout(50);
-                if (!prepared || !prepared.ok) {
-                  throw new Error((prepared && prepared.error) || 'crop-prepare-fail');
-                }
-                const liveH = await page.evaluate(() => {
-                  const phone = document.getElementById('detailFrame');
-                  const clipEl =
-                    (phone && phone.querySelector('.detail-design-clip')) ||
-                    document.querySelector('.detail-design-clip');
-                  return clipEl ? Math.round(clipEl.getBoundingClientRect().height) : 0;
+                      h: br.height
+                    });
+                  });
                 });
-                if (Math.abs(liveH - bandMeta.bandH) > 4) {
-                  throw new Error(
-                    'crop-height-drift want=' + bandMeta.bandH + ' got=' + liveH
-                  );
-                }
-                buf = await clipLoc.screenshot(shotOpts());
-                via = 'clip-crop-window';
-                clipInfo = {
-                  w: prepared.w || bandMeta.w,
-                  h: prepared.h || bandMeta.bandH,
-                  bandTop: bandMeta.bandTop,
-                  bandH: bandMeta.bandH
-                };
-              } catch (eClip) {
-                console.warn('[bake] clip-crop-window fail', zid, eClip && eClip.message);
-                buf = null;
-              }
-              /* 注意：段间不 unlock/restore，批末统一恢复 */
-            }
-          }
+              });
+            },
+            { top, shotH, boost: 4 }
+          );
+        }
 
-          if (!buf) {
-            let clip = await clipDetailBand(page, product, zid);
-            if (clip && clip.ok) {
-              try {
-                buf = await page.screenshot({
-                  ...shotOpts(),
-                  clip: {
-                    x: clip.x,
-                    y: clip.y,
-                    width: clip.width,
-                    height: clip.height
-                  }
-                });
-                via = 'band-clip-shot';
-                clipInfo = {
-                  w: clip.width,
-                  h: clip.height,
-                  bandTop: clip.bandTop,
-                  bandH: clip.bandH
-                };
-              } finally {
-                await clearBakeBandMarker(page);
-              }
-            } else {
-              /* 末退：截区内 DOM（拆段无独立节点时会失败） */
-              const sel =
-                '#detailFrame .detail [data-bake-id="' + zid + '"]';
-              const loc = page.locator(sel).first();
-              if (!(await loc.count())) {
-                out.push({
-                  id: zid,
-                  ok: false,
-                  error:
-                    (bandMeta && bandMeta.error) ||
-                    (clip && clip.error) ||
-                    'missing-dom'
-                });
-                progDone += 1;
-                emitProgress({
-                  phase: 'detail',
-                  current: zid,
-                  done: progDone,
-                  total: progTotal,
-                  message: '详情切区失败 ' + progDone + '/' + zoneIds.length + ' · ' + zid
-                });
-                return;
-              }
-              await loc.scrollIntoViewIfNeeded();
-              await page.waitForTimeout(120);
-              buf = await loc.screenshot(shotOpts());
-              via = 'per-el-fallback';
-              clipInfo = null;
+        async function screenshotClip(page, prep, height) {
+          return page.screenshot({
+            ...shotOpts(),
+            clip: {
+              x: prep.x,
+              y: prep.y,
+              width: Math.max(1, prep.w),
+              height: Math.max(1, height)
             }
-          }
+          });
+        }
 
+        /** 单段：过扫 + 浮点 clip + 丢弃首帧预热，再 extract 回 bandH */
+        async function captureBandPng(page, bandTop, bandH) {
+          await restoreDetailCrop(page);
+          const shotH = bandH + CROP_OVERSCAN;
+          let prep = await prepareCropWindow(page, bandTop, shotH);
+          if (!prep || !prep.ok) throw new Error((prep && prep.error) || 'crop-prepare-fail');
+          /* 预热：首帧裁窗光栅常脏（底行会错成亮条），丢弃后再截 */
+          await screenshotClip(page, prep, Math.min(48, shotH));
+          prep = await prepareCropWindow(page, bandTop, shotH);
+          if (!prep || !prep.ok) throw new Error((prep && prep.error) || 'crop-prepare-fail-2');
+          const raw = await screenshotClip(page, prep, shotH);
+          const meta = await sharp(raw).metadata();
+          const w = Math.max(1, Number(meta.width) || prep.w || 1440);
+          const gotH = Math.max(0, Number(meta.height) || 0);
+          if (gotH < bandH + 1) {
+            throw new Error('crop-short want~' + shotH + ' got=' + gotH);
+          }
+          const topPad = 1;
+          return sharp(raw)
+            .extract({ left: 0, top: topPad, width: w, height: bandH })
+            .png()
+            .toBuffer();
+        }
+
+        /**
+         * 连续区间：分块截取，块间 OVERLAP 行在拼接时丢掉下一块的重叠部分。
+         * 拆段 a/b/c 必须走这条，再 sharp 切开——各段独立截再拼会在接缝出现亮度断层细线。
+         */
+        async function captureRangePng(page, top0, totalH) {
+          const parts = [];
+          let y = 0;
+          while (y < totalH) {
+            const h = Math.min(CROP_CHUNK_MAX, totalH - y);
+            const bleed = y > 0 ? CROP_CHUNK_OVERLAP : 0;
+            const shootTop = top0 + y - bleed;
+            const shootH = h + bleed + CROP_OVERSCAN;
+            await restoreDetailCrop(page);
+            let prep = await prepareCropWindow(page, shootTop, shootH);
+            if (!prep || !prep.ok) throw new Error((prep && prep.error) || 'range-prepare-fail');
+            await screenshotClip(page, prep, Math.min(48, shootH));
+            prep = await prepareCropWindow(page, shootTop, shootH);
+            if (!prep || !prep.ok) throw new Error((prep && prep.error) || 'range-prepare-fail-2');
+            const raw = await screenshotClip(page, prep, shootH);
+            const meta = await sharp(raw).metadata();
+            const w = Math.max(1, Number(meta.width) || prep.w || 1440);
+            const gotH = Math.max(0, Number(meta.height) || 0);
+            if (gotH < h + bleed + 1) {
+              throw new Error(
+                'range-chunk-short y=' + y + ' want~' + shootH + ' got=' + gotH
+              );
+            }
+            /* 丢掉过扫顶 1px，再丢掉与上块重叠的 bleed 行 */
+            const extractTop = 1 + bleed;
+            const piece = await sharp(raw)
+              .extract({ left: 0, top: extractTop, width: w, height: h })
+              .png()
+              .toBuffer();
+            parts.push(piece);
+            y += h;
+          }
+          if (parts.length === 1) return parts[0];
+          const metas = await Promise.all(parts.map((p) => sharp(p).metadata()));
+          const w = Math.max(1, Number(metas[0].width) || 1440);
+          const H = metas.reduce((s, m) => s + Math.max(0, Number(m.height) || 0), 0);
+          const raws = await Promise.all(
+            parts.map((p) => sharp(p).ensureAlpha().raw().toBuffer())
+          );
+          const ch = 4;
+          const outBuf = Buffer.alloc(w * H * ch);
+          let off = 0;
+          for (let i = 0; i < raws.length; i++) {
+            raws[i].copy(outBuf, off);
+            off += w * Math.max(0, Number(metas[i].height) || 0) * ch;
+          }
+          return sharp(outBuf, {
+            raw: { width: w, height: H, channels: ch }
+          })
+            .png()
+            .toBuffer();
+        }
+
+        async function writeZonePng(zid, buf, via, clipInfo) {
           const written = await writeGuardedJpeg(dir, zid, buf, {
             surface: 'detail',
             maxBytes: DETAIL.maxBytes,
@@ -873,24 +834,193 @@ async function bakeDetailWysiwyg(opts) {
           });
         }
 
+        /** 按 splitBase 组作业：拆段族一次连截再切开；普通区单截 */
+        const allMetas = await listZoneMetas(sessions[0].page);
+        const metaById = new Map(allMetas.map((z) => [z.id, z]));
+        const jobs = [];
+        const seen = new Set();
+        for (let i = 0; i < zoneIds.length; i++) {
+          const id = zoneIds[i];
+          if (seen.has(id)) continue;
+          const z = metaById.get(id);
+          if (!z) {
+            jobs.push({ type: 'missing', id });
+            seen.add(id);
+            continue;
+          }
+          if (z.splitBase) {
+            const family = allMetas
+              .filter((x) => x.splitBase === z.splitBase)
+              .sort((p, q) => p.splitIdx - q.splitIdx || p.bandTop - q.bandTop);
+            family.forEach((f) => seen.add(f.id));
+            jobs.push({ type: 'split', zones: family });
+          } else {
+            seen.add(id);
+            jobs.push({ type: 'single', zones: [z] });
+          }
+        }
+        /* 拆段会连带写出同族未点名的段，进度总数跟实际写出条数对齐 */
+        const jobZoneCount = jobs.reduce(
+          (s, j) => s + (j.zones ? j.zones.length : 1),
+          0
+        );
+        progTotal = jobZoneCount + (wantMains ? 10 : 0);
+
+        let jobCursor = 0;
+        async function shootDetailJob(page, job, jobIndex) {
+          if (job.type === 'missing') {
+            out.push({ id: job.id, ok: false, error: 'no-zone-meta' });
+            progDone += 1;
+            return;
+          }
+          const label = job.zones.map((z) => z.id).join(',');
+          emitProgress({
+            phase: 'detail',
+            current: job.zones[0].id,
+            message:
+              '详情切区作业 ' +
+              (jobIndex + 1) +
+              '/' +
+              jobs.length +
+              ' · ' +
+              label,
+            done: progDone,
+            total: progTotal
+          });
+
+          /* 等图 */
+          await page.evaluate(async (ids) => {
+            const root = document.querySelector('#detailFrame .detail');
+            if (!root) return;
+            const imgs = Array.from(root.querySelectorAll('img'));
+            await Promise.all(
+              imgs.map((img) =>
+                img.complete && img.naturalWidth
+                  ? Promise.resolve()
+                  : new Promise((res) => {
+                      img.addEventListener('load', res, { once: true });
+                      img.addEventListener('error', res, { once: true });
+                      setTimeout(res, 4000);
+                    })
+              )
+            );
+          }, job.zones.map((z) => z.id));
+
+          if (job.type === 'split' && job.zones.length > 1) {
+            const top0 = job.zones[0].bandTop;
+            const totalH = job.zones.reduce((s, z) => s + z.bandH, 0);
+            const full = await captureRangePng(page, top0, totalH);
+            const fullMeta = await sharp(full).metadata();
+            const fw = Math.max(1, Number(fullMeta.width) || 1440);
+            const fh = Math.max(0, Number(fullMeta.height) || 0);
+            if (fh < totalH) {
+              throw new Error(
+                'split-range-short want=' + totalH + ' got=' + fh + ' · ' + label
+              );
+            }
+            let offset = 0;
+            for (let si = 0; si < job.zones.length; si++) {
+              const z = job.zones[si];
+              const part = await sharp(full)
+                .extract({ left: 0, top: offset, width: fw, height: z.bandH })
+                .png()
+                .toBuffer();
+              await writeZonePng(z.id, part, 'split-range-slice', {
+                w: fw,
+                h: z.bandH,
+                bandTop: z.bandTop,
+                bandH: z.bandH,
+                splitBase: z.splitBase,
+                rangeTop: top0,
+                rangeH: totalH
+              });
+              offset += z.bandH;
+            }
+            return;
+          }
+
+          const z = job.zones[0];
+          try {
+            const buf = await captureBandPng(page, z.bandTop, z.bandH);
+            await writeZonePng(z.id, buf, 'clip-crop-overscan', {
+              w: 1440,
+              h: z.bandH,
+              bandTop: z.bandTop,
+              bandH: z.bandH
+            });
+          } catch (eCap) {
+            console.warn('[bake] overscan fail', z.id, eCap && eCap.message);
+            /* 回退：旧 band-clip / per-el（无拆段时仍可用） */
+            let clip = await clipDetailBand(page, product, z.id);
+            let buf = null;
+            let via = '';
+            let clipInfo = null;
+            if (clip && clip.ok) {
+              try {
+                buf = await page.screenshot({
+                  ...shotOpts(),
+                  clip: {
+                    x: clip.x,
+                    y: clip.y,
+                    width: clip.width,
+                    height: clip.height
+                  }
+                });
+                via = 'band-clip-shot';
+                clipInfo = {
+                  w: clip.width,
+                  h: clip.height,
+                  bandTop: clip.bandTop,
+                  bandH: clip.bandH
+                };
+              } finally {
+                await clearBakeBandMarker(page);
+              }
+            }
+            if (!buf) {
+              const sel = '#detailFrame .detail [data-bake-id="' + z.id + '"]';
+              const loc = page.locator(sel).first();
+              if (!(await loc.count())) {
+                out.push({
+                  id: z.id,
+                  ok: false,
+                  error: (eCap && eCap.message) || 'missing-dom'
+                });
+                progDone += 1;
+                return;
+              }
+              await loc.scrollIntoViewIfNeeded();
+              await page.waitForTimeout(120);
+              buf = await loc.screenshot(shotOpts());
+              via = 'per-el-fallback';
+            }
+            await writeZonePng(z.id, buf, via, clipInfo);
+          }
+        }
+
         async function detailWorker(session) {
           const page = session.page;
           while (true) {
-            const zi = zoneCursor++;
-            if (zi >= zoneIds.length) break;
+            const ji = jobCursor++;
+            if (ji >= jobs.length) break;
+            const job = jobs[ji];
             try {
-              await shootOneDetailZone(page, zoneIds[zi], zi);
+              await shootDetailJob(page, job, ji);
             } catch (eZone) {
-              console.warn('[bake] zone fail', zoneIds[zi], eZone && eZone.message);
-              progDone += 1;
-              out.push({
-                id: zoneIds[zi],
-                ok: false,
-                error: (eZone && eZone.message) || String(eZone)
-              });
+              const ids = (job.zones || [{ id: job.id }]).map((z) => z.id);
+              console.warn('[bake] job fail', ids.join(','), eZone && eZone.message);
+              for (let k = 0; k < ids.length; k++) {
+                if (out.some((row) => row && row.id === ids[k])) continue;
+                out.push({
+                  id: ids[k],
+                  ok: false,
+                  error: (eZone && eZone.message) || String(eZone)
+                });
+                progDone += 1;
+              }
               emitProgress({
                 phase: 'detail',
-                current: zoneIds[zi],
+                current: ids[0],
                 done: progDone,
                 total: progTotal,
                 message:
@@ -899,7 +1029,7 @@ async function bakeDetailWysiwyg(opts) {
                   '/' +
                   zoneIds.length +
                   ' · ' +
-                  zoneIds[zi]
+                  ids.join(',')
               });
             }
           }
