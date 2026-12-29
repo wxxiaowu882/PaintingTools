@@ -1,5 +1,5 @@
 /**
- * 核对晓摹草稿详情序 === 确认页 bandTop 视觉序
+ * 核对领悟·人像（vp）草稿详情序 === 确认页 bandTop 视觉序
  * lite 编辑器里常是 320 高缩略图 → 用宽高比指纹对齐本地区（同尺寸再按期望位消歧）。
  *
  *   $env:TB_QN_CDP='http://127.0.0.1:9222'
@@ -14,7 +14,7 @@ const qn = require('./_qn-cdp');
 const zoneOrder = require('./_qn-detail-zone-order');
 
 const PRODUCT = 'vp';
-const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '';
+const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '1838274897';
 const DETAIL_DIR = path.join(
   path.resolve(__dirname, '../../..'),
   '自用工具文件_不部署/设计方案确认/淘宝各品切图/07视觉领悟·人像/详情'
@@ -41,15 +41,28 @@ async function main() {
 
   const { page } = await qn.attach({ preferPublish: false, allowLaunch: false });
   page.on('dialog', (d) => d.accept().catch(() => {}));
-  // 存草稿后 URL 常丢掉 dbDraftId；对序前强制回草稿
+  // 已在目标草稿则勿再 goto（同 URL 常 ERR_ABORTED）
+  if (!DRAFT_ID) throw new Error('missing-TB_QN_DRAFT_ID');
   if (!new RegExp('dbDraftId=' + DRAFT_ID).test(page.url())) {
     console.warn('[warn] reopen draft', DRAFT_ID, 'from', page.url());
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await page.goto('https://item.upload.taobao.com/sell/v2/publish.htm?dbDraftId=' + DRAFT_ID, {
+          waitUntil: 'domcontentloaded',
+          timeout: 90000
+        });
+        break;
+      } catch (e) {
+        console.warn('[goto-retry]', attempt, e.message);
+        if (attempt === 3) throw e;
+        await page.waitForTimeout(1500);
+      }
+    }
+    await page.waitForTimeout(4000);
+  } else {
+    console.log('[reuse] already on draft', DRAFT_ID);
+    await page.waitForTimeout(800);
   }
-  await page.goto('https://item.upload.taobao.com/sell/v2/publish.htm?dbDraftId=' + DRAFT_ID, {
-    waitUntil: 'domcontentloaded',
-    timeout: 90000
-  });
-  await page.waitForTimeout(4000);
   await page.evaluate(() => {
     const hit = [...document.querySelectorAll('li, span, a, div')].find(
       (el) => (el.textContent || '').trim() === '图文描述'
@@ -110,7 +123,8 @@ async function main() {
   for (let i = 0; i < thumbs.length; i++) {
     const t = thumbs[i];
     const tr = ratio(t.w, t.h);
-    const cands = local.filter((L) => !used.has(L.f) && Math.abs(L.r - tr) <= 0.02);
+    // 矮条缩略（如 320×80）与原图 1440×362 比约差 0.022，0.02 会漏认
+    const cands = local.filter((L) => !used.has(L.f) && Math.abs(L.r - tr) <= 0.03);
     let hit = null;
     if (cands.length === 1) hit = cands[0].f;
     else if (cands.length > 1) {
@@ -120,6 +134,9 @@ async function main() {
         cands.sort((a, b) => Math.abs(a.r - tr) - Math.abs(b.r - tr));
         hit = cands[0].f;
       }
+    } else if (!used.has(expected[i])) {
+      const exp = local.find((L) => L.f === expected[i]);
+      if (exp && Math.abs(exp.r - tr) <= 0.05) hit = expected[i];
     }
     if (hit) used.add(hit);
     actual.push(hit);

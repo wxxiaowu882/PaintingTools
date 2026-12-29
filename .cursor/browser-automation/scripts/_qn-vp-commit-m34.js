@@ -141,9 +141,12 @@ async function openEmpty34(page) {
   return true;
 }
 
-/** 进本品 / m34——勿点到其它品已展开的同名 m34；树虚拟化时先滚再点 */
+/**
+ * 进本品 / m34——兼容 next-tree（子夹为 level=2 兄弟）与旧 ztree。
+ * 多品同名 m34：只点本品夹后面的那个。
+ */
 async function navToM34(page, frame) {
-  // 0) 清搜索（忌残留 m34 把视图钉在其它品夹）
+  // 0) 清搜索
   await frame.evaluate(() => {
     const inp = document.querySelector(
       'input[placeholder*="搜索"], input[placeholder*="图片"], input[type="text"]'
@@ -156,86 +159,110 @@ async function navToM34(page, frame) {
   });
   await page.waitForTimeout(400);
 
-  // 1) 滚树找品夹再点（level1）
-  const found = await frame.evaluate((folder) => {
-    const all = [...document.querySelectorAll('a.level1, a')].filter(
-      (el) => (el.textContent || '').trim() === folder
-    );
-    const a = all.find((el) => /level1/i.test(el.className || '')) || all[0] || null;
-    if (!a) {
-      return {
-        ok: false,
-        level1: [...document.querySelectorAll('a.level1')].map((el) => (el.textContent || '').trim()).slice(0, 30)
-      };
-    }
-    a.scrollIntoView({ block: 'center' });
-    a.click();
-    return { ok: true, id: a.id || null };
-  }, FOLDER);
-  console.log('[nav-folder]', found);
+  // 1) next-tree / ztree 找品夹
+  let found = { ok: false };
+  for (let scrollTry = 0; scrollTry < 10; scrollTry++) {
+    found = await frame.evaluate((folder) => {
+      const label = [
+        ...document.querySelectorAll('.next-tree-node-label, span[class*=treeItem], a.level1, a')
+      ].find((el) => (el.textContent || '').trim() === folder);
+      if (!label) {
+        const tree = document.querySelector('.next-tree, .ztree, [class*=tree]');
+        if (tree) tree.scrollTop = Math.min((tree.scrollTop || 0) + 180, tree.scrollHeight || 9999);
+        return {
+          ok: false,
+          seen: [...document.querySelectorAll('.next-tree-node-label, span[class*=treeItem], a.level1')]
+            .map((el) => (el.textContent || '').trim())
+            .filter((t) => t && t.length < 40)
+            .slice(0, 40)
+        };
+      }
+      label.scrollIntoView({ block: 'center' });
+      label.click();
+      return { ok: true };
+    }, FOLDER);
+    console.log('[nav-folder]', found);
+    if (found.ok) break;
+    await page.waitForTimeout(350);
+  }
   if (!found.ok) {
-    // 兜底：搜文件名前缀拉到本品图
-    await frame.evaluate(() => {
-      const inp = document.querySelector(
-        'input[placeholder*="搜索"], input[placeholder*="图片"], input[type="text"]'
-      );
-      if (!inp) return;
-      inp.focus();
-      inp.value = 'vp-m34-';
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await page.waitForTimeout(1200);
-    return frame.evaluate(() => /vp-m34-\d\.jpg/.test((document.body && document.body.innerText) || ''));
+    // 兜底：搜文件名前缀
+    const search = frame.locator('input[placeholder="搜索图片名称"], input[placeholder*="搜索"]');
+    if (await search.count()) {
+      await search.first().fill('vp-m34-');
+      await search.first().press('Enter');
+      await page.waitForTimeout(1500);
+      const ok = await frame.evaluate(() => /vp-m34-\d\.jpg/.test((document.body && document.body.innerText) || ''));
+      console.log('[nav-fallback-search]', ok);
+      return ok;
+    }
+    return false;
   }
   await page.waitForTimeout(500);
 
-  // 2) 展开品夹旁 switch，直到其子级出现 m34
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const hasChild = await frame.evaluate((folder) => {
-      const a1 =
-        [...document.querySelectorAll('a.level1')].find((el) => (el.textContent || '').trim() === folder) ||
-        [...document.querySelectorAll('a')].find((el) => (el.textContent || '').trim() === folder);
-      if (!a1) return false;
-      const li = a1.closest('li') || a1.parentElement;
-      if (!li) return false;
-      return [...li.querySelectorAll('a')].some((el) => /^m34$/.test((el.textContent || '').trim()));
-    }, FOLDER);
-    if (hasChild) break;
-
-    await frame.evaluate((folder) => {
-      const a1 =
-        [...document.querySelectorAll('a.level1')].find((el) => (el.textContent || '').trim() === folder) ||
-        [...document.querySelectorAll('a')].find((el) => (el.textContent || '').trim() === folder);
-      if (!a1) return;
-      const swId = a1.id ? a1.id.replace(/_a$/, '_switch') : null;
-      const byId = swId && document.getElementById(swId);
-      if (byId) {
-        byId.click();
-        return;
+  // 2) 展开直到出现 level=2「m34」兄弟（或旧 ztree 子链）
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const state = await frame.evaluate((folder) => {
+      const label = [
+        ...document.querySelectorAll('.next-tree-node-label, span[class*=treeItem], a.level1')
+      ].find((el) => (el.textContent || '').trim() === folder);
+      const li = label && (label.closest('li.next-tree-node') || label.closest('li'));
+      if (!li) return { hasM34: false };
+      // next-tree 兄弟
+      let n = li.nextElementSibling;
+      const kids = [];
+      while (n && String(n.getAttribute('level') || '') === '2') {
+        kids.push((n.innerText || '').trim().split(/\n/)[0]);
+        n = n.nextElementSibling;
       }
-      const li = a1.closest('li') || a1.parentElement;
-      const sw =
-        (li && [...li.querySelectorAll('span')].find((el) => /switch/i.test(String(el.className || '')))) || null;
-      if (sw) sw.click();
-      else a1.click();
+      // 旧 ztree 嵌套
+      const nested = [...li.querySelectorAll('a')].some((el) => /^m34$/.test((el.textContent || '').trim()));
+      const hasM34 = kids.includes('m34') || nested;
+      if (!hasM34) {
+        const sw = li.querySelector('.next-tree-switcher, [class*=switcher], span[id$=_switch]');
+        if (sw) sw.click();
+        else label && label.click();
+      }
+      return { hasM34, kids };
     }, FOLDER);
+    console.log('[nav-expand]', state);
+    if (state.hasM34) break;
     await page.waitForTimeout(500);
   }
 
-  // 3) 只点「02…」li 内的 m34，避免点到 01 的 m34
+  // 3) 点 m34
   const clicked = await frame.evaluate((folder) => {
-    const a1 =
-      [...document.querySelectorAll('a.level1')].find((el) => (el.textContent || '').trim() === folder) ||
-      [...document.querySelectorAll('a')].find((el) => (el.textContent || '').trim() === folder);
-    if (!a1) return { ok: false, why: 'no-folder' };
-    const li = a1.closest('li') || a1.parentElement;
-    const m34 = li && [...li.querySelectorAll('a')].find((el) => /^m34$/.test((el.textContent || '').trim()));
-    if (!m34) return { ok: false, why: 'no-m34-child' };
-    m34.click();
-    return { ok: true, id: m34.id || null };
+    const a1 = [...document.querySelectorAll('a.level1')].find((el) => (el.textContent || '').trim() === folder);
+    if (a1) {
+      const li = a1.closest('li') || a1.parentElement;
+      const m34 = li && [...li.querySelectorAll('a')].find((el) => /^m34$/.test((el.textContent || '').trim()));
+      if (m34) {
+        m34.click();
+        return { ok: true, via: 'ztree' };
+      }
+    }
+    const label = [...document.querySelectorAll('.next-tree-node-label, span[class*=treeItem]')].find(
+      (el) => (el.textContent || '').trim() === folder
+    );
+    const li = label && (label.closest('li.next-tree-node') || label.closest('li'));
+    if (!li) return { ok: false, why: 'no-folder-li' };
+    let n = li.nextElementSibling;
+    while (n && String(n.getAttribute('level') || '') === '2') {
+      const t = (n.innerText || '').trim().split(/\n/)[0];
+      if (t === 'm34') {
+        const hit =
+          n.querySelector('.next-tree-node-label, span[class*=treeItem]') ||
+          n.querySelector('.next-tree-node-inner') ||
+          n;
+        hit.click();
+        return { ok: true, via: 'next-tree-sibling' };
+      }
+      n = n.nextElementSibling;
+    }
+    return { ok: false, why: 'no-m34-sibling' };
   }, FOLDER);
   console.log('[nav-click]', clicked);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1500);
 
   return frame.evaluate(() => /vp-m34-\d\.jpg/.test((document.body && document.body.innerText) || ''));
 }
@@ -254,20 +281,44 @@ async function pickOne(frame, key) {
 
 /** 鼠标拖满 holder → 必要时补键入 1440×1920 → 保存 */
 async function fullDragCropAndSave(page, frame) {
-  for (let i = 0; i < 30; i++) {
-    const ready = await frame.evaluate(() => /裁剪尺寸/.test((document.body && document.body.innerText) || ''));
+  let cropFrame = frame;
+  for (let i = 0; i < 40; i++) {
+    // 裁剪常在 select.htm iframe
+    for (const f of page.frames()) {
+      try {
+        const has = await f.evaluate(() => !!document.querySelector('.jcrop-holder')).catch(() => false);
+        if (has) {
+          cropFrame = f;
+          break;
+        }
+      } catch (_e) {}
+    }
+    const ready = await cropFrame
+      .evaluate(
+        () =>
+          /裁剪尺寸/.test((document.body && document.body.innerText) || '') &&
+          !!document.querySelector('.jcrop-holder')
+      )
+      .catch(() => false);
     if (ready) break;
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(250);
   }
 
-  const iframeBox = await page.locator('#threeToFourImages, iframe[src*="select.htm"]').first().boundingBox();
-  const geom = await frame.evaluate(() => {
+  const iframeBox = await page
+    .locator('iframe[src*="select.htm"], #threeToFourImages iframe, iframe[src*="threeToFour"]')
+    .first()
+    .boundingBox()
+    .catch(() => null);
+  const geom = await cropFrame.evaluate(() => {
     const holder = document.querySelector('.jcrop-holder');
     if (!holder) return null;
     const r = holder.getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height };
   });
-  if (!iframeBox || !geom) return { ok: false, why: 'no-geom' };
+  if (!iframeBox || !geom) {
+    return { ok: false, why: 'no-geom', iframeBox: !!iframeBox, geom };
+  }
+  frame = cropFrame;
 
   // 从左上角内侧拖到右下角内侧（1px），盖满
   const x0 = iframeBox.x + geom.x + 1;
@@ -339,7 +390,7 @@ async function fullDragCropAndSave(page, frame) {
   return { ok: true, beforeSave };
 }
 
-const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '';
+const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '1838274897';
 
 async function main() {
   const { page } = await qn.attach({ preferPublish: true, allowLaunch: false });
@@ -367,17 +418,31 @@ async function main() {
   const done = [];
   const log = [];
 
-  for (let round = 0; round < 8; round++) {
+  for (let round = 0; round < 10; round++) {
     const v = await verify34(page);
     console.log('[verify]', v && { imgs: v.imgs, okCount: v.okCount, crops: v.rows.map((r) => r.crop) });
     if (v && v.okCount >= 5) break;
+
+    // 若上轮裁剪框还在，先接着裁，勿再开空槽
+    const cropOpen = await page.evaluate(() => /裁剪尺寸|支持裁剪/.test((document.body && document.body.innerText) || ''));
+    let frame = await get34Frame(page);
+    if (cropOpen && frame) {
+      const nextKeyStuck = WANT.find((k) => !done.includes(k));
+      console.log('[resume-crop]', nextKeyStuck);
+      const crop = await fullDragCropAndSave(page, frame);
+      console.log('[crop]', nextKeyStuck, crop);
+      if (crop.ok && nextKeyStuck) done.push(nextKeyStuck);
+      log.push({ round, key: nextKeyStuck, crop, resume: true });
+      await page.waitForTimeout(600);
+      continue;
+    }
 
     const opened = await openEmpty34(page);
     if (!opened) {
       console.log('[no-empty]');
       break;
     }
-    const frame = await get34Frame(page);
+    frame = await get34Frame(page);
     if (!frame) throw new Error('34-frame-missing');
 
     const inFolder = await navToM34(page, frame);
@@ -393,13 +458,15 @@ async function main() {
     const picked = await pickOne(frame, nextKey);
     console.log('[pick]', picked);
     if (!picked.ok) {
-      done.push(nextKey);
+      console.warn('[pick-miss]', picked);
+      await page.waitForTimeout(800);
       continue;
     }
 
     const crop = await fullDragCropAndSave(page, frame);
-    console.log('[crop]', nextKey, crop.ok);
+    console.log('[crop]', nextKey, crop);
     if (crop.ok) done.push(nextKey);
+    else await qn.shot(page, 'm34-crop-fail-' + nextKey, PRODUCT);
     log.push({ round, key: nextKey, crop });
     await page.waitForTimeout(500);
   }

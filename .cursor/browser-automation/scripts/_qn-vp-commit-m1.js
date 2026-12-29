@@ -119,7 +119,7 @@ async function clickConfirm(page, frame) {
   return conf;
 }
 
-const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '';
+const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '1838274897';
 
 async function main() {
   const { page } = await qn.attach({ preferPublish: true, allowLaunch: false });

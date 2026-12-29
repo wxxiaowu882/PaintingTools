@@ -29,7 +29,7 @@ const DETAIL_DIR = path.join(
   path.resolve(__dirname, '../../..'),
   '自用工具文件_不部署/设计方案确认/淘宝各品切图/07视觉领悟·人像/详情'
 );
-const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '';
+const DRAFT_ID = process.env.TB_QN_DRAFT_ID || '1838274897';
 
 async function listZones() {
   const resolved = await zoneOrder.resolveFillList({
@@ -281,10 +281,40 @@ async function navDetailFolder(frame, page) {
   console.log('[nav-click]', clicked);
   if (!clicked.ok) throw new Error('nav-detail-click-fail:' + JSON.stringify(clicked));
 
-  await page.waitForTimeout(1500);
-  const hasPort = await frame.evaluate(() => /vp-z\d+/i.test((document.body && document.body.innerText) || ''));
+  // 清搜索残留，等详情夹图名出现（懒加载 / 上次搜词会挡）
+  await frame.evaluate(() => {
+    const inp = document.querySelector(
+      'input[placeholder="搜索图片名称"], input[placeholder*="搜索"], input[type="text"]'
+    );
+    if (!inp) return;
+    inp.focus();
+    inp.value = '';
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  let hasPort = false;
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(500);
+    hasPort = await frame.evaluate(() => /vp-z\d+/i.test((document.body && document.body.innerText) || ''));
+    if (hasPort) break;
+  }
+  if (!hasPort) {
+    // 兜底：搜首张视觉序文件名，确认夹里有货
+    const search = frame.locator('input[placeholder="搜索图片名称"], input[placeholder*="搜索"]');
+    if (await search.count()) {
+      await search.first().fill('vp-z028');
+      await search.first().press('Enter');
+      await page.waitForTimeout(1800);
+      hasPort = await frame.evaluate(() => /vp-z028/i.test((document.body && document.body.innerText) || ''));
+      await search.first().fill('');
+      await search.first().press('Enter');
+      await page.waitForTimeout(800);
+    }
+  }
   console.log('[nav 详情]', true, 'hasPort', hasPort);
   if (!hasPort) {
+    const sample = await frame.evaluate(() => ((document.body && document.body.innerText) || '').slice(0, 400));
+    console.error('[nav-body]', sample);
     throw new Error('nav-detail-failed hasPort=false folder=' + FOLDER);
   }
   return true;

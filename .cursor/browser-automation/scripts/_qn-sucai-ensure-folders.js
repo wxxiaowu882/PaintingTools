@@ -117,7 +117,9 @@ async function dismissGuides(page) {
 async function listSidebarFolders(page) {
   return page.evaluate(() => {
     const out = [];
-    const links = document.querySelectorAll('a.level0, a.level1, a.level2, a.level3, .ztree a');
+    const links = document.querySelectorAll(
+      'a.level0, a.level1, a.level2, a.level3, .ztree a, .next-tree-node-label, span[class*=treeItem]'
+    );
     for (const a of links) {
       const t = String(a.innerText || a.textContent || '')
         .replace(/\s+/g, ' ')
@@ -126,7 +128,7 @@ async function listSidebarFolders(page) {
     }
     // fallback: tree spans
     if (!out.length) {
-      for (const el of document.querySelectorAll('[class*="tree"] a, .level0, .level1')) {
+      for (const el of document.querySelectorAll('[class*="tree"] a, .level0, .level1, li.next-tree-node')) {
         const t = String(el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (t) out.push({ t, cls: String(el.className || '') });
       }
@@ -136,10 +138,14 @@ async function listSidebarFolders(page) {
 }
 
 async function clickFolderByName(page, name) {
-  // 1) 左侧树 a.levelN
-  const link = page.locator('a.level0, a.level1, a.level2, a.level3, .ztree a').filter({
-    hasText: new RegExp(`^\\s*${escapeRe(name)}\\s*$`)
-  });
+  // 1) 左侧树：ztree a.levelN 或 next-tree 标签
+  const link = page
+    .locator(
+      'a.level0, a.level1, a.level2, a.level3, .ztree a, .next-tree-node-label, span[class*=treeItem]'
+    )
+    .filter({
+      hasText: new RegExp(`^\\s*${escapeRe(name)}\\s*$`)
+    });
   if (await link.count()) {
     await link.first().click({ timeout: 5000 });
     await page.waitForTimeout(900);
@@ -183,19 +189,33 @@ async function breadcrumb(page) {
 }
 
 async function folderExistsHere(page, name) {
-  // 树节点 或 主区文件夹卡片名
+  // 树节点（ztree 或 next-tree）或主区文件夹卡片名
   return page.evaluate((n) => {
     const exact = (el) =>
       String(el.innerText || el.textContent || '')
         .replace(/\s+/g, ' ')
         .trim() === n;
-    for (const a of document.querySelectorAll('.ztree a, a.level0, a.level1, a.level2, a.level3')) {
-      if (exact(a)) return true;
+    const sels = [
+      '.ztree a',
+      'a.level0',
+      'a.level1',
+      'a.level2',
+      'a.level3',
+      '.next-tree-node-label',
+      'span[class*=treeItem]',
+      '.next-tree-node-inner',
+      '.mid-lis-name',
+      '.not-dragging.name',
+      '.pic-noticeText'
+    ];
+    for (const sel of sels) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (exact(el)) return true;
+      }
     }
-    for (const el of document.querySelectorAll('.mid-lis-name, .not-dragging.name, .pic-noticeText')) {
-      if (exact(el)) return true;
-    }
-    return false;
+    // 兜底：整页短文案精确匹配（防选择器漂移）
+    return [...document.querySelectorAll('a, span, div, li')]
+      .some((el) => el.children.length <= 2 && exact(el));
   }, name);
 }
 
