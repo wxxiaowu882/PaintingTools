@@ -358,15 +358,19 @@ async function main() {
   console.log('[order-file]', orderPath);
 
   const { page } = await qn.attach({ preferPublish: true, allowLaunch: false });
-  if (!/publish\.htm/i.test(page.url())) throw new Error('not-on-publish:' + page.url());
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  /* 会话可能停在类目/AI 选类页；有 DRAFT_ID 时直接打开草稿，勿要求当前已在 publish.htm */
   if (DRAFT_ID && !new RegExp('dbDraftId=' + DRAFT_ID).test(page.url())) {
-    console.warn('[warn] not canonical draft; opening', DRAFT_ID);
-    page.on('dialog', (d) => d.accept().catch(() => {}));
+    console.warn('[warn] opening draft', DRAFT_ID, 'from', page.url());
     await page.goto('https://item.upload.taobao.com/sell/v2/publish.htm?dbDraftId=' + DRAFT_ID, {
       waitUntil: 'domcontentloaded',
       timeout: 90000
     });
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(4000);
+  }
+  if (!/publish\.htm/i.test(page.url())) throw new Error('not-on-publish:' + page.url());
+  if (DRAFT_ID && !new RegExp('dbDraftId=' + DRAFT_ID).test(page.url())) {
+    throw new Error('draft-url-mismatch want=' + DRAFT_ID + ' got=' + page.url());
   }
 
   await gotoDetail(page);
