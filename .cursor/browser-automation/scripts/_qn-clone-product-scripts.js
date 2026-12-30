@@ -41,6 +41,9 @@ const fromFolderGuess = {
   mu: '05晓摹',
   vb: '06视觉领悟·基础',
   vp: '07视觉领悟·人像',
+  pro: '08Pro',
+  custom: '09约画',
+  customDep: '10约画定金',
   jie: '03晓阶',
   port: '02肖像写生室',
   geo: '01静物写生室'

@@ -926,9 +926,10 @@
     .bake-twin-slot img {
       display: block;
       width: 100%;
-      height: 100%;
-      object-fit: fill; /* 槽高=切带高且烤图像素同比，fill 不变形 */
+      height: auto; /* 禁 height:100%+fill：切带与烤图差几像素也会纵向硬拉，长文越往下越歪 */
+      object-fit: fill;
       pointer-events: none;
+      vertical-align: top;
     }
     .bake-twin-slot .bt-placeholder {
       position: absolute;
@@ -3975,6 +3976,13 @@
       pointer-events: none;
       user-select: none;
       -webkit-user-drag: none;
+    }
+    /* 加载前先占位，避免切带量高在「无图矮 / 有图高」之间跳（与 width/height 属性双保险） */
+    .block.psy .psy-flow-phone {
+      aspect-ratio: 1380 / 1663;
+    }
+    .block.psy .psy-flow-pc {
+      aspect-ratio: 1500 / 1046;
     }
     .phone.is-pc .block.psy .psy-flow-phone { display: none !important; }
     .phone:not(.is-pc) .block.psy .psy-flow-pc { display: none !important; }
@@ -15138,9 +15146,10 @@
     const PSY_FLOW_PHONE_SRC = '/自用工具文件_不部署/设计方案确认/assets/pro-psyche-flow-phone.png';
     const PSY_FLOW_CUE_RE = /心理变化过程图/;
     function psycheFlowFigureHtml() {
+      /* 禁止 lazy：未加载时模块偏矮→切带≈2591，加载后≈2858，烤图/双胞胎会硬拉错位（2026-12-29） */
       return `<figure class="psy-flow" data-psy-flow="1" contenteditable="false">
-          <img class="psy-flow-pc" src="${PSY_FLOW_PC_SRC}" alt="学习心理变化过程图" loading="lazy" draggable="false" />
-          <img class="psy-flow-phone" src="${PSY_FLOW_PHONE_SRC}" alt="学习心理变化过程图" loading="lazy" draggable="false" />
+          <img class="psy-flow-pc" src="${PSY_FLOW_PC_SRC}" alt="学习心理变化过程图" loading="eager" decoding="async" width="1500" height="1046" draggable="false" />
+          <img class="psy-flow-phone" src="${PSY_FLOW_PHONE_SRC}" alt="学习心理变化过程图" loading="eager" decoding="async" width="1380" height="1663" draggable="false" />
         </figure>`;
     }
     function psycheBlockHtml(pid) {
@@ -20614,7 +20623,7 @@
               <div class="bake-twin-foot">
                 <span class="bake-twin-foot-title">切图双胞胎 · 发品烤手机</span>
                 <span class="bake-twin-toolbar">
-                  <button type="button" data-bake-act="check" title="对比设计与上次烤图：标出可能未齐的区（不烤图）">检查对齐</button>
+                  <button type="button" data-bake-act="check" title="对比文案/图址与烤图是否仍贴切带尺寸；不比左右像素观感（不烤图）">检查对齐</button>
                   <button type="button" data-bake-act="all" title="先摆正对照，再强制手机轨整页重烤（详情区 + 主图 1:1/3:4）；平时改一块请用单区重新生成">全部重新生成</button>
                   <button type="button" data-bake-act="resume" title="中断后用：磁盘已有的切区会保留，只补烤缺失的详情区与主图">续烤未完成</button>
                   <button type="button" data-bake-act="export-changed" title="只下载指纹有变的已烤区（文件名=稳定区 ID）；未变的不重复下">导出变更区</button>
@@ -26065,7 +26074,11 @@
       keeper.contentH = Math.max(1, bottom - top);
     }
 
-    /** 烤图像素须贴近切带：宽≈导出宽、高≈bandH；旧 360 轨/错裁一律拒 */
+    /**
+     * 烤图像素须贴近切带：宽≈导出宽、高≈bandH；旧 360 轨/错裁一律拒。
+     * 高容差须紧：曾用 max(96,10%)，2591 图灌进 2858 切带仍「贴合」→ 双胞胎 fill 纵向拉高约 10%，
+     * 长文从段首起越往下越对不齐（2026-12-29 Pro 实踩）。现约 1% 且封顶 24px，允许 1～2px 舍入。
+     */
     function bakeNatFitsBand(natW, natH, bandH) {
       const w = Math.round(Number(natW) || 0);
       const h = Math.round(Number(natH) || 0);
@@ -26073,7 +26086,8 @@
       const wantH = Math.max(1, Math.round(Number(bandH) || 0));
       if (!(w > 0 && h > 0 && wantH > 0)) return false;
       if (Math.abs(w - wantW) > Math.max(48, wantW * 0.06)) return false;
-      if (Math.abs(h - wantH) > Math.max(96, wantH * 0.1)) return false;
+      const tolH = Math.max(2, Math.min(24, Math.round(wantH * 0.01)));
+      if (Math.abs(h - wantH) > tolH) return false;
       return true;
     }
 
@@ -26291,6 +26305,17 @@
       const imgs = [...detail.querySelectorAll('img')].filter((im) => {
         const src = im.currentSrc || im.src;
         return !!(src && String(src).trim());
+      });
+      /* 流程图等曾 lazy：强制 eager 并点一下 src，避免量切带时高度未占上 */
+      imgs.forEach((im) => {
+        try {
+          if (im.getAttribute('loading') === 'lazy') im.loading = 'eager';
+          if (im.closest && im.closest('[data-psy-flow]')) {
+            im.loading = 'eager';
+            const s = im.getAttribute('src') || im.src;
+            if (s) im.src = s;
+          }
+        } catch (_eEager) { /* ignore */ }
       });
       const deadline = Date.now() + Math.max(800, Number(timeoutMs) || 8000);
       await Promise.all(
@@ -26687,6 +26712,47 @@
       return { drift: false, why: '' };
     }
 
+    /** 磁盘导出图探测 URL（检查对齐补「高度不符」时用；勿依赖预览缓存是否灌入） */
+    function bakeDiskZoneProbeUrl(pid, zoneId) {
+      const id = String(pid || currentId || '');
+      const zid = String(zoneId || '');
+      if (!id || !zid) return '';
+      return (
+        '/自用工具文件_不部署/设计方案确认/drafts/export/' +
+        encodeURIComponent(id) +
+        '/detail/' +
+        encodeURIComponent(zid) +
+        '.jpg?t=' +
+        Date.now()
+      );
+    }
+
+    /**
+     * 检查对齐增强：指纹之外再核烤图像素是否仍贴当前切带。
+     * 曾漏检：文案未改但切带变矮/变高 → 旧图拒收、左右观感空/歪，指纹仍可能「均齐」。
+     */
+    async function bakeDriftInfoAsync(z) {
+      const base = bakeDriftInfo(z);
+      if (!z || !z.id) return base;
+      let url = BAKE_PREVIEW_CACHE[z.id] || '';
+      if (!url) url = bakeDiskZoneProbeUrl(currentId, z.id);
+      if (!url) return base;
+      let sz = null;
+      try {
+        sz = await bakeProbeImageSize(url);
+      } catch (_eSz) {
+        sz = null;
+      }
+      if (!sz || !(sz.w > 0 && sz.h > 0)) {
+        /* 无图：保留指纹结论（尚未烤图 / 内容变了） */
+        return base;
+      }
+      if (!bakeNatFitsBand(sz.w, sz.h, z.bandH)) {
+        return { drift: true, why: '烤图高宽与切带不符' };
+      }
+      return base;
+    }
+
     function bakeApplyDriftMark(z, info) {
       if (!z || !info || !info.drift) return;
       if (z.el) {
@@ -26739,8 +26805,10 @@
       bakeSyncTwinLayout({ skipRemeasure: true });
       const drifted = [];
       let migrated = 0;
-      (_bakeZonesCache || []).forEach((z) => {
-        const info = bakeDriftInfo(z);
+      const zonesNow = _bakeZonesCache || [];
+      for (let zi = 0; zi < zonesNow.length; zi++) {
+        const z = zonesNow[zi];
+        const info = await bakeDriftInfoAsync(z);
         if (!info.drift) {
           /* 均齐时把旧格式指纹收成新口径，避免下次再踩 key 误报 */
           try {
@@ -26753,21 +26821,23 @@
               migrated += 1;
             }
           } catch (_eMig) { /* ignore */ }
-          return;
+          continue;
         }
         drifted.push({ z, info });
         bakeApplyDriftMark(z, info);
-      });
+      }
       if (migrated) {
         try {
           saveStore();
         } catch (_eSaveMig) { /* ignore */ }
       }
-      const tip = '（指纹：文案/图址；纯字色或只改取景/叠字位移可能漏检）';
+      /* 名仍叫「检查对齐」，口径=内容指纹+切带尺寸；不是左右像素双胞胎 */
+      const tip =
+        '（文案/图址+切带尺寸；不比左右像素；纯字色或叠字位移可能漏检）';
       if (!drifted.length) {
         bakeSetStatus(
           '检查对齐：' +
-            (_bakeZonesCache || []).length +
+            zonesNow.length +
             ' 区相对上次烤图均齐 · 无需重烤' +
             (migrated ? ' · 已刷新 ' + migrated + ' 条对照基线' : '') +
             ' · ' +
@@ -26782,7 +26852,7 @@
         '检查对齐：' +
           drifted.length +
           '/' +
-          (_bakeZonesCache || []).length +
+          zonesNow.length +
           ' 区可能未齐 → ' +
           names +
           ' · 左侧橙标 / 右侧槽已标 · 请「全部重新生成」或单区生成 · ' +
